@@ -717,6 +717,7 @@ async function contrastProblems(page, times) {
         if (el.closest('[data-lint="off"], script, style, svg')) continue;
         const own = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim());
         if (!own.length) continue;
+        if (!/[\p{L}\p{N}]/u.test(own.map((n) => n.textContent).join(''))) continue; // an emoji or a mark has its own colors
         const cs = getComputedStyle(el);
         let o = 1;
         for (let e = el; e && e !== document.documentElement; e = e.parentElement) {

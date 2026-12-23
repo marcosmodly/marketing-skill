@@ -37,6 +37,7 @@ bash scripts/ci/smoke_publish.sh       # both publish scripts, dry run only, wit
 bash scripts/ci/smoke_results.sh       # scripts/results.py's numbers on made-up logs
 bash scripts/ci/smoke_email.sh         # email_check.py's passes and fails, and what outreach_queue.py would send, on made-up drafts
 node scripts/ci/smoke_voice.js         # voice.js's Voicebox path (cloning, voicing, sentence times) against a stand-in for the app; needs Node 18+
+node scripts/ci/smoke_slop.js          # slop.js and realism.js: each AI tell found where it's planted, and nowhere else; needs ffmpeg and the renderer
 python3 scripts/video/templates/build.py
 git diff --exit-code -- scripts/video/templates   # the built templates must match build.py
 ```

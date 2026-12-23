@@ -131,7 +131,7 @@
   .huge { font-size: 132px; line-height: 1.02; letter-spacing: -4px; font-weight: 800; }
   .big  { font-size: 104px; line-height: 1.04; letter-spacing: -3px; font-weight: 800; }
   /* the display face, as big as its width allows; everyday posts (.fyp) keep the platforms' own font */
-  body:not(.fyp) :is(.huge, .big, .disp) { font-family: var(--font-disp), "Inter", "Liberation Sans", "Noto Color Emoji", sans-serif; font-stretch: var(--disp-w); line-height: var(--disp-lh); letter-spacing: var(--disp-ls); }
+  body:not(.fyp) :is(.huge, .big, .disp) { font-family: var(--font-disp), "Inter", "Liberation Sans", "Noto Color Emoji", sans-serif; font-stretch: var(--disp-w); line-height: var(--disp-lh); letter-spacing: var(--disp-ls); word-spacing: .07em; }
   body:not(.fyp) .huge { font-size: calc(132px * var(--disp-k)); }
   body:not(.fyp) .big  { font-size: calc(104px * var(--disp-k)); }
   .mid  { font-size: 64px;  font-weight: 700; line-height: 1.12; letter-spacing: -1.5px; }

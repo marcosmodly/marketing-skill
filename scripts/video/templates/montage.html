@@ -179,7 +179,7 @@
   .huge { font-size: 132px; line-height: 1.02; letter-spacing: -4px; font-weight: 800; }
   .big  { font-size: 104px; line-height: 1.04; letter-spacing: -3px; font-weight: 800; }
   /* the display face, as big as its width allows; everyday posts (.fyp) keep the platforms' own font */
-  body:not(.fyp) :is(.huge, .big, .disp) { font-family: var(--font-disp), "Inter", "Liberation Sans", "Noto Color Emoji", sans-serif; font-stretch: var(--disp-w); line-height: var(--disp-lh); letter-spacing: var(--disp-ls); }
+  body:not(.fyp) :is(.huge, .big, .disp) { font-family: var(--font-disp), "Inter", "Liberation Sans", "Noto Color Emoji", sans-serif; font-stretch: var(--disp-w); line-height: var(--disp-lh); letter-spacing: var(--disp-ls); word-spacing: .07em; }
   body:not(.fyp) .huge { font-size: calc(132px * var(--disp-k)); }
   body:not(.fyp) .big  { font-size: calc(104px * var(--disp-k)); }
   .mid  { font-size: 64px;  font-weight: 700; line-height: 1.12; letter-spacing: -1.5px; }
@@ -932,6 +932,7 @@
   .gx-tfin { animation: gxFade .01s linear calc(var(--in) + .45s + var(--for, 2.2s)) both; }
 
 
+  :where(.montage) .hook > span, :where(.montage) .price { font-family: var(--font-disp), "Inter", "Liberation Sans", "Noto Color Emoji", sans-serif; }
   /* a montage of the user's own photos: bright and whole, shaded only in the top band (the hook)
      and the bottom band (labels), with moves that pan a wide photo across the frame */
   .montage .bg-media { filter: var(--grade, saturate(1.06) contrast(1.04) brightness(1.03));
@@ -971,7 +972,7 @@
             font-size: 32px; font-weight: 700; letter-spacing: .5px; }
   .facts { margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: 30px; text-align: center; }
   .facts.low { margin: auto 0 0; }
-  .price { width: fit-content; padding: 6px 38px 14px; border-radius: 28px; background: var(--accent); color: var(--on-accent);
+  .price { text-shadow: none; width: fit-content; padding: 6px 38px 14px; border-radius: 28px; background: var(--accent); color: var(--on-accent);
            font-size: 112px; font-weight: 900; line-height: 1.1; letter-spacing: -3px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
   .specs { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
   .specs span { padding: 12px 28px 14px; border-radius: 999px; background: #fff; color: #121212; font-size: 44px; font-weight: 800; white-space: nowrap; }

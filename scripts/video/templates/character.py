@@ -57,6 +57,14 @@ function loadCharacterFile(src) {
     const named = (g) => {
       const file = decodeURIComponent(src.split('/').pop()).replace(/\.[^.]+$/, '');
       for (const c of g.animations || []) if (/^(|layer\d*|take\d*|default|animation|anim\d*|action\d*|scene)$/.test(clipKey(c.name))) c.name = file;
+      // a VRM 1.0 bone that follows another keeps that one's name, since a clone has no node numbers
+      const byNode = new Map();
+      g.scene.traverse((o) => { const at = g.parser?.associations.get(o); if (at && at.nodes !== undefined) byNode.set(at.nodes, o); });
+      for (const o of byNode.values()) {
+        const [[kind, rule] = []] = Object.entries(o.userData.gltfExtensions?.VRMC_node_constraint?.constraint || {});
+        const source = rule && byNode.get(rule.source);
+        if (source) o.userData.follows = { kind, source: source.name, axis: rule.aimAxis || rule.rollAxis, weight: rule.weight ?? 1 };
+      }
       return g;
     };
     charFiles.set(src, bytes.then(parse).then(named)
@@ -95,6 +103,7 @@ const BONE_NAMES = {
   shin: ['leg', 'lowerleg', 'calf', 'shin', 'knee', 'leglower'],
   foot: ['foot', 'ankle'],
   toe: ['toebase', 'toe', 'toes', 'ball'],
+  eye: ['eye', 'faceeye', 'adjfaceeye', 'eyeball'],
 };
 function matchBones(bones) {
   const keyed = bones.map((b) => ({ b, ...boneKey(b.name) }));
@@ -107,7 +116,7 @@ function matchBones(bones) {
   };
   const m = {};
   for (const part of ['hips', 'spine', 'chest', 'neck', 'head', 'jaw']) m[part] = find(part, '');
-  for (const s of ['L', 'R']) for (const part of ['clav', 'upper', 'fore', 'hand', 'thigh', 'shin', 'foot', 'toe']) m[part + s] = find(part, s);
+  for (const s of ['L', 'R']) for (const part of ['clav', 'upper', 'fore', 'hand', 'thigh', 'shin', 'foot', 'toe', 'eye']) m[part + s] = find(part, s);
   if (m.chest === m.spine) m.chest = null;
   // a hand without its own bone: the forearm's first child (a palm), so the chain still has an end
   for (const s of ['L', 'R']) if (!m['hand' + s] && m['fore' + s]) m['hand' + s] = m['fore' + s].children.find((c) => c.isBone) || null;
@@ -138,25 +147,52 @@ function clipFor(clips, action) {
     || usable.find((c) => names.some((n) => n.length > 3 && clipKey(c.name).startsWith(n))) || null;
 }
 
-// ---- its face: the blend shapes for each part of an expression, by the names they go by
+// ---- its face: the blend shapes for each part of an expression, by the names they go by. For each
+// part a mesh uses the first name it has (a face with jawOpen, mouthOpen, and viseme_aa would open
+// three times over with all of them), with both its sides when it comes as a left and a right.
 const MORPH_NAMES = {
-  mouth: ['jawopen', 'mouthopen', 'visemeaa', 'aa', 'a', 'vaa', 'vrcvaa', 'fclmtha', 'mouthaa', 'open'],
-  blink: ['eyeblink', 'eyesclosed', 'eyeclosed', 'blink', 'fcleyeclose', 'eyesclose', 'eyeclose'],
-  happy: ['mouthsmile', 'smile', 'happy', 'joy', 'fclalljoy', 'fclmthjoy'],
-  sad: ['sad', 'sorrow', 'mouthfrown', 'frown', 'fclallsorrow'],
-  wow: ['surprised', 'surprise', 'wow', 'shocked', 'fclallsurprised'],
+  blink: ['eyesclosed', 'eyeclosed', 'eyeblink', 'blink', 'fcleyeclose', 'eyesclose', 'eyeclose'],
+  wink: ['eyeblinkleft', 'eyeblinkl', 'blinkleft', 'blinkl', 'fcleyeclosel', 'winkleft', 'winkl'],
+  happy: ['mouthsmile', 'smile', 'fclmthjoy', 'fclalljoy', 'happy', 'joy'],
+  sad: ['mouthfrown', 'frown', 'fclallsorrow', 'sorrow', 'sad'],
+  wow: ['surprised', 'surprise', 'fclallsurprised', 'wow', 'shocked'],
+  brow: ['browinnerup', 'browouterup', 'fclbrwsurprised', 'browsup', 'browup'],
+  lookUp: ['eyeslookup', 'eyelookup'], lookDown: ['eyeslookdown', 'eyelookdown'],
+  outL: ['eyelookoutleft', 'eyelookoutl'], inL: ['eyelookinleft', 'eyelookinl'], outR: ['eyelookoutright', 'eyelookoutr'], inR: ['eyelookinright', 'eyelookinr'],
+  // the mouth, in the ways faces come: a shape per sound (Ready Player Me, VRChat), ARKit's muscles,
+  // or the five vowels (VRoid)
+  aa: ['visemeaa', 'vrcvaa', 'vaa', 'fclmtha', 'mouthaa', 'aa', 'a'], ee: ['visemei', 'vrcvih', 'vih', 'fclmthi', 'ih', 'i'], eh: ['visemee', 'vrcve', 've', 'fclmthe', 'ee', 'e'],
+  oh: ['visemeo', 'vrcvoh', 'voh', 'fclmtho', 'oh', 'o'], ou: ['visemeu', 'vrcvou', 'vou', 'fclmthu', 'ou', 'u'],
+  pp: ['visemepp', 'vrcvpp', 'vpp'], ff: ['visemeff', 'vrcvff', 'vff'],
+  jaw: ['jawopen', 'mouthopen', 'open'], funnel: ['mouthfunnel'], pucker: ['mouthpucker'], stretch: ['mouthstretch'], press: ['mouthpress'], roll: ['mouthrolllower'],
 };
 function matchMorphs(meshes) {
   const out = Object.fromEntries(Object.keys(MORPH_NAMES).map((k) => [k, []]));
   for (const mesh of meshes) {
-    for (const [name, index] of Object.entries(mesh.morphTargetDictionary || {})) {
-      const n = name.toLowerCase().replace(/[^a-z0-9]/g, '');
-      for (const [part, names] of Object.entries(MORPH_NAMES)) {
-        if (names.some((a) => (a.length <= 3 ? n === a : n === a || n.startsWith(a)))) { out[part].push([mesh, index]); break; }
+    const keys = new Map(); // "Face_Blendshape.Fcl_MTH_A" goes by its last part
+    for (const [name, index] of Object.entries(mesh.morphTargetDictionary || {})) keys.set(name.replace(/^.*\./, '').toLowerCase().replace(/[^a-z0-9]/g, ''), index);
+    for (const [part, names] of Object.entries(MORPH_NAMES)) {
+      for (const n of names) {
+        const sides = [[`${n}left`, `${n}right`], [`${n}l`, `${n}r`]].find((pair) => pair.every((k) => keys.has(k)));
+        const found = keys.has(n) ? [n] : sides || (n.length > 4 ? [...keys.keys()].filter((k) => k.startsWith(n) && /^\d+$/.test(k.slice(n.length))) : []);
+        if (found.length) { for (const k of found) out[part].push([mesh, keys.get(k)]); break; }
       }
     }
   }
   return out;
+}
+// how much of each mouth shape makes the sound being said (mouthAt's shape)
+function mouthMix(m, has) {
+  const open = m.open * (1 - m.shut);
+  const plain = Math.max(0, 1 - m.round - m.wide * 0.7);
+  if (has('aa') && has('oh')) {
+    return {
+      aa: 0.8 * open * plain, oh: 0.85 * m.round * Math.min(1, open * 1.5), ou: 0.75 * m.round * Math.max(0, 1 - open * 1.5),
+      ee: 0.6 * m.wide * (1 - Math.min(1, open * 1.2)) * m.on, eh: 0.7 * m.wide * Math.min(1, open * 1.2), pp: 0.9 * m.shut, ff: 0.9 * m.teeth,
+    };
+  }
+  const jaw = has('jaw') ? 'jaw' : 'aa';
+  return { [jaw]: 0.6 * open, funnel: 0.55 * m.round * Math.min(1, open * 1.5), pucker: 0.6 * m.round * (1 - open * 0.6), stretch: 0.4 * m.wide, press: 0.5 * m.shut, roll: 0.6 * m.teeth };
 }
 const FACE_MIX = { // how much of each blend shape the robot's faces call for
   normal: {}, happy: { happy: 0.75 }, love: { happy: 1 }, wink: { happy: 0.6 }, think: {}, meh: { sad: 0.3 }, sad: { sad: 0.85 }, wow: { wow: 1 },
@@ -187,6 +223,62 @@ function ikChain(a, b, c, target, pole, la, lb) {
   const mid = s.clone().add(dir.clone().multiplyScalar(la * cosA)).add(p.multiplyScalar(la * Math.sqrt(Math.max(0, 1 - cosA * cosA))));
   aimBone(a, b, mid);
   aimBone(b, c, s.add(dir.multiplyScalar(len)));
+}
+
+// The fingers of each hand, by joint, and the axis each one curls about: the line of the knuckles,
+// taken from the bind pose (a left hand curls one way about it, a right hand the other). null when
+// the hand has no fingers to pose.
+const FINGER = /^(?:hand|f|finger)*(thumb|index|middle|ring|pinky|little)(?:finger)?0?([123]|proximal|intermediate|distal)$/;
+const JOINT = { 1: 0, 2: 1, 3: 2, proximal: 0, intermediate: 1, distal: 2 };
+function matchHand(bones, side) {
+  const f = {};
+  for (const b of bones) {
+    const k = boneKey(b.name);
+    const m = k.side === side && FINGER.exec(k.base);
+    if (m) (f[m[1] === 'little' ? 'pinky' : m[1]] ||= [])[JOINT[m[2]]] = b;
+  }
+  const last = f.pinky || f.ring || f.middle;
+  if (!f.index?.[0] || !last?.[0]) return null;
+  const at = (b) => b.getWorldPosition(new THREE.Vector3());
+  const across = at(f.index[0]).sub(at(last[0])).normalize();
+  const axis = across.clone().multiplyScalar(side === 'L' ? -1 : 1);
+  const curls = {};
+  for (const [name, joints] of Object.entries(f)) if (name !== 'thumb') curls[name] = joints.map((b) => b && [b, axis.clone().applyQuaternion(b.getWorldQuaternion(new THREE.Quaternion()).invert())]);
+  return { index: f.index[0], last: last[0], curls };
+}
+const RELAXED = { index: 0.2, middle: 0.3, ring: 0.38, pinky: 0.45 }; // radians at each joint of a hand doing nothing
+
+// The bones a VRM 1.0 model turns by rule rather than by hand (VRMC_node_constraint): a sleeve that
+// aims at the elbow, a forearm that takes half the wrist's twist. Without them a sleeve stays where
+// the arm was in the T-pose. Returns what to run after each pose.
+const AXES = { PositiveX: V(1, 0, 0), NegativeX: V(-1, 0, 0), PositiveY: V(0, 1, 0), NegativeY: V(0, -1, 0), PositiveZ: V(0, 0, 1), NegativeZ: V(0, 0, -1), X: V(1, 0, 0), Y: V(0, 1, 0), Z: V(0, 0, 1) };
+function followers(model) {
+  const byName = new Map();
+  model.traverse((o) => byName.set(o.name, o));
+  const rules = [...byName.values()].filter((o) => o.userData.follows).map((bone) => {
+    const { kind, source, axis, weight } = bone.userData.follows;
+    const from = byName.get(source);
+    return from && (AXES[axis] || kind === 'rotation') ? { bone, from, kind, axis: AXES[axis], weight, rest: bone.quaternion.clone(), fromRest: from.quaternion.clone() } : null;
+  }).filter(Boolean).sort((a, b) => (a.kind === 'aim' ? 0 : 1) - (b.kind === 'aim' ? 0 : 1));
+  return () => {
+    for (const { bone, from, kind, axis, weight, rest, fromRest } of rules) {
+      const q = new THREE.Quaternion();
+      if (kind === 'aim') {
+        bone.updateWorldMatrix(true, false); from.updateWorldMatrix(true, false);
+        const parent = bone.parent.getWorldQuaternion(new THREE.Quaternion());
+        const now = parent.clone().multiply(rest);
+        const to = from.getWorldPosition(new THREE.Vector3()).sub(bone.getWorldPosition(new THREE.Vector3())).normalize();
+        q.setFromUnitVectors(axis.clone().applyQuaternion(now), to).multiply(now).premultiply(parent.invert());
+      } else {
+        // how far the source has turned from rest, seen from this bone
+        const turn = fromRest.clone().invert().premultiply(from.quaternion).premultiply(rest.clone().invert()).multiply(rest);
+        if (kind === 'roll') q.setFromUnitVectors(axis, axis.clone().applyQuaternion(turn)).invert().multiply(turn).premultiply(rest);
+        else q.copy(rest).multiply(fromRest.clone().invert().multiply(from.quaternion));
+      }
+      bone.quaternion.copy(rest).slerp(q, weight);
+      bone.updateMatrixWorld(true);
+    }
+  };
 }
 
 // The character, cloned for one shot, with the same face the robot shows the shots: root, j.chest
@@ -254,7 +346,9 @@ async function buildCharacter(src) {
   const j = { chest: new THREE.Group(), antenna: new THREE.Object3D() };
   holder.add(j.chest);
   const morphs = matchMorphs(meshes);
-  const hasMouth = morphs.mouth.length > 0;
+  const has = (part) => morphs[part].length > 0;
+  const hasMouth = has('aa') || has('jaw');
+  const fingers = { L: matchHand(bones, 'L'), R: matchHand(bones, 'R') };
   const chestBone = B.chest || B.spine || B.hips;
   const chestRest = chestBone ? chestBone.getWorldQuaternion(new THREE.Quaternion()).premultiply(holder.getWorldQuaternion(new THREE.Quaternion()).invert()) : new THREE.Quaternion();
   // the chest's current turn from its bind pose, in the holder's space
@@ -282,12 +376,48 @@ async function buildCharacter(src) {
     bone.quaternion.copy(bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(world));
     bone.updateMatrixWorld(true);
   };
+  const follow = followers(model);
+  // turns a bone about a world axis, where it stands
+  const spin = (bone, axis, angle) => {
+    const world = bone.getWorldQuaternion(new THREE.Quaternion()).premultiply(new THREE.Quaternion().setFromAxisAngle(axis, angle));
+    bone.quaternion.copy(bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(world));
+    bone.updateMatrixWorld(true);
+  };
+  // The hand: turned the way an arm carries it (thumb up when the forearm is level, toward the head
+  // when it's raised, forward when it hangs), half of the turn in the forearm as in a real one; then
+  // the fingers, relaxed, around something, pointing, or closed under a thumb.
+  const poseHand = (s, { point = 0, thumb = 0, grip = 0 }) => {
+    const hand = fingers[s];
+    if (!hand) return;
+    const at = (b) => b.getWorldPosition(new THREE.Vector3());
+    const along = at(B['hand' + s]).sub(at(B['fore' + s])).normalize();
+    const hq = holder.getWorldQuaternion(new THREE.Quaternion());
+    const inward = V(s === 'L' ? -1 : 1, 0, 0).applyQuaternion(hq), front = V(0, 0, 1).applyQuaternion(hq);
+    const up = along.dot(UP);
+    const want = UP.clone().multiplyScalar(1 - Math.abs(up)).addScaledVector(inward, Math.max(0, up) + 0.15).addScaledVector(front, Math.max(0, -up));
+    const now = at(hand.index).sub(at(hand.last));
+    for (const v of [want, now]) v.addScaledVector(along, -v.dot(along)).normalize();
+    const angle = Math.atan2(along.dot(now.clone().cross(want)), now.dot(want));
+    spin(B['fore' + s], along, angle / 2);
+    spin(B['hand' + s], along, angle / 2);
+    for (const [name, joints] of Object.entries(hand.curls)) {
+      const fist = Math.max(name === 'index' ? 0 : point, thumb);
+      joints.forEach((joint, i) => {
+        if (!joint) return;
+        const easy = lerp(name === 'index' ? lerp(RELAXED.index, 0.02, point) : RELAXED[name], 0.6, grip);
+        joint[0].quaternion.multiply(_cq1.setFromAxisAngle(joint[1], lerp(easy, [1.35, 1.6, 1.0][i], fist)));
+      });
+    }
+    B['hand' + s].updateMatrixWorld(true);
+  };
   let said = 0;
   const arms = {}; // where each hand was sent this frame (world), so a held prop can move them with it
   const rig = {
     custom: true, root: holder, j, hands: null, bulb: { material: {} },
+    person: !!B.head && local(B.head).y > 0.76 * CHAR_HEIGHT, // a person's proportions, not a big-headed cartoon's
     // pose: the robot's pose; action and lt: the action it comes from, and how far in
-    pose(p, action, lt = 0) {
+    pose(p, action, lt = 0) { this.posed(p, action, lt); follow(); },
+    posed(p, action, lt) {
       reset();
       holder.position.set(p.x, p.y, p.z);
       holder.rotation.set(0, p.turn, 0);
@@ -335,20 +465,38 @@ async function buildCharacter(src) {
       const turn = chestTurn();
       for (const s of ['L', 'R']) {
         const h = p['hand' + s];
-        const target = holder.localToWorld(fromChest(V(h[0], h[1], h[2]), turn));
+        const to = fromChest(V(h[0], h[1], h[2]), turn);
+        if (B.head) { // the robot's chin is higher than a person's: a hand brought to it stops under theirs, not over the face
+          const chin = local(B.head);
+          const over = to.y - (chin.y - 0.17);
+          if (over > 0) to.y -= over * (1 - smooth(Math.abs(to.x - chin.x), 0.18, 0.34));
+        }
+        const target = holder.localToWorld(to);
         const pole = p['pole' + s] || (s === 'L' ? [0.55, -0.35, -0.75] : [-0.55, -0.35, -0.75]);
         const poleW = V(...pole).applyQuaternion(turn).applyQuaternion(holder.getWorldQuaternion(_cq1));
         ikChain(B['upper' + s], B['fore' + s], B['hand' + s], target, poleW, dims['arm' + s], dims['fore' + s]);
+        const i = s === 'L' ? 0 : 1;
+        poseHand(s, { point: p.finger[i], thumb: p.thumb[i], grip: p.prop ? 0.8 : 0 });
         arms[s] = { target, pole: poleW };
       }
     },
     face(f) {
-      said = f.mouth || 0;
+      const m = f.mouth || HUSH;
+      said = m.open;
       for (const list of Object.values(morphs)) for (const [mesh, i] of list) mesh.morphTargetInfluences[i] = 0;
-      const mix = FACE_MIX[f.face] || {};
-      for (const [part, w] of Object.entries(mix)) for (const [mesh, i] of morphs[part]) mesh.morphTargetInfluences[i] = w;
-      for (const [mesh, i] of morphs.mouth) mesh.morphTargetInfluences[i] = Math.min(1, 0.75 * said);
-      for (const [mesh, i] of morphs.blink) mesh.morphTargetInfluences[i] = Math.max(f.blink || 0, f.face === 'wink' ? 1 : 0);
+      const set = (part, w) => { for (const [mesh, i] of morphs[part]) mesh.morphTargetInfluences[i] = Math.max(mesh.morphTargetInfluences[i], Math.min(1, w)); };
+      // a smile gives way while the mouth is busy with a word
+      for (const [part, w] of Object.entries(FACE_MIX[f.face] || {})) set(part, w * (1 - 0.55 * m.on));
+      if (hasMouth) for (const [part, w] of Object.entries(mouthMix(m, has))) set(part, w);
+      set('blink', f.blink || 0);
+      if (f.face === 'wink') set('wink', 1);
+      set('brow', 0.45 * (f.brow || 0));
+      const [lx, ly] = f.look || [0, 0];
+      const up = ly > 0 ? 'lookUp' : 'lookDown';
+      if (has('outL') && has('inR')) {
+        set(lx > 0 ? 'outL' : 'inL', 0.7 * Math.abs(lx)); set(lx > 0 ? 'inR' : 'outR', 0.7 * Math.abs(lx));
+        set(up, 0.6 * Math.abs(ly));
+      } else for (const eye of [B.eyeL, B.eyeR]) turnInHolder(eye, [-0.22 * ly, 0.32 * lx, 0]);
     },
     // a held prop where the robot would hold it, at a size that suits the character. The robot's
     // big head sits well above its hands; a person's doesn't, so a prop held in front of the face

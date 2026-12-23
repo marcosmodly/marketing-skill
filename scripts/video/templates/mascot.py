@@ -13,7 +13,7 @@ render.js sets from the voice), so it lip-syncs to whatever voiceover the page h
 MASCOT_DOC = """    mascot  the brand's robot mascot, alive: it blinks, breathes, lip-syncs to
             the voice, and gestures on the words. data-do picks the action:
               wave (hi; the default first shot), talk (presenting), point (at
-              the screen prop), present (ta-da), cheer (jumps, confetti),
+              the screen prop, or up and to the right), present (ta-da), cheer (jumps, confetti),
               think, shrug, sad (the problem, under a rain cloud), walk (walks
               in), dance (on the music's beat), thumbs, wow.
             data-prop puts something in its hands: phone or laptop (data-src
@@ -61,7 +61,7 @@ const ANKLE = 0.115; // the ankle's height with the boot flat on the floor
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 // framings: world heights (feet to antenna) to pixel rows; the low ones leave room for a hook or CTA at the top
-const SPAN = { full: [-0.02, 2.3, 430, 1330], low: [-0.02, 2.3, 620, 1390], mid: [0.55, 2.3, 400, 1290], midLow: [0.55, 2.3, 560, 1400], wide: [-0.02, 2.3, 520, 1300] };
+const SPAN = { full: [-0.02, 2.3, 430, 1330], low: [-0.02, 2.3, 620, 1390], mid: [0.55, 2.3, 400, 1290], midLow: [0.55, 2.3, 560, 1400], person: [0.82, 2.16, 400, 1290], personLow: [0.82, 2.16, 560, 1400], close: [1.2, 2.16, 420, 1290], closeLow: [1.2, 2.16, 580, 1400], wide: [-0.02, 2.3, 520, 1300] };
 const HAND = '"Caveat", cursive'; // the handwriting on the notes
 const PAL_EYE = new THREE.Color().setHSL((hsl.h + 0.5) % 1, 0.95, 0.74, SRGB);
 const plastic = (c, rough = 0.3) => new THREE.MeshPhysicalMaterial({ color: c, roughness: rough, metalness: 0, clearcoat: 0.9, clearcoatRoughness: 0.18 });
@@ -113,24 +113,100 @@ function spokenWords() {
     const sec = (v) => { v = (v || '').trim(); return v.endsWith('ms') ? parseFloat(v) / 1000 : parseFloat(v); };
     wordsCache = {
       count: els.length,
-      list: [...els].map((w) => ({ in: sec(w.style.getPropertyValue('--in')), done: sec(w.style.getPropertyValue('--done')), n: w.textContent.replace(/[^\p{L}\p{N}]/gu, '').length }))
+      list: [...els].map((w) => ({ in: sec(w.style.getPropertyValue('--in')), done: sec(w.style.getPropertyValue('--done')), n: w.textContent.replace(/[^\p{L}\p{N}]/gu, '').length, text: w.textContent }))
         .filter((w) => Number.isFinite(w.in) && Number.isFinite(w.done) && w.done > w.in).sort((a, b) => a.in - b.in),
     };
   }
   return wordsCache.list;
 }
-// how open the mouth is at time t: a syllable or so per three letters of the word being said
-function mouthAt(t, words) {
-  for (const w of words) {
-    if (w.in > t) break;
-    if (t < w.done + 0.03) {
-      const syl = Math.max(1, Math.round(w.n / 3));
-      const ph = clamp((t - w.in) / (w.done - w.in)) * syl;
-      return 0.2 + 0.8 * Math.sin(Math.PI * (ph % 1)) ** 0.7;
-    }
+// The mouth, sound by sound. Each word's spelling is read as the shapes a mouth makes for it: lips
+// shut on m, b, and p, lip to teeth on f and v, round on o and w, wide on ee, open on a. A shape is
+// { on, open, wide, round, shut, teeth }, each 0 to 1; `on` is 0 between words.
+const HUSH = { on: 0, open: 0, wide: 0, round: 0, shut: 0, teeth: 0 };
+const say = (open, wide = 0, round = 0, len = 1, more = {}) => ({ on: 1, open, wide, round, shut: 0, teeth: 0, ...more, len });
+const SOUNDS = [ // the longest spellings first
+  [/^(igh)/, say(0.75, 0.35, 0, 1.4)],
+  [/^(oo|ew|ue|ui)/, say(0.3, 0, 1, 1.3)],
+  [/^(ow|ou|au|aw|oa|oi|oy)/, say(0.72, 0, 0.6, 1.4)],
+  [/^(ee|ea|ie|ei|ey)/, say(0.35, 0.95, 0, 1.3)],
+  [/^(ai|ay)/, say(0.65, 0.55, 0, 1.4)],
+  [/^(tch|sch|sh|ch)/, say(0.2, 0, 0.5, 0.8)],
+  [/^(ph|ff|f|v)/, say(0.12, 0.2, 0, 0.8, { teeth: 1 })],
+  [/^(mm|bb|pp|m|b|p)/, say(0, 0.05, 0, 0.9, { shut: 1 })],
+  [/^(wh|qu|w)/, say(0.15, 0, 0.95, 0.7)],
+  [/^a/, say(0.95, 0.15, 0, 1.1)],
+  [/^e/, say(0.55, 0.5, 0, 1)],
+  [/^[iy]/, say(0.42, 0.65, 0, 1)],
+  [/^o/, say(0.78, 0, 0.6, 1.1)],
+  [/^u/, say(0.5, 0.05, 0.25, 1)],
+  [/^r/, say(0.25, 0, 0.35, 0.5, { weak: true })],
+  [/^[a-z]/, say(0.2, 0.3, 0, 0.5, { weak: true })],
+];
+const DIGITS = ['zero', 'wun', 'too', 'three', 'for', 'five', 'six', 'seven', 'ate', 'nine'];
+function soundsOf(text) {
+  let rest = text.normalize('NFD').toLowerCase().replace(/\d/g, (d) => DIGITS[d]).replace(/[^\p{L}]/gu, '');
+  if (!/[a-z]/.test(rest)) return [...rest].map((_, i) => (i % 2 ? say(0.4, 0.5) : say(0.8, 0.1))); // another script: open and shut by the letter
+  rest = rest.replace(/[^a-z]/g, '');
+  if (/[aeiouy].*[^aeiouy]e$/.test(rest)) rest = rest.slice(0, -1); // a silent e
+  const out = [];
+  while (rest) {
+    const [re, shape] = SOUNDS.find(([x]) => x.test(rest));
+    rest = rest.slice(re.exec(rest)[0].length);
+    if (shape.weak && out.length && out[out.length - 1].weak) continue; // t, s, k, n in a row: one movement
+    out.push(shape);
   }
-  return 0;
+  return out;
 }
+const mouthKeys = new WeakMap();
+function mouthTrack(words) {
+  if (mouthKeys.has(words)) return mouthKeys.get(words);
+  const keys = [];
+  words.forEach((w, i) => {
+    const before = i ? words[i - 1].done : -1;
+    if (w.in - before > 0.14) keys.push([Math.max(before + 0.07, w.in - 0.07), HUSH]);
+    let list = soundsOf(w.text || '');
+    if (!list.length) list = [say(0.5, 0.2)];
+    // said too fast for every consonant to show: the lips keep only the shapes that read
+    if ((w.done - w.in) / list.length < 0.055 && list.some((x) => !x.weak)) list = list.filter((x) => !x.weak);
+    const total = list.reduce((n, x) => n + x.len, 0);
+    let at = 0;
+    for (const x of list) {
+      const mid = w.in + ((at + x.len / 2) / total) * (w.done - w.in);
+      const hold = x.shut || x.teeth ? Math.min(0.02, (x.len / total) * (w.done - w.in) * 0.45) : 0; // long enough to land on a frame
+      keys.push([mid - hold, x]);
+      if (hold) keys.push([mid + hold, x]);
+      at += x.len;
+    }
+    if (i === words.length - 1 || words[i + 1].in - w.done > 0.14) keys.push([w.done + 0.07, HUSH]);
+  });
+  mouthKeys.set(words, keys);
+  return keys;
+}
+function mouthAt(t, words) {
+  const keys = mouthTrack(words);
+  let lo = 0, hi = keys.length;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (keys[mid][0] <= t) lo = mid + 1; else hi = mid; }
+  if (!lo || lo === keys.length) return HUSH;
+  const [[t0, a], [t1, b]] = [keys[lo - 1], keys[lo]];
+  const k = smooth(t, t0, Math.max(t0 + 1e-4, t1));
+  return Object.fromEntries(Object.keys(HUSH).map((x) => [x, lerp(a[x], b[x], k)]));
+}
+const softer = (m, k) => Object.fromEntries(Object.entries(m).map(([x, v]) => [x, v * k]));
+
+// The eyes: held on the viewer, with the small quick shifts real ones make, and now and then a
+// glance away. Fixed by the shot, so any frame can be drawn on its own.
+function gazeAt(lt, seed) {
+  const r = rng(Math.round(seed * 100) + 29);
+  let [t, from, to] = [0, [0, 0], [0, 0]];
+  for (let n = 0; ; n++) {
+    const next = t + 0.5 + r() * 1.3;
+    const far = n > 0 && r() < 0.2;
+    const aim = far ? [(r() < 0.5 ? -1 : 1) * (0.35 + 0.2 * r()), 0.12 + 0.2 * r()] : [(r() - 0.5) * 0.2, (r() - 0.5) * 0.12];
+    if (lt < next) { const k = smooth(lt, t, t + 0.07); return [lerp(from[0], to[0], k), lerp(from[1], to[1], k)]; }
+    [t, from, to] = [next, to, aim];
+  }
+}
+
 // a gesture beat: decays after each longer word starts; side alternates
 function beatAt(t, words) {
   let out = 0, side = 1, n = 0;
@@ -155,7 +231,7 @@ function drawFace(g, f) {
   const lx = f.look[0] * 26, ly = -f.look[1] * 18;
   const eyes = [[180 + lx, 132 + ly], [332 + lx, 132 + ly]];
   const blink = clamp(f.blink);
-  const pill = (x, y, w, h) => { g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, Math.max(6, h), w / 2); g.fill(); };
+  const pill = (x, y, w, h) => { g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, Math.max(6, h), Math.min(w, h) / 2); g.fill(); };
   const arc = (x, y) => { g.lineWidth = 22; g.beginPath(); g.arc(x, y + 22, 38, Math.PI * 1.13, Math.PI * 1.87); g.stroke(); };
   const heart = (x, y, s) => {
     g.beginPath(); g.moveTo(x, y + s * 0.62);
@@ -168,7 +244,7 @@ function drawFace(g, f) {
     else if (e === 'love') { g.fillStyle = '#ff6b8a'; g.shadowColor = '#ff6b8a'; heart(x, y + 6, 58); g.fillStyle = col; g.shadowColor = col; }
     else if (e === 'wow') { g.lineWidth = 18; g.beginPath(); g.arc(x, y, 44 * (1 - blink * 0.9), 0, 6.29); g.stroke(); g.beginPath(); g.arc(x, y, 12, 0, 6.29); g.fill(); }
     else {
-      const h = (e === 'think' && i === 0 ? 70 : e === 'meh' ? 52 : 104) * (1 - blink * 0.94);
+      const h = (e === 'think' && i === 0 ? 70 : e === 'meh' ? 52 : 104) * (1 + 0.09 * (f.brow || 0)) * (1 - blink * 0.94);
       pill(x, y + (e === 'meh' ? 24 : 0), 66, h);
       if (e === 'sad' || e === 'meh') { // a drooping lid
         g.save(); g.globalCompositeOperation = 'destination-out'; g.shadowBlur = 0; g.beginPath();
@@ -182,9 +258,13 @@ function drawFace(g, f) {
   // the mouth: open while a word is being said, otherwise the expression's
   const [mx, my] = [256 + lx * 0.6, 250 + ly * 0.5];
   g.lineWidth = 14;
-  if (f.mouth > 0.04) {
-    const o = clamp(f.mouth);
-    g.beginPath(); g.ellipse(mx, my, 34 - 8 * o, 6 + 30 * o, 0, 0, 6.29); g.fill();
+  const m = f.mouth || HUSH;
+  if (m.on > 0.35) {
+    const w = 36 + 15 * m.wide - 14 * m.round - 3 * m.open;
+    const h = 6 + 34 * m.open * (1 - m.shut);
+    if (m.shut > 0.5) pill(mx, my, 2 * w, 9);
+    else if (m.teeth > 0.5) { pill(mx, my + 4, 2 * w, 14); g.save(); g.shadowBlur = 0; g.fillStyle = '#0b0c10'; g.fillRect(mx - w * 0.62, my + 3, w * 1.24, 3); g.restore(); }
+    else { g.beginPath(); g.ellipse(mx, my + h * 0.12, w, h, 0, 0, 6.29); g.fill(); }
   } else if (e === 'wow') { g.beginPath(); g.ellipse(mx, my + 4, 15, 21, 0, 0, 6.29); g.fill(); }
   else if (e === 'sad') { g.beginPath(); g.arc(mx, my + 36, 30, Math.PI * 1.2, Math.PI * 1.8); g.stroke(); }
   else if (e === 'think' || e === 'meh') { g.beginPath(); g.moveTo(mx - 22, my + 4); g.lineTo(mx + 26, my - 2); g.stroke(); }
@@ -385,7 +465,7 @@ const ACTIONS = {
   },
 
   point(lt, c) {
-    const side = c.propSide;
+    const side = c.propSide || 1; // with nothing beside it, up at what the page shows there
     const aim = pulse(lt, 0.05, 0.45, 99, 100);
     const look = pulse(lt, 0.2, 0.55, 1.5, 1.9);
     const hand = side > 0 ? 'handL' : 'handR';
@@ -1155,7 +1235,9 @@ SHOTS.mascot = async (el, shot) => {
   prop?.group.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   const standX = prop && prop.kind === 'screen' ? -0.62 : 0;
   const frame = el.dataset.frame || (prop && prop.kind === 'screen' ? 'wide' : prop || ['wave', 'talk', 'point', 'thumbs', 'think', 'shrug', 'wow'].includes(action) ? 'mid' : 'full');
-  const span = jumpRoom(raised(topText && frame !== 'wide' ? (frame === 'mid' ? SPAN.midLow : SPAN.low) : SPAN[frame] || SPAN.full), action === 'cheer');
+  // a person's face is a fraction of the robot's, so mid comes closer on one: to the chest when nothing reaches out of it
+  const mid = !rig.person ? 'mid' : !prop && ['talk', 'thumbs', 'wow'].includes(action) ? 'close' : 'person';
+  const span = jumpRoom(raised(topText && frame !== 'wide' ? (frame === 'mid' ? SPAN[`${mid}Low`] : SPAN.low) : SPAN[frame === 'mid' ? mid : frame] || SPAN.full), action === 'cheer');
   const blob = contactShadow(1.4, 0.004, 0.42);
   scene.add(blob);
   // on the cover (the first shot at frame 0) the action is already under way, and a prop already up
@@ -1181,6 +1263,26 @@ SHOTS.mascot = async (el, shot) => {
     p = alive(p, lt, seed, action === 'dance' || action === 'walk' ? 0.4 : 1);
     return { ...p, x: p.x + standX };
   };
+  // the hands trail the body and settle a touch past where they were going, with whatever they hold;
+  // on the beat (dance) and in step (walk) they keep time instead
+  const LOOSE = ['handL', 'handR', 'poleL', 'poleR'];
+  const loosePose = (lt) => {
+    const pose = poseAt(lt);
+    if (action === 'dance' || action === 'walk' || lt <= 0) return pose;
+    const dt = 1 / 60;
+    const steps = Math.round(Math.min(lt, 0.7) / dt);
+    const read = (p) => [...LOOSE.flatMap((k) => p[k] || [0, 0, 0]), ...(p.prop ? [...p.prop.pos, ...p.prop.rot] : [])];
+    let at = read(poseAt(lt - steps * dt));
+    const v = at.map(() => 0);
+    for (let i = steps - 1; i >= 0; i--) {
+      const goal = read(i ? poseAt(lt - i * dt) : pose);
+      at = at.map((x, k) => { v[k] += ((goal[k] - x) * 620 - v[k] * 33) * dt; return x + v[k] * dt; });
+    }
+    const out = { ...pose };
+    LOOSE.forEach((k, i) => { if (pose[k]) out[k] = at.slice(i * 3, i * 3 + 3); });
+    if (pose.prop) out.prop = { pos: at.slice(12, 15), rot: at.slice(15, 18) };
+    return out;
+  };
   // the antenna lags behind the head on a spring, so every move ends with a wobble
   const wobble = (lt) => {
     const dt = 1 / 60;
@@ -1205,15 +1307,18 @@ SHOTS.mascot = async (el, shot) => {
       place.update(lt);
       ctx.words = spokenWords();
       const [wx, wy] = wobble(lt);
-      const pose = poseAt(lt);
+      const pose = loosePose(lt);
       applyPose(rig, pose, action, lt + settle);
       blob.position.set(pose.x, 0.004, pose.z);
       blob.material.opacity = 0.42 / (1 + 3 * pose.y);
       blob.scale.setScalar(1 + 0.6 * pose.y);
       if (pose.prop) placeProp(rig, prop.group, pose.prop);
       rig.j.antenna.rotation.set(-wy * 0.5, 0, -wx * 0.45);
-      const said = lips ? mouthAt(shot.in + lt, ctx.words) : 0;
-      setFace(rig, { face: faceOverride || pose.face, blink: blinkAt(lt), look: pose.look, mouth: said });
+      const gaze = gazeAt(lt, seed);
+      setFace(rig, {
+        face: faceOverride || pose.face, blink: blinkAt(lt), look: [pose.look[0] + gaze[0], pose.look[1] + gaze[1]],
+        mouth: lips ? mouthAt(shot.in + lt, ctx.words) : HUSH, brow: lips ? beatAt(shot.in + lt, ctx.words)[0] : 0,
+      });
       rig.bulb.material.emissiveIntensity = 0.9 + 0.5 * Math.max(0, Math.sin((shot.in + lt) * 3.1));
       if (prop && prop.kind === 'screen') {
         const k = shot.first ? 1 : back((lt - 0.1) / 0.7);
@@ -1473,7 +1578,7 @@ SHOTS.desk = async (el, shot) => {
       chair.rotation.y = pose.turn;
       if (rig) {
         applyPose(rig, pose);
-        setFace(rig, { face: pose.face, blink: blinkAt(lt), look: pose.look, mouth: mouthAt(shot.in + lt, ctx.words) * spin(lt) });
+        setFace(rig, { face: pose.face, blink: blinkAt(lt), look: pose.look, mouth: softer(mouthAt(shot.in + lt, ctx.words), spin(lt)) });
       }
       kGlow.intensity = 1.0 + 0.4 * Math.sin(lt * 9);
       // the camera: a slow drift toward the desk, then a push into the screen until it fills the frame
