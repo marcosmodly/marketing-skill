@@ -14,7 +14,7 @@ Skills that read "our changelog" for source material read this file too.
   short by-eye list for what can't be measured. The video skills run it
   before they call a video done, and the post, ad, and email skills run
   `slop.js --text` on their copy. It gives no score, and it isn't for
-  hiding AI. [`references/ai-slop.md`](references/ai-slop.md) has each tell
+  hiding AI. `references/ai-slop.md` has each tell
   and what to do instead.
 - **Every template redesigned.** The blurred glows and gradients are gone.
   Each template has its own flat color grounds with one cropped shape,
@@ -30,7 +30,7 @@ Skills that read "our changelog" for source material read this file too.
   frozen or repeated frames, flicker, and detail lost towards the end.
   `realism.js finish` trims it and adds grain, a hand's sway, softer
   highlights, and room tone, and marks the file as containing AI-generated
-  footage. [`references/realistic-video.md`](references/realistic-video.md)
+  footage. `references/realistic-video.md`
   covers it, and what should never be generated.
 - **Realistic avatars.** `realism.js avatar` finds a take whose gestures
   loop or where only the face moves, and lays the mouth at the loudest and
