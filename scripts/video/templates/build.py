@@ -589,7 +589,7 @@ LOOKS = """
   .bg.card.c-paper .bg-card b.kw { background: var(--accent); color: var(--on-accent); padding: 0 .1em; }
   .bg.card::after { display: none; }
   .bg-card { position: absolute; left: 90px; right: 150px; top: 330px; bottom: 820px; display: flex; align-items: center; justify-content: center; text-align: center; }
-  .bg.now .bg-card { top: 560px; } /* the first scene's hook is above it */
+  .bg.now .bg-card, .bg.low .bg-card { top: 560px; } /* the hook, or the last line's call to action, is above it */
   .bg-card b { font-family: var(--font-disp), "Inter", "Liberation Sans", sans-serif; font-stretch: var(--disp-w); font-weight: var(--head-weight, 850); font-size: calc(var(--card-size, 132px) * var(--card-k, var(--disp-k, 1))); line-height: 1; letter-spacing: -.02em; color: var(--text); text-wrap: balance;
                 animation: cardIn .6s var(--e-spring) var(--in) both; }
   .bg-card .kw { font-size: inherit; color: var(--accent); animation: none; }
@@ -1351,6 +1351,7 @@ TEMPLATES["narrated.html"] = dict(
   .hook { font-size: 70px; line-height: 1.4; }
   .narr .say { min-height: 220px; }
   .narr > .end { margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: 24px; }
+  .narr > .end.top { margin: 0 0 auto; } /* over a text card, which fills the middle */
 """,
     body="""
   <!-- 0–3.3s: the hook, on screen from frame 0, and the first line -->

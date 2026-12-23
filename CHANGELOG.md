@@ -46,6 +46,8 @@ Skills that read "our changelog" for source material read this file too.
 - **AI labels on TikTok and Instagram.** `publish_direct.py --ai-generated`
   now sets the platform's AI label on TikTok and Instagram as well as
   YouTube, instead of stopping and asking you to do it in the app.
+- A narrated video whose last line has a text card no longer puts the call
+  to action on top of it: the call to action sits above the card.
 - `publish_direct.py --metrics --post-id` takes a YouTube or TikTok link as
   well as an ID, and says so when the platform returns no video for it,
   instead of filling in only the date.
