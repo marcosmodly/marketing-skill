@@ -268,8 +268,6 @@ function writePage(page, clipSrc, length, args, { bounds = [], words = [] } = {}
 ${head}
 <body ${attrs}>
 ${camOpen}
-  <div class="glow g1"></div>
-  <div class="glow g2"></div>
   <!-- the take, the whole video long; a light scrim so the captions read without hiding faces -->
   <div class="bg now" style="--in:0s; ${takeKb}; --shade:.12"><video class="bg-media" id="take" src="${esc(clipSrc)}" data-audio data-loop="false" style="transform-origin: ${esc(fx0)} ${esc(fy0 || '32%')}"></video></div>
 ${brollHtml ? `${brollHtml}\n` : ''}  </div>

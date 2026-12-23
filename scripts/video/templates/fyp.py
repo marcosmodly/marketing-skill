@@ -27,7 +27,7 @@ FICTION = """
 
 FYP_TEMPLATES["pov.html"] = dict(
     bgs=[(0, 3.4), (3.4, 7.2), (7.2, 10.4), (10.4, 12)],
-    g1="#9d498f", g2="#32658f",
+    g1="#9c2f6f", g2="#13568f",
     doc="""  Template: POV (references/fyp-formats.md, meme captions). 12 seconds:
   "POV: you..." puts the viewer in a moment they've lived, the turn lands
   on a record scratch, the punchline on a boom, and a soft brand line
@@ -71,7 +71,7 @@ FYP_TEMPLATES["pov.html"] = dict(
 
 FYP_TEMPLATES["nobody-me.html"] = dict(
     bgs=[(0, 3.4), (3.4, 8), (8, 10)],
-    g1="#65328f", g2="#8f5432",
+    g1="#5f2150", g2="#9c3a20",
     doc="""  Template: "nobody: / me:" (references/fyp-formats.md, meme captions).
   10 seconds: the three-line setup builds to the drop, then the oddly
   specific habit plays out, then a comment prompt.
@@ -114,7 +114,7 @@ FYP_TEMPLATES["nobody-me.html"] = dict(
 
 FYP_TEMPLATES["expectation-reality.html"] = dict(
     bgs=[(0, 10), (10, 12)],
-    g1="#32658f", g2="#8f5432",
+    g1="#13568f", g2="#9c3a20",
     doc="""  Template: expectation vs reality (references/fyp-formats.md, meme
   captions). 12 seconds: the expectation pane, then reality slams in on a
   record scratch while the beat drops out, then a comment prompt.
@@ -151,7 +151,7 @@ FYP_TEMPLATES["expectation-reality.html"] = dict(
 
 FYP_TEMPLATES["tell-me-without.html"] = dict(
     bgs=[(0, 2.8), (2.8, 10.4), (10.4, 12)],
-    g1="#8f5432", g2="#328f70",
+    g1="#9c3a20", g2="#0f6b46",
     doc="""  Template: "tell me you're a ___ without telling me" (references/
   fyp-formats.md, meme captions). 12 seconds: the prompt, four quick
   answers on the beat, and "your turn".
@@ -189,7 +189,7 @@ FYP_TEMPLATES["tell-me-without.html"] = dict(
 
 FYP_TEMPLATES["makes-sense.html"] = dict(
     bgs=[(0, 12), (12, 14)],
-    g1="#32818f", g2="#65328f",
+    g1="#0b6470", g2="#5f2150",
     doc="""  Template: "things that just make sense" (references/fyp-formats.md, meme
   captions). 14 seconds: the title stays up while five small, satisfying
   truths swap in, then "add one".
@@ -224,7 +224,7 @@ FYP_TEMPLATES["makes-sense.html"] = dict(
 
 FYP_TEMPLATES["starter-pack.html"] = dict(
     bgs=[(0, 9.5), (9.5, 12)],
-    g1="#8f7032", g2="#32498f",
+    g1="#0b5c4a", g2="#2742a0",
     doc="""  Template: starter pack (references/fyp-formats.md, meme captions). 12
   seconds: the title, six items popping into a grid, then "what's
   missing?".
@@ -259,7 +259,7 @@ FYP_TEMPLATES["starter-pack.html"] = dict(
 
 FYP_TEMPLATES["tier-list.html"] = dict(
     bgs=[(0, 14), (14, 16)],
-    g1="#65328f", g2="#32818f",
+    g1="#5f2150", g2="#0b6470",
     doc="""  Template: tier list (references/fyp-formats.md, comment bait). 16
   seconds: six items, each shown big, then dropped into its tier, then
   "rank it different?".
@@ -307,7 +307,7 @@ FYP_TEMPLATES["tier-list.html"] = dict(
 
 FYP_TEMPLATES["this-or-that.html"] = dict(
     bgs=[(0, 11.8), (11.8, 14)],
-    g1="#8f3832", g2="#32658f",
+    g1="#a52a24", g2="#13568f",
     doc="""  Template: this or that (references/fyp-formats.md, comment bait). 14
   seconds: three rounds of two choices with a draining timer each, then
   "comment your picks".
@@ -319,11 +319,11 @@ FYP_TEMPLATES["this-or-that.html"] = dict(
     css="""
   .round { width: 100%; display: flex; flex-direction: column; gap: 34px; }
   .vs { display: flex; align-items: center; gap: 16px; }
-  .round .label { font-size: 40px; }
+  .round .label { font-size: 40px; color: var(--text); }
   .pick { flex: 1; background: #fff; color: #121212; border-radius: 34px; padding: 44px 16px 48px; text-align: center;
           font-size: 50px; font-weight: 800; line-height: 1.15; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
   .pick .e { font-size: 150px; line-height: 1.25; }
-  .or { flex: none; width: 104px; height: 104px; border-radius: 50%; background: var(--accent); display: grid; place-items: center;
+  .or { flex: none; width: 104px; height: 104px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center;
         font-size: 40px; font-weight: 900; }
 """,
     body="""
@@ -358,7 +358,7 @@ FYP_TEMPLATES["this-or-that.html"] = dict(
 
 FYP_TEMPLATES["hot-take.html"] = dict(
     bgs=[(0, 4.8), (4.8, 10), (10, 12)],
-    g1="#8f3832", g2="#8f7032",
+    g1="#a52a24", g2="#0b5c4a",
     doc="""  Template: hot take / unpopular opinion (references/fyp-formats.md,
   comment bait). 12 seconds: the take, a poll that swings back and forth
   and lands on a tie, and "break the tie".
@@ -399,7 +399,7 @@ FYP_TEMPLATES["hot-take.html"] = dict(
 
 FYP_TEMPLATES["flags.html"] = dict(
     bgs=[(0, 5.8), (5.8, 11.6), (11.6, 14)],
-    g1="#328f54", g2="#8f3232",
+    g1="#0f6b46", g2="#a52a24",
     doc="""  Template: green flags / red flags (references/fyp-formats.md, comment
   bait). 14 seconds: three green flags, three red flags, then "add one".
 
@@ -412,7 +412,7 @@ FYP_TEMPLATES["flags.html"] = dict(
           background: rgba(255,255,255,.95); color: #121212; font-size: 44px; font-weight: 700; line-height: 1.2; text-wrap: balance; }
   .flag::before { content: '🟢'; font-size: 50px; flex: none; }
   .flag.red::before { content: '🚩'; }
-  .cap.red > span { background: var(--bad); color: #fff; }
+  .cap.red > span { background: color-mix(in oklab, var(--bad) 72%, #4a0000); color: #fff; }
 """,
     body="""
   <!-- 0–5.8s: green flags -->
@@ -439,7 +439,7 @@ FYP_TEMPLATES["flags.html"] = dict(
 
 FYP_TEMPLATES["quiz.html"] = dict(
     bgs=[(0, 6.8), (6.8, 13.2), (13.2, 15)],
-    g1="#32498f", g2="#70328f",
+    g1="#2742a0", g2="#5f2150",
     doc="""  Template: guess it in 3 seconds (references/fyp-formats.md, comment
   bait). 15 seconds: two emoji puzzles, each with a 3-2-1 ring and a ding
   on the answer, then "how many did you get?".
@@ -485,7 +485,7 @@ FYP_TEMPLATES["quiz.html"] = dict(
 
 FYP_TEMPLATES["rating.html"] = dict(
     bgs=[(0, 11), (11, 13)],
-    g1="#8f5432", g2="#32658f",
+    g1="#9c3a20", g2="#13568f",
     doc="""  Template: rating things (references/fyp-formats.md, comment bait). 13
   seconds: four things, each rated with a stamp, then "what's yours?".
 
@@ -524,7 +524,7 @@ FYP_TEMPLATES["rating.html"] = dict(
 
 FYP_TEMPLATES["text-chat.html"] = dict(
     bgs=[(0, 12.6), (12.6, 15)],
-    g1="#32658f", g2="#65328f",
+    g1="#13568f", g2="#5f2150",
     doc="""  Template: text-message skit (references/fyp-formats.md, UI skits). 15
   seconds: a fictional chat plays out with typing dots and a punchline,
   then a one-line payoff.""" + FICTION + """
@@ -560,7 +560,7 @@ FYP_TEMPLATES["text-chat.html"] = dict(
 
 FYP_TEMPLATES["notifications.html"] = dict(
     bgs=[(0, 9), (9, 12)],
-    g1="#32498f", g2="#8f3832",
+    g1="#2742a0", g2="#a52a24",
     doc="""  Template: lock-screen notifications (references/fyp-formats.md, UI
   skits). 12 seconds: a lock screen fills with escalating notifications,
   then the one notification that makes it all fine.""" + FICTION + """
@@ -597,7 +597,7 @@ FYP_TEMPLATES["notifications.html"] = dict(
 
 FYP_TEMPLATES["post-card.html"] = dict(
     bgs=[(0, 3), (3, 11), (11, 13)],
-    g1="#8f3865", g2="#32658f",
+    g1="#9c2456", g2="#13568f",
     doc="""  Template: social post skit (references/fyp-formats.md, UI skits). 13
   seconds: "POV" setup, a post whose likes count up while replies roll in,
   and a payoff line.""" + FICTION + """
@@ -637,7 +637,7 @@ FYP_TEMPLATES["post-card.html"] = dict(
 
 FYP_TEMPLATES["loading.html"] = dict(
     bgs=[(0, 7.9), (7.9, 12)],
-    g1="#32818f", g2="#8f3832",
+    g1="#0b6470", g2="#a52a24",
     doc="""  Template: loading bar skit (references/fyp-formats.md, UI skits). 12
   seconds: "loading motivation" crawls to 99% and stalls, an error dialog
   pops on a glitch while the beat drops out, then the fix loads it.
@@ -676,7 +676,7 @@ FYP_TEMPLATES["loading.html"] = dict(
 
 FYP_TEMPLATES["storytime.html"] = dict(
     bgs=[(0, 15.4), (15.4, 18)],
-    g1="#65328f", g2="#32818f",
+    g1="#5f2150", g2="#0b6470",
     doc="""  Template: storytime (references/fyp-formats.md, story & everyday). 18
   seconds: a short true story told in word-by-word captions, a "part 1"
   sticker, and a "part 2?" ending that earns the follow.
@@ -714,7 +714,7 @@ FYP_TEMPLATES["storytime.html"] = dict(
 
 FYP_TEMPLATES["countdown.html"] = dict(
     bgs=[(0, 2), (2, 14.2), (14.2, 16)],
-    g1="#8f7032", g2="#32498f",
+    g1="#0b5c4a", g2="#2742a0",
     doc="""  Template: top-5 countdown (references/fyp-formats.md, story &
   everyday). 16 seconds: the promise, five tips counting down from 5, a
   drumroll into number 1, and "which one first?".
@@ -757,7 +757,7 @@ FYP_TEMPLATES["countdown.html"] = dict(
 
 FYP_TEMPLATES["day-in-life.html"] = dict(
     bgs=[(0, 2.2), (2.2, 4.4), (4.4, 6.6), (6.6, 8.8), (8.8, 11), (11, 13.2), (13.2, 16)],
-    g1="#8f7032", g2="#328165",
+    g1="#13568f", g2="#0f6b46",
     doc="""  Template: day in the life (references/fyp-formats.md, story &
   everyday). 16 seconds: a title, five timestamped moments with a camera
   shutter on each, and a question back to the viewer.
@@ -805,7 +805,7 @@ FYP_TEMPLATES["day-in-life.html"] = dict(
 
 FYP_TEMPLATES["reveal.html"] = dict(
     bgs=[(0, 3), (3, 4.6), (4.6, 9.2), (9.2, 12)],
-    g1="#8f3832", g2="#65328f",
+    g1="#a52a24", g2="#5f2150",
     doc="""  Template: wait-for-it reveal (references/fyp-formats.md, story &
   everyday). 12 seconds: a tease, "wait for it" over a drumroll and a
   filling bar, then a flash, a boom, and the beat dropping on the reveal.
@@ -846,7 +846,7 @@ FYP_TEMPLATES["reveal.html"] = dict(
 
 FYP_TEMPLATES["before-after.html"] = dict(
     bgs=[(0, 9.8), (9.8, 12)],
-    g1="#32818f", g2="#8f7032",
+    g1="#0b6470", g2="#0b5c4a",
     doc="""  Template: before / after (references/fyp-formats.md, story &
   everyday). 12 seconds: the "before" side, a wipe to the "after" side on
   a whoosh, and a question.
@@ -885,7 +885,7 @@ slide = lambda n, total, t0, t1, text, last=False: f"""
 
 FYP_TEMPLATES["slideshow.html"] = dict(
     bgs=[(0, 2.5), (2.5, 5), (5, 7.5), (7.5, 10), (10, 12.5), (12.5, 15), (15, 17.5)],
-    g1="#656532", g2="#32658f",
+    g1="#1f5d3a", g2="#13568f",
     doc="""  Template: slideshow / photo carousel (references/fyp-formats.md, story
   & everyday). 17.5 seconds: a title slide, five tips one per photo, and
   a question. It doubles as a carousel: `node render.js slideshow.html

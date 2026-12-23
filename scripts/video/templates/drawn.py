@@ -81,7 +81,7 @@ if (!navigator.webdriver) {
 # The narrated layout, as in narrated.html: the hook at the top of the first scene, captions low in
 # the safe area, and a CTA caption at the top of the last.
 NARRATED_CSS = """
-  .glow { display: none; }
+  .field { display: none; }
   .art { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
   .shot { display: none; }
   .scene.narr { justify-content: flex-end; padding-bottom: 30px; }

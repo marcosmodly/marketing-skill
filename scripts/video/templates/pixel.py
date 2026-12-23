@@ -539,7 +539,7 @@ PIXEL_TEMPLATES["pixel.html"] = dict(
   html body.pixel { font-family: "Pixelify Sans", "Noto Color Emoji", monospace; }
   .pixel .cap { font-weight: 700; }
   .pixel .cap > span { background: #f4f4f4; color: #1a1c2c; border-radius: 0; padding: .04em .3em; box-shadow: 0 8px 0 #1a1c2c; }
-  .pixel .cap.hl > span { background: var(--accent); color: #fff; }
+  .pixel .cap.hl > span { background: var(--accent); color: var(--on-accent); }
   .pixel .hook { font-size: 64px; line-height: 1.5; }
   /* captions in a game dialog box */
   .pixel .say { font-size: 64px; font-weight: 700; line-height: 1.25; -webkit-text-stroke: 0; paint-order: normal;

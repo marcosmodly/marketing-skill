@@ -341,7 +341,7 @@ window.renderReady = Promise.all([...document.querySelectorAll('.bg-insert')].ma
 // One background slot: its picture, when it comes in and goes (edit.js slotTimes), how it comes
 // in (a transition class), and its camera move.
 function bgSlot(i, shot, slot, extraClass = '') {
-  const cls = ['bg', i === 0 ? 'now' : EDIT.transitionClass(shot.transition), shot.card ? 'card' : '', extraClass].filter(Boolean).join(' ');
+  const cls = ['bg', i === 0 ? 'now' : EDIT.transitionClass(shot.transition), shot.card ? 'card' : '', shot.ground ? `c-${shot.ground}` : '', extraClass].filter(Boolean).join(' ');
   // a focus point keeps the subject in frame however the picture is cropped (9:16 or 16:9), and is where its zoom heads
   const [fx, fy] = String(shot.focus || '').split(',').map((v) => v.trim());
   const focus = fx && fy ? `; --ox:${fx}; --oy:${fy}; --fx:${fx}; --fy:${fy}` : '';
@@ -354,6 +354,15 @@ function bgSlot(i, shot, slot, extraClass = '') {
       : VIDEO_EXT.test(media) ? `<video class="bg-media" src="${esc(media)}"${shot.offset ? ` data-offset="${shot.offset}"` : ''}></video>`
         : `<img class="bg-media" src="${esc(media)}" alt="">${insert ? `<div class="bg-insert" data-at="${esc(insert.at)}"><img src="${esc(insert.screen)}" alt=""></div>` : ''}`;
   return `  <!-- ${shot.card ? 'text card' : 'background'}, ${r2(shot.start)}–${r2(shot.end)}s${i > 0 ? `, ${shot.transition}` : ''} -->\n  <div class="${cls}" style="${style}">${inner}</div>`;
+}
+
+// What a script with no pictures at all plays over: a flat color per line, wiping in on the cut
+// (the .field grounds in templates/build.py), with the base color last, under the end card.
+const FIELD_SHAPES = ['disc', 'arches', 'ring', 'corner', 'band'];
+const FIELD_WIPES = ['w-up', 'w-left', 'w-iris', 'w-right'];
+function groundField(i, s, last) {
+  const at = i === 0 ? 0 : r2(Math.max(0, s.start - 0.2));
+  return `  <div class="field f-${last ? 'ink' : ['ink', 'a', 'b'][i % 3]} sh-${FIELD_SHAPES[i % FIELD_SHAPES.length]} ${i === 0 ? 'first' : FIELD_WIPES[i % FIELD_WIPES.length]}" data-lint="off" style="--in:${at}s; --dur:${r2(s.end - at + 0.3)}s"><i></i></div>`;
 }
 
 // Text with its marks as markup: *keywords* lit in the accent, ~wrong~ struck through in the caution color.
@@ -763,6 +772,9 @@ async function main() {
   // hook and the drop (and on each *keyword*, added by render.js once the words are timed)
   const camAnim = EDIT.cameraAnimation({ hook: edit.hook, dropFx: dropTr === 'punch' && edit.dropFx === 'punch' ? 'none' : edit.dropFx, drop: scenes.length > 1 ? drop : 0, drawn: !!style.shots, pixel });
   const camOpen = `  <div class="cam" data-lint="off"${edit.punch ? ` data-punch="${edit.punch}"${edit.punchFx ? ` data-punch-fx="${edit.punchFx}"` : ''}` : ''} style="${edit.punch ? `--punch:${edit.punch}; ` : ''}${camAnim ? `animation: ${camAnim}` : ''}">`;
+  // text cards take turns on the base color, the accent, and the light ground, so two in a video
+  // don't look like the same slide (a look keeps to its own one color, and plain subtitles need a dark one)
+  if (!look && !subtitle) shots.filter((x) => x.card).forEach((x, i) => { x.ground = ['', 'accent', 'paper'][i % 3]; });
   // what's behind the text: a drawn style's canvas and one shot per line, or a photo slot per line
   const slots = EDIT.slotTimes(shots);
   const layers = style.shots
@@ -773,7 +785,7 @@ async function main() {
         const sfx = sfxCue ? ` data-sfx="${sfxCue}"` : '';
         return `  <div class="shot" data-shot="${s.shot.name}" style="--in:${i === 0 ? 0 : s.start}s"${settings}${sfx}></div>`;
       })].join('\n')
-    : [camOpen, '  <div class="glow g1"></div>', '  <div class="glow g2"></div>',
+    : [camOpen, ...(shots.some((x) => x.media) ? [] : scenes.map((s, i) => groundField(i, s, i === scenes.length - 1))),
       ...shots.map((x, i) => bgSlot(i, x, slots[i], i === 0 && ['zoom', 'flash'].includes(edit.hook) ? 'hk-zoom' : '')), '  </div>'].join('\n');
   const corners = [['brand', meta.brand], ['series', meta.series]].filter(([, v]) => v)
     .map(([k, v]) => `  <div class="corner ${k}" style="--out:${duration}s">${esc(v)}</div>`).join('\n');

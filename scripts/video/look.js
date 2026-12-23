@@ -123,7 +123,7 @@ function lookClasses(look) {
 // brand has no accent of its own).
 function accentVars(look, identity) {
   if (!look || !look.accent || (identity && identity.accent)) return [];
-  return [`--accent: ${look.accent}`, `--on-accent: ${require('./brand').onAccent(look.accent)}`];
+  return [`--accent: ${look.accent}`, `--on-accent: ${require('./brand').onAccent(look.accent)}`, `--accent-ink: ${require('./brand').accentInk(look.accent)}`];
 }
 
 module.exports = { LOOKS, GOALS, resolveLook, fontLink, lookClasses, accentVars };
