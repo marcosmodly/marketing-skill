@@ -29,53 +29,107 @@ HEAD = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@500&family=TikTok+Sans:wght@500..900&family=Noto+Color+Emoji&family=Caveat:wght@700&display=block">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@500&family=TikTok+Sans:wght@500..900&family=Noto+Color+Emoji&family=Caveat:wght@700&display=block">
 <style>
   :root {{
-    --bg: #0f0f13;
-    --card: #1b1b22;
-    --line: #2b2b35;
-    --text: #f3f2ee;
-    --muted: #9a99a4;
-    --accent: #db7350;
-    --on-accent: #121212;   /* text on the accent: whichever of white or near-black reads better on it (brand.js and compose.js set it for the brand's) */
-    --ok: #3fbf7f;
-    --bad: #e0605a;
-    --warn: #e8b04a;
+{palette}
+    --paper: #f5f6f7; --paper-ink: #121317;
+    /* display type: the family, its width (Archivo runs 62%-125%), and a size factor that goes with that width */
+    --font-disp: "Archivo"; --disp-w: {disp_w}; --disp-k: {disp_k}; --disp-lh: {disp_lh}; --disp-ls: {disp_ls};
+    /* easing: a spring that overshoots and settles, a fast start with a long settle, and an exit that speeds up */
+    --e-spring: linear({spring});
+    --e-out: cubic-bezier(.16,1,.3,1);
+    --e-exit: cubic-bezier(.6,0,.9,.35);
   }}
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
   html, body {{ width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }}
-  body {{ font-family: "Inter", "Liberation Sans", "Noto Color Emoji", sans-serif; color: var(--text); position: relative; }}
+  body {{ font-family: "Inter", "Liberation Sans", "Noto Color Emoji", sans-serif; color: var(--text); position: relative;
+          --accent0: var(--accent); --on0: var(--on-accent); }}
 
-  .glow {{ position: absolute; border-radius: 50%; filter: blur(120px); opacity: .55; }}
-  .g1 {{ width: 900px; height: 900px; background: {g1}; left: -300px; top: -200px; animation: drift1 24s linear 0s both; }}
-  .g2 {{ width: 800px; height: 800px; background: {g2}; right: -320px; bottom: -160px; animation: drift2 24s linear 0s both; }}
-  @keyframes drift1 {{ from {{ transform: translate(0,0); }} to {{ transform: translate(260px, 520px); }} }}
-  @keyframes drift2 {{ from {{ transform: translate(0,0); }} to {{ transform: translate(-220px, -600px); }} }}
+  /* grounds: one flat color field per scene, wiping in on the cut, with one big shape cropped by the
+     frame in the bands the platforms' buttons and captions cover. A picture in any .bg slot turns
+     them all to the plain base color. f-ink (the base), f-accent, f-paper (light), f-a and f-b (tones). */
+  .field {{ position: absolute; inset: 0; overflow: hidden; background: var(--bg); --shape: var(--accent);
+           animation: var(--wipe, fieldUp) .5s cubic-bezier(.76,0,.18,1) var(--in) both; }}
+  .field.first {{ animation: none; }}
+  .f-accent {{ background: var(--accent); --shape: var(--bg); }}
+  .f-paper {{ background: var(--paper); --shape: var(--accent); }}
+  .f-a {{ background: var(--tone-a); --shape: color-mix(in oklab, var(--tone-a) 84%, #fff); }}
+  .f-b {{ background: var(--tone-b); --shape: color-mix(in oklab, var(--tone-b) 84%, #fff); }}
+  .w-left {{ --wipe: fieldLeft; }} .w-right {{ --wipe: fieldRight; }} .w-iris {{ --wipe: fieldIris; }}
+  @keyframes fieldUp    {{ from {{ clip-path: inset(100% 0 0 0); }} to {{ clip-path: inset(0); }} }}
+  @keyframes fieldLeft  {{ from {{ clip-path: inset(0 0 0 100%); }} to {{ clip-path: inset(0); }} }}
+  @keyframes fieldRight {{ from {{ clip-path: inset(0 100% 0 0); }} to {{ clip-path: inset(0); }} }}
+  @keyframes fieldIris  {{ from {{ clip-path: circle(0 at 50% 46%); }} to {{ clip-path: circle(115% at 50% 46%); }} }}
+  .field i {{ position: absolute; display: block; background: var(--shape);
+             animation: shapeIn .9s var(--e-out) calc(var(--in) + .12s) both, shapeDrift var(--dur, 6s) linear var(--in) both; }}
+  .field.first i {{ animation: shapeDrift var(--dur, 6s) linear 0s both; }}
+  @keyframes shapeIn {{ from {{ translate: 0 420px; }} to {{ translate: 0 0; }} }}
+  @keyframes shapeDrift {{ from {{ transform: none; }} to {{ transform: translateX(var(--drift, -70px)) rotate(var(--turn, 0deg)); }} }}
+  .sh-disc i {{ width: 820px; height: 820px; border-radius: 50%; right: -190px; bottom: -430px; }}
+  .sh-ring i {{ width: 980px; height: 980px; border-radius: 50%; left: -330px; bottom: -590px; background: none; border: 130px solid var(--shape); --drift: 80px; }}
+  .sh-arches i {{ left: -160px; right: -300px; bottom: -40px; height: 300px; --drift: 90px;
+                 background: radial-gradient(circle at 50% 100%, var(--shape) 0 232px, transparent 234px) 0 100% / 500px 300px repeat-x; }}
+  .sh-corner i {{ width: 760px; height: 760px; border-radius: 50%; right: -380px; top: -400px; --drift: -50px; }}
+  .field.sh-corner:not(.first) i {{ animation-name: cornerIn, shapeDrift; }}
+  @keyframes cornerIn {{ from {{ translate: 380px -360px; }} to {{ translate: 0 0; }} }}
+  .sh-band i {{ left: -200px; right: -200px; bottom: -120px; height: 420px; rotate: -7deg; --drift: 60px; }}
+  .sh-none i {{ display: none; }}
+  body:has(.bg-media) .field {{ background: var(--bg); }}
+  body:has(.bg-media) .field i {{ display: none; }}
+  /* the text colors that go with a scene's ground (build.py adds the class that matches the field) */
+  body:not(:has(.bg-media)) .on-accent {{ --text: var(--on0); --muted: var(--on0); --accent: var(--on0); --on-accent: var(--accent0);
+             --card: color-mix(in oklab, var(--accent0) 86%, var(--on0)); --line: color-mix(in oklab, var(--accent0) 62%, var(--on0)); color: var(--text); }}
+  body:not(:has(.bg-media)) .on-paper {{ --text: var(--paper-ink); --muted: #575a63; --accent: var(--accent-ink); --on-accent: #fff; --card: #fff; --line: #d5d8de;
+             --ok: #11713f; --bad: #b92b25; --warn: #8a5a00; color: var(--text); }}
+  /* on the accent itself, the key words are set in a block of the opposite color */
+  body:not(:has(.bg-media)) .on-accent > :is(.huge, .big, .mid, .quote).accent {{ align-self: flex-start; background: var(--on0); color: var(--accent0); padding: .02em .14em .06em; margin-left: -.14em; }}
+  /* and on the light ground, in ink on a block of the accent */
+  body:not(:has(.bg-media)) .on-paper > :is(.huge, .big, .quote).accent {{ align-self: flex-start; background: var(--accent0); color: var(--on0); padding: .02em .14em .06em; margin-left: -.14em; }}
+  body:not(:has(.bg-media)) :is(.on-accent, .on-paper).center > :is(.huge, .big, .mid, .quote).accent {{ align-self: center; margin-left: 0; }}
 
   /* scenes: content kept inside the platform-UI safe zone */
   .scene {{ position: absolute; left: 90px; right: 150px; top: 330px; bottom: 470px;
            display: flex; flex-direction: column; justify-content: center;
-           animation: sceneOut .35s ease-in var(--out, 999s) forwards; }}
-  @keyframes sceneOut {{ to {{ opacity: 0; transform: translateY(-60px); }} }}
+           animation: var(--exit, sceneOut) .28s var(--e-exit) var(--out, 999s) forwards; }}
+  .x-left {{ --exit: sceneLeft; }} .x-right {{ --exit: sceneRight; }} .x-cut {{ --exit: sceneCut; }}
+  @keyframes sceneOut   {{ to {{ opacity: 0; transform: translateY(-90px); }} }}
+  @keyframes sceneLeft  {{ to {{ opacity: 0; transform: translateX(-140px); }} }}
+  @keyframes sceneRight {{ to {{ opacity: 0; transform: translateX(140px); }} }}
+  @keyframes sceneCut   {{ 0%, 70% {{ opacity: 1; }} 71%, 100% {{ opacity: 0; }} }}
 
-  /* entrances; .gone also leaves at its own --out */
-  .pop   {{ animation: popIn .5s cubic-bezier(.2,.9,.3,1.25) var(--in) both; }}
-  .rise  {{ animation: riseIn .45s cubic-bezier(.2,.8,.2,1) var(--in) both; }}
-  .slide {{ animation: slideIn .4s cubic-bezier(.2,.8,.2,1) var(--in) both; }}
+  /* entrances. Pick by what the thing is: .lift (a headline line rising out of its own baseline), .slam (one
+     word that lands), .swell (a word growing from thin to heavy), .swipe (revealed left to right, as it's
+     read), .pop (a small object: a badge, an icon), .rise, .slide, .fade. One scene, one or two of them.
+     .gone also leaves at its own --out */
+  .pop   {{ animation: popIn .6s var(--e-spring) var(--in) both; }}
+  .rise  {{ animation: riseIn .6s var(--e-out) var(--in) both; }}
+  .slide {{ animation: slideIn .55s var(--e-out) var(--in) both; }}
   .fade  {{ animation: fadeIn .4s ease-out var(--in) both; }}
+  .lift  {{ animation: liftIn .62s var(--e-out) var(--in) both; }}
+  .slam  {{ animation: slamIn .34s cubic-bezier(.2,.9,.25,1) var(--in) both; }}
+  .swell {{ animation: swellIn .7s var(--e-out) var(--in) both; }}
+  .swipe {{ animation: swipeIn .55s cubic-bezier(.65,0,.2,1) var(--in) both; }}
   .gone  {{ animation: fadeIn .35s ease-out var(--in) both, fadeOut .3s ease-in var(--out) forwards; }}
-  @keyframes popIn   {{ from {{ opacity: 0; transform: scale(.6) translateY(40px); }} to {{ opacity: 1; transform: none; }} }}
-  @keyframes riseIn  {{ from {{ opacity: 0; transform: translateY(70px); }} to {{ opacity: 1; transform: none; }} }}
-  @keyframes slideIn {{ from {{ opacity: 0; transform: translateX(160px); }} to {{ opacity: 1; transform: none; }} }}
+  @keyframes popIn   {{ from {{ opacity: 0; transform: scale(.72) translateY(26px); }} 30% {{ opacity: 1; }} to {{ opacity: 1; transform: none; }} }}
+  @keyframes riseIn  {{ from {{ opacity: 0; transform: translateY(64px); }} 45% {{ opacity: 1; }} to {{ opacity: 1; transform: none; }} }}
+  @keyframes slideIn {{ from {{ opacity: 0; transform: translateX(190px); }} 45% {{ opacity: 1; }} to {{ opacity: 1; transform: none; }} }}
+  @keyframes liftIn  {{ from {{ opacity: 0; clip-path: inset(0 -20% 100% -20%); transform: translateY(100%); }} 1% {{ opacity: 1; }} to {{ opacity: 1; clip-path: inset(-20% -20% -20% -20%); transform: none; }} }}
+  @keyframes slamIn  {{ from {{ opacity: 0; transform: scale(1.55); }} 40% {{ opacity: 1; }} to {{ opacity: 1; transform: none; }} }}
+  @keyframes swellIn {{ from {{ opacity: 0; font-weight: 150; }} 30% {{ opacity: 1; }} to {{ opacity: 1; }} }}
+  @keyframes swipeIn {{ from {{ opacity: 0; clip-path: inset(-20% 100% -20% -5%); }} 1% {{ opacity: 1; }} to {{ opacity: 1; clip-path: inset(-20% -5% -20% -5%); }} }}
   @keyframes fadeIn  {{ from {{ opacity: 0; }} to {{ opacity: 1; }} }}
   @keyframes fadeOut {{ to {{ opacity: 0; }} }}
 
-  .huge {{ font-size: 132px; font-weight: 800; line-height: 1.02; letter-spacing: -4px; }}
-  .big  {{ font-size: 104px; font-weight: 800; line-height: 1.04; letter-spacing: -3px; }}
+  .huge {{ font-size: 132px; line-height: 1.02; letter-spacing: -4px; font-weight: 800; }}
+  .big  {{ font-size: 104px; line-height: 1.04; letter-spacing: -3px; font-weight: 800; }}
+  /* the display face, as big as its width allows; everyday posts (.fyp) keep the platforms' own font */
+  body:not(.fyp) :is(.huge, .big, .disp) {{ font-family: var(--font-disp), "Inter", "Liberation Sans", "Noto Color Emoji", sans-serif; font-stretch: var(--disp-w); line-height: var(--disp-lh); letter-spacing: var(--disp-ls); word-spacing: .07em; }}
+  body:not(.fyp) .huge {{ font-size: calc(132px * var(--disp-k)); }}
+  body:not(.fyp) .big  {{ font-size: calc(104px * var(--disp-k)); }}
   .mid  {{ font-size: 64px;  font-weight: 700; line-height: 1.12; letter-spacing: -1.5px; }}
   .small{{ font-size: 42px;  font-weight: 500; line-height: 1.3; color: var(--muted); }}
-  .label{{ font-size: 34px;  font-weight: 700; letter-spacing: 4px; text-transform: uppercase; }}
+  .label{{ font-size: 36px;  font-weight: 700; letter-spacing: 0; }}
   .accent {{ color: var(--accent); }}
   .center {{ text-align: center; align-items: center; }}
 
@@ -119,8 +173,7 @@ HEAD = """<!doctype html>
 </style>
 {fx_script}{head_extra}</head>
 <body {body_attrs}>
-  <div class="glow g1"></div>
-  <div class="glow g2"></div>
+{fields}
 {bg_slots}
 {body}
 </body>
@@ -148,7 +201,6 @@ KIT = """
   /* ---- everyday / FYP kit ---- */
   body.fyp { font-family: "TikTok Sans", "Inter", "Liberation Sans", "Noto Color Emoji", sans-serif; text-wrap: pretty; }
   .fyp .huge, .fyp .big { letter-spacing: -2px; }
-  .fyp .glow { opacity: .9; }
   .scene.top { justify-content: flex-start; }
   .scene.bottom { justify-content: flex-end; }
   .stack { display: grid; place-items: center; text-align: center; }
@@ -223,7 +275,7 @@ KIT = """
   .sticker.yellow { background: #ffd23f; color: #121212; }
   .sticker.light { background: #fff; color: #121212; }
   .sticker.dark { background: #121212; color: #fff; }
-  .stamp { width: fit-content; color: var(--accent); border: 12px solid currentColor; border-radius: 30px; background: rgba(10,10,14,.35);
+  .stamp { width: fit-content; color: var(--accent); border: 12px solid currentColor; border-radius: 30px; background: rgba(16,16,20,.9);
            font-size: 124px; font-weight: 900; line-height: 1.12; letter-spacing: -2px; padding: 4px 36px 10px; rotate: -7deg;
            animation: stampIn .32s cubic-bezier(.3,1.5,.5,1) var(--in) both; }
   .stamp.ok { color: var(--ok); }
@@ -255,7 +307,7 @@ KIT = """
   .opt { position: relative; display: flex; justify-content: space-between; align-items: center; height: 124px; padding: 0 38px;
          border-radius: 28px; background: rgba(255,255,255,.13); overflow: hidden; font-size: 52px; font-weight: 800;
          animation: fadeIn .3s ease-out var(--in) both; }
-  .opt::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--pct, 50) * 1%); background: var(--accent);
+  .opt::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--pct, 50) * 1%); background: color-mix(in oklab, var(--accent) 48%, #000);
                  animation: grow 1.2s cubic-bezier(.2,.8,.2,1) var(--in) both; }
   .opt.alt::before { background: #5c5b68; }
   .opt > * { position: relative; }
@@ -290,9 +342,9 @@ KIT = """
 
   /* a fictional chat: .msg.them / .msg.me, each a .bub, with .typing dots between --in and --out */
   .chat { background: #f4f3ef; color: #121212; border-radius: 44px; overflow: hidden; box-shadow: 0 40px 120px rgba(0,0,0,.5); }
-  .chat-head { display: flex; align-items: center; gap: 22px; padding: 26px 32px; background: #fff; border-bottom: 2px solid #e6e3dc; }
+  .chat-head { display: flex; align-items: center; gap: 22px; padding: 26px 32px; background: #fff; border-bottom: 2px solid #dfe2e7; }
   .chat-head b, .post-head b { display: block; font-size: 40px; font-weight: 800; line-height: 1.2; }
-  .chat-head small, .post-head small { display: block; font-size: 28px; font-weight: 600; color: #8a8994; }
+  .chat-head small, .post-head small { display: block; font-size: 28px; font-weight: 600; color: #66656f; }
   .av { width: 84px; height: 84px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 46px; font-style: normal;
         background: linear-gradient(135deg, var(--accent), #6b3b4b); }
   .chat-body { display: flex; flex-direction: column; gap: 16px; padding: 30px 30px 40px; }
@@ -325,7 +377,7 @@ KIT = """
   .app { width: 76px; height: 76px; flex: none; border-radius: 20px; display: grid; place-items: center; font-size: 44px; font-style: normal; background: #fff; }
   .notif > div { flex: 1; min-width: 0; }
   .n-head { display: flex; justify-content: space-between; font-size: 30px; font-weight: 800; }
-  .n-head time { font-weight: 600; color: #6a6a74; }
+  .n-head time { font-weight: 600; color: #54545e; }
   .notif p { font-size: 38px; font-weight: 600; line-height: 1.25; margin-top: 4px; }
 
   /* a generic social post (no real app's look) with a .heart that fills at --like, and .reply comments */
@@ -492,7 +544,7 @@ LOOKS = """
   /* ---- visual design: looks, text cards, sources, and color roles ---- */
 
   /* the headline font (a look's, or the Visual Identity's Headline font) on the hook and text cards */
-  .has-head .hook > span, .has-head .bg-card b { font-family: var(--font-head); font-weight: var(--head-weight, 800); }
+  .has-head .hook > span, .has-head .bg-card b { font-family: var(--font-head); font-weight: var(--head-weight, 800); font-stretch: normal; --card-k: 1; }
 
   /* looks (look.js, body class look-<name>): how the hook is set; the captions, grade, and textures come with them */
   :is(.look-documentary, .look-corporate) .hook > span { background: rgba(12,12,16,.8); color: #fff; }
@@ -529,11 +581,18 @@ LOOKS = """
   /* a text card ([card: ...] in compose.js): the line's key phrase, huge, on the brand's base color,
      in place of a picture; kept above the captions' band */
   .bg.card { background: var(--bg); }
+  .bg.card.c-accent { background: var(--accent); }
+  .bg.card.c-paper { background: var(--paper); }
+  .bg.card.c-accent .bg-card b { color: var(--on-accent); }
+  .bg.card.c-paper .bg-card b { color: var(--paper-ink); }
+  .bg.card.c-accent .bg-card b.kw { background: var(--on-accent); color: var(--accent); padding: 0 .1em; }
+  .bg.card.c-paper .bg-card b.kw { background: var(--accent); color: var(--on-accent); padding: 0 .1em; }
   .bg.card::after { display: none; }
   .bg-card { position: absolute; left: 90px; right: 150px; top: 330px; bottom: 820px; display: flex; align-items: center; justify-content: center; text-align: center; }
-  .bg-card b { font-weight: var(--head-weight, 900); font-size: var(--card-size, 132px); line-height: 1.04; letter-spacing: -.02em; color: var(--text); text-wrap: balance;
-                animation: cardIn .55s cubic-bezier(.2,.9,.3,1.15) var(--in) both; }
-  .bg-card .kw { color: var(--accent); }
+  .bg.now .bg-card, .bg.low .bg-card { top: 560px; } /* the hook, or the last line's call to action, is above it */
+  .bg-card b { font-family: var(--font-disp), "Inter", "Liberation Sans", sans-serif; font-stretch: var(--disp-w); font-weight: var(--head-weight, 850); font-size: calc(var(--card-size, 132px) * var(--card-k, var(--disp-k, 1))); line-height: 1; letter-spacing: -.02em; color: var(--text); text-wrap: balance;
+                animation: cardIn .6s var(--e-spring) var(--in) both; }
+  .bg-card .kw { font-size: inherit; color: var(--accent); animation: none; }
   @keyframes cardIn { from { opacity: 0; translate: 0 40px; scale: .94; } to { opacity: 1; translate: 0 0; scale: 1; } }
 
   /* a source or caveat for a line's claim ([source: ...]): small but readable, up for the whole line */
@@ -867,7 +926,7 @@ TEMPLATES = {}
 # ---------------------------------------------------------------- how-to
 TEMPLATES["how-to.html"] = dict(
     bgs=[(0, 2.5), (2.5, 16), (16, 20)],
-    g1="#5a2a1a", g2="#1d2a52",
+    pal=dict(bg="#0f3d33", accent="#ffbdd3"), disp="condensed", fields=["accent", "paper", "ink"],
     doc="""  Template: tutorial / how-to, or a product demo told as steps (see
   references/video-types.md). 20 seconds: a hook, three steps on a phone
   screen with a tap on each, and a CTA.
@@ -887,20 +946,21 @@ TEMPLATES["how-to.html"] = dict(
   .stage { position: absolute; left: 90px; right: 150px; top: 330px; bottom: 470px; }
   .titles { position: relative; height: 200px; }
   .step-title { position: absolute; left: 0; top: 0; right: 0; }
-  .step-title .label { color: var(--accent); margin-bottom: 14px; }
+  .step-title .label { color: var(--accent); margin-bottom: 10px; }
+  .step-title .disp { font-size: calc(80px * var(--disp-k)); font-weight: 800; }
   .phone { position: absolute; left: 195px; top: 230px; width: 450px; height: 890px;
            border-radius: 64px; background: #050507; border: 3px solid #34343f; padding: 18px;
-           box-shadow: 0 40px 120px #0008;
-           animation: riseIn .5s cubic-bezier(.2,.8,.2,1) var(--in) both, sceneOut .35s ease-in var(--out) forwards; }
+           box-shadow: 0 26px 60px #0004;
+           animation: riseIn .8s var(--e-out) var(--in) both, sceneOut .28s var(--e-exit) var(--out) forwards; }
   .notch { position: absolute; left: 50%; top: 30px; width: 120px; height: 30px; margin-left: -60px; border-radius: 15px; background: #000; z-index: 3; }
-  .screen { position: absolute; inset: 18px; border-radius: 48px; overflow: hidden; background: #f4f3ef; color: #17171c; }
+  .screen { position: absolute; inset: 18px; border-radius: 48px; overflow: hidden; background: #f1f2f4; color: #17171c; }
   .shot { width: 100%; height: 100%; object-fit: cover; display: block; }
   .ui-bar { height: 150px; padding: 78px 34px 0; font-size: 34px; font-weight: 800; }
   .ui-row { margin: 0 28px 18px; height: 86px; border-radius: 20px; background: #fff; display: flex; align-items: center; padding: 0 24px; gap: 18px; font-size: 26px; font-weight: 600; color: #3a3a44; }
-  .ui-row i { width: 44px; height: 44px; border-radius: 12px; background: #e6e3dc; display: block; flex: none; }
-  .ui-row b { flex: 1; height: 16px; border-radius: 8px; background: #e6e3dc; display: block; }
-  .ui-chip { display: inline-block; padding: 16px 24px; border-radius: 20px; background: #fff; border: 3px solid #e6e3dc; font-size: 26px; font-weight: 700; color: #3a3a44; margin-right: 10px; }
-  .ui-chip.on { border-color: var(--accent); color: var(--accent); }
+  .ui-row i { width: 44px; height: 44px; border-radius: 12px; background: #dfe2e7; display: block; flex: none; }
+  .ui-row b { flex: 1; height: 16px; border-radius: 8px; background: #dfe2e7; display: block; }
+  .ui-chip { display: inline-block; padding: 16px 24px; border-radius: 20px; background: #fff; border: 3px solid #dfe2e7; font-size: 26px; font-weight: 700; color: #3a3a44; margin-right: 10px; }
+  .ui-chip.on { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
   .ui-btn { position: absolute; left: 28px; right: 28px; bottom: 48px; height: 96px; border-radius: 26px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-size: 32px; font-weight: 800; }
   .ui-fab { position: absolute; right: 34px; bottom: 54px; width: 116px; height: 116px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-size: 64px; font-weight: 500; }
   .tap { position: absolute; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; border: 8px solid var(--accent);
@@ -910,20 +970,21 @@ TEMPLATES["how-to.html"] = dict(
     body="""
   <!-- 0–2.5s: hook -->
   <div class="scene" style="--out:2.3s">
-    <div class="big now" style="--in:.05s" data-sfx="pop">How to set up</div>
-    <div class="big pop" style="--in:.4s" data-sfx="pop">recurring invoices</div>
-    <div class="big pop accent" style="--in:.8s" data-sfx="pop">in 3 steps.</div>
+    <div class="huge now" style="--in:.05s" data-sfx="pop">How to set up</div>
+    <div class="huge lift" style="--in:.35s" data-sfx="swish">recurring</div>
+    <div class="huge lift" style="--in:.5s">invoices</div>
+    <div class="huge slam accent" style="--in:1s" data-sfx="pop">in 3 steps.</div>
   </div>
 
   <!-- 2.5–16s: three steps, 4.5s each -->
-  <div class="stage">
+  <div class="stage on-paper">
     <div class="titles">
       <div class="step-title gone" style="--in:2.55s; --out:6.9s" data-sfx="whoosh:out">
-        <div class="label">Step 1 of 3</div><div class="mid">Open Invoices, tap +</div></div>
+        <div class="label">Step 1 of 3</div><div class="disp">Open Invoices, tap +</div></div>
       <div class="step-title gone" style="--in:7.1s; --out:11.4s" data-sfx="whoosh:out">
-        <div class="label">Step 2 of 3</div><div class="mid">Pick "Monthly"</div></div>
+        <div class="label">Step 2 of 3</div><div class="disp">Pick "Monthly"</div></div>
       <div class="step-title gone" style="--in:11.6s; --out:15.8s">
-        <div class="label">Step 3 of 3</div><div class="mid">Hit Save</div></div>
+        <div class="label">Step 3 of 3</div><div class="disp">Hit Save</div></div>
     </div>
     <div class="phone" style="--in:2.6s; --out:15.8s" data-sfx="whoosh:out">
       <div class="notch"></div>
@@ -955,7 +1016,7 @@ TEMPLATES["how-to.html"] = dict(
 
   <!-- 16–20s: payoff + CTA -->
   <div class="scene">
-    <div class="huge pop accent" style="--in:16.1s" data-sfx="chime">Done.</div>
+    <div class="huge slam accent" style="--in:16.1s; font-size: calc(270px * var(--disp-k))" data-sfx="chime">Done.</div>
     <div class="mid rise" style="--in:16.6s; margin-top: 24px">Your invoices now send themselves.</div>
     <div class="small fade" style="--in:17.4s; margin-top: 40px">Save this for later. Follow for more.</div>
   </div>
@@ -964,7 +1025,7 @@ TEMPLATES["how-to.html"] = dict(
 # ---------------------------------------------------------------- testimonial
 TEMPLATES["testimonial.html"] = dict(
     bgs=[(0, 3.2), (3.2, 8), (8, 13.5), (13.5, 17.5), (17.5, 20)],
-    g1="#4a2a3a", g2="#1a3a3a",
+    pal=dict(bg="#22323e", accent="#9fdcff"), disp="normal", fields=["ink", "paper", "ink", "accent", "ink"],
     doc="""  Template: customer testimonial or case study, also a pull-quote from an
   interview (see references/video-types.md). 20 seconds: the result in the
   customer's words, who they are, before and after, the numbers, and a CTA.
@@ -977,35 +1038,35 @@ TEMPLATES["testimonial.html"] = dict(
   Stars are optional; keep them only if they reflect a real rating.""",
     body_attrs='data-duration="20" data-drop="3" data-music="calm" data-bpm="96" data-key="F" data-mode="major" data-energy="2" data-motif="5 3 2 1 | 2 - 1 -"',
     css="""
-  .quote-mark { font-size: 220px; font-weight: 800; line-height: .6; color: var(--accent); height: 110px; }
-  .quote { font-size: 92px; font-weight: 800; line-height: 1.08; letter-spacing: -2.5px; }
+  .quote-mark { font-family: var(--font-disp), "Inter", sans-serif; font-size: 300px; font-weight: 900; line-height: .7; color: var(--accent); height: 110px; }
+  .quote { font-family: var(--font-disp), "Inter", "Liberation Sans", sans-serif; font-stretch: var(--disp-w); font-size: calc(114px * var(--disp-k)); font-weight: 700; line-height: 1.04; letter-spacing: var(--disp-ls); }
   .avatar { width: 240px; height: 240px; border-radius: 50%; object-fit: cover; display: grid; place-items: center;
-            background: linear-gradient(135deg, #6b3b4b, #2b4b5b); border: 6px solid #ffffff22; overflow: hidden; }
+            background: var(--bg); overflow: hidden; }
   .avatar svg { width: 100%; height: 100%; }
   .stars { display: flex; gap: 14px; margin-top: 36px; }
-  .stars span { font-size: 64px; color: var(--warn); }
-  .ba { border-radius: 30px; padding: 38px 40px; background: var(--card); border: 2px solid var(--line); }
+  .stars span { font-size: 76px; color: var(--text); }
+  .ba { padding: 0 0 0 40px; border-left: 14px solid var(--bad); }
+  .ba.good { border-color: var(--ok); }
   .ba .label { margin-bottom: 14px; }
-  .ba .mid { font-size: 54px; }
-  .arrow { font-size: 70px; color: var(--muted); text-align: center; height: 110px; line-height: 110px; }
-  .stat { display: flex; align-items: baseline; gap: 10px; }
-  .stat .num { font-size: 210px; font-weight: 800; letter-spacing: -8px; line-height: 1; color: var(--accent); }
-  .stat .unit { font-size: 90px; font-weight: 800; color: var(--accent); }
+  .ba .mid { font-size: 76px; line-height: 1.08; }
+    .stat { display: flex; align-items: baseline; gap: 10px; }
+  .stat .num { font-family: var(--font-disp), "Inter", sans-serif; font-size: calc(346px * var(--disp-k)); font-weight: 800; letter-spacing: -.05em; line-height: .86; color: var(--accent); }
+  .stat .unit { font-size: 110px; font-weight: 800; color: var(--accent); }
 """,
     body=f"""
   <!-- 0–3.2s: the result, in their words -->
   <div class="scene" style="--out:3.0s">
     <div class="quote-mark now" style="--in:.05s" data-lint="off">“</div>
     <div class="quote now" style="--in:.15s" data-sfx="pop">[The result,</div>
-    <div class="quote pop" style="--in:.6s" data-sfx="pop">in their own</div>
-    <div class="quote pop accent" style="--in:1.05s" data-sfx="pop">words.]”</div>
+    <div class="quote swipe" style="--in:.55s" data-sfx="swish">in their own</div>
+    <div class="quote swipe accent" style="--in:1.05s" data-sfx="swish">words.]”</div>
   </div>
 
   <!-- 3.2–8s: who they are -->
   <div class="scene" style="--out:7.8s" data-sfx="whoosh:out">
     <div class="avatar pop" style="--in:3.3s">{AVATAR_SVG}</div>
     <div class="big rise" style="--in:3.7s; margin-top: 44px">[Customer name]</div>
-    <div class="small fade" style="--in:4.0s">[Role], [Company]</div>
+    <div class="small fade" style="--in:4.0s; margin-top: 16px">[Role], [Company]</div>
     <div class="stars">
       <span class="pop" style="--in:4.6s" data-sfx="tick">★</span>
       <span class="pop" style="--in:4.75s" data-sfx="tick">★</span>
@@ -1017,12 +1078,11 @@ TEMPLATES["testimonial.html"] = dict(
 
   <!-- 8–13.5s: before and after -->
   <div class="scene" style="--out:13.3s" data-sfx="whoosh:out">
-    <div class="ba slide" style="--in:8.2s" data-sfx="swish">
+    <div class="ba swipe" style="--in:8.2s" data-sfx="swish">
       <div class="label" style="color: var(--bad)">Before</div>
       <div class="mid">[What it was like before]</div>
     </div>
-    <div class="arrow fade" style="--in:9.6s">↓</div>
-    <div class="ba slide" style="--in:10.0s; border-color: #2c5a44" data-sfx="swish">
+    <div class="ba good swipe" style="--in:10.0s; margin-top: 90px" data-sfx="swish">
       <div class="label" style="color: var(--ok)">After</div>
       <div class="mid">[What changed]</div>
     </div>
@@ -1032,25 +1092,25 @@ TEMPLATES["testimonial.html"] = dict(
   <div class="scene" style="--out:17.3s" data-sfx="whoosh:out">
     <div class="rise" style="--in:13.6s">
       <div class="stat"><span class="num count" style="--in:13.7s; --to:6; --land:14.9s" data-sfx="pop:land"></span><span class="unit">hrs</span></div>
-      <div class="small">[saved every week]</div>
+      <div class="small" style="margin-top: 14px">[saved every week]</div>
     </div>
     <div class="rise" style="--in:14.6s; margin-top: 50px">
       <div class="stat"><span class="num count" style="--in:14.7s; --to:40; --land:15.9s" data-sfx="pop:land"></span><span class="unit">%</span></div>
-      <div class="small">[fewer late payments]</div>
+      <div class="small" style="margin-top: 14px">[fewer late payments]</div>
     </div>
   </div>
 
   <!-- 17.5–20s: CTA -->
   <div class="scene">
-    <div class="big rise" style="--in:17.55s">Read the full story</div>
-    <div class="mid rise accent" style="--in:17.9s; margin-top: 20px">Link in bio</div>
+    <div class="huge lift" style="--in:17.55s">Read the full story</div>
+    <div class="mid rise accent" style="--in:17.9s; margin-top: 34px">Link in bio</div>
   </div>
 """)
 
 # ---------------------------------------------------------------- faq
 TEMPLATES["faq.html"] = dict(
     bgs=[(0, 2.5), (2.5, 8.5), (8.5, 14.5), (14.5, 18)],
-    g1="#2a3a5a", g2="#5a2a1a",
+    pal=dict(bg="#7d1a40", accent="#ffd84d"), disp="narrow", fields=["ink", "accent", "paper", "ink"],
     doc="""  Template: FAQ, myth vs fact, or an educational answer (see
   references/video-types.md). 18 seconds: a viewer's question as a comment
   bubble, the short answer with three supporting points, a myth struck
@@ -1062,12 +1122,13 @@ TEMPLATES["faq.html"] = dict(
   ideally); otherwise drop the handle line.""",
     body_attrs='data-duration="18" data-drop="2.5" data-music="pop" data-bpm="116" data-key="G" data-mode="major" data-energy="3" data-motif="1 3 5 3 | 6 5 3 -"',
     css="""
-  .bubble { background: #f4f3ef; color: #17171c; border-radius: 36px 36px 36px 8px; padding: 34px 40px 40px; box-shadow: 0 30px 90px #0007; }
-  .handle { display: flex; align-items: center; gap: 16px; font-size: 30px; font-weight: 700; color: #6a6a74; margin-bottom: 16px; }
-  .handle i { width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), #6b3b4b); display: block; }
-  .bubble .q { font-size: 64px; font-weight: 800; line-height: 1.12; letter-spacing: -1.5px; }
-  .point { display: flex; gap: 24px; align-items: center; font-size: 48px; font-weight: 600; margin-top: 26px; }
-  .point i { width: 22px; height: 22px; border-radius: 50%; background: var(--accent); flex: none; display: block; }
+  .bubble { background: #fff; color: #17171c; border-radius: 44px 44px 44px 8px; padding: 44px 48px 54px; }
+  .handle { display: flex; align-items: center; gap: 16px; font-size: 36px; font-weight: 700; color: #5f6068; margin-bottom: 22px; }
+  .handle i { width: 56px; height: 56px; border-radius: 50%; background: var(--accent); display: block; }
+  .bubble .q { font-size: 96px; font-weight: 800; line-height: 1.04; letter-spacing: -3px; }
+  .point { font-size: 54px; font-weight: 700; letter-spacing: -1px; padding: 26px 0; border-top: 5px solid var(--text); }
+  .point.first { margin-top: 40px; }
+  [data-big] { font-size: 88px; line-height: 1.06; letter-spacing: -2.5px; }
   /* strikes through every wrapped line of the myth at --cut */
   .myth-text { background: linear-gradient(var(--bad), var(--bad)) no-repeat 0 58% / 0% 10px;
                -webkit-box-decoration-break: clone; box-decoration-break: clone;
@@ -1087,26 +1148,26 @@ TEMPLATES["faq.html"] = dict(
   <!-- 2.5–8.5s: the answer -->
   <div class="scene" style="--out:8.3s" data-sfx="whoosh:out">
     <div class="small rise" style="--in:2.6s">Short answer:</div>
-    <div class="huge pop accent" style="--in:2.9s" data-sfx="pop">No.</div>
-    <div class="point slide" style="--in:4.2s" data-sfx="swish"><i></i>Sign up with just an email</div>
-    <div class="point slide" style="--in:5.0s" data-sfx="swish"><i></i>Every feature, for 14 days</div>
-    <div class="point slide" style="--in:5.8s" data-sfx="swish"><i></i>Add a card only if you stay</div>
+    <div class="huge slam" style="--in:2.9s; font-size: calc(420px * var(--disp-k)); line-height: .8; margin-left: -.05em" data-sfx="impact">No.</div>
+    <div class="point first swipe" style="--in:4.2s" data-sfx="swish">Sign up with just an email</div>
+    <div class="point swipe" style="--in:5.0s" data-sfx="swish">Every feature, for 14 days</div>
+    <div class="point swipe" style="--in:5.8s" data-sfx="swish">Add a card only if you stay</div>
   </div>
 
   <!-- 8.5–14.5s: myth vs fact -->
   <div class="scene" style="--out:14.3s" data-sfx="whoosh:out">
     <div class="label rise" style="--in:8.6s; color: var(--bad)">Myth</div>
     <div class="rise" style="--in:8.8s; margin-top: 14px">
-      <span class="mid myth-text" style="--cut:10.3s" data-sfx="click:cut">You get charged when the trial ends.</span>
+      <span class="mid myth-text" data-big style="--cut:10.3s" data-sfx="click:cut">You get charged when the trial ends.</span>
     </div>
     <div class="label rise" style="--in:11.2s; color: var(--ok); margin-top: 60px">Fact</div>
-    <div class="mid rise" style="--in:11.4s; margin-top: 14px" data-sfx="pop">Nothing is charged unless you pick a plan.</div>
+    <div class="mid lift" data-big style="--in:11.4s; margin-top: 14px" data-sfx="pop">Nothing is charged unless you pick a plan.</div>
   </div>
 
   <!-- 14.5–18s: CTA -->
   <div class="scene">
-    <div class="big rise" style="--in:14.55s">Got a question?</div>
-    <div class="mid rise accent" style="--in:14.9s; margin-top: 20px">Drop it in the comments.</div>
+    <div class="huge lift" style="--in:14.55s">Got a question?</div>
+    <div class="mid rise accent" style="--in:14.9s; margin-top: 34px">Drop it in the comments.</div>
     <div class="small fade" style="--in:15.6s; margin-top: 30px">We answer every one.</div>
   </div>
 """)
@@ -1114,7 +1175,7 @@ TEMPLATES["faq.html"] = dict(
 # ---------------------------------------------------------------- announcement
 TEMPLATES["announcement.html"] = dict(
     bgs=[(0, 3.5), (3.5, 7.5), (7.5, 12), (12, 15.5), (15.5, 18)],
-    g1="#5a2a1a", g2="#3a1d52",
+    pal=dict(bg="#151515", accent="#ff4d35"), disp="wide", fields=["ink", "accent", "paper", "accent", "ink"],
     doc="""  Template: announcement or launch, and promos for an event, webinar, or
   live stream (see references/video-types.md). 18 seconds: a tease that
   builds into the drop, the reveal, what's in it, the date, and a CTA.
@@ -1125,27 +1186,28 @@ TEMPLATES["announcement.html"] = dict(
   date scene for something that's already live.""",
     body_attrs='data-duration="18" data-drop="3.5" data-music="house" data-bpm="124" data-key="E" data-mode="minor" data-energy="4" data-motif="1 . 3 5 | 4 3 1 -"',
     css="""
-  .dot { width: 34px; height: 34px; border-radius: 50%; background: var(--accent); margin-top: 50px;
-         animation: fadeIn .3s ease-out var(--in) both, pulse 1s ease-in-out var(--in) infinite; }
-  @keyframes pulse { 50% { transform: scale(1.5); opacity: .5; } }
+  /* the tease: a bar that fills right up to the drop */
+  .fuse { width: 100%; height: 26px; margin-top: 70px; background: var(--card); overflow: hidden; }
+  .fuse b { display: block; height: 100%; background: var(--accent); transform-origin: 0 50%; animation: fuse var(--for) cubic-bezier(.5,0,.9,.6) var(--in) both; }
+  @keyframes fuse { from { transform: scaleX(0); } to { transform: none; } }
   .reveal { position: relative; }
   .burst { position: absolute; left: 50%; top: 50%; width: 700px; height: 700px; margin: -350px 0 0 -350px; border-radius: 50%;
-           border: 10px solid var(--accent); animation: burst .9s ease-out var(--in) both; opacity: 0; }
+           border: 26px solid var(--text); animation: burst .9s ease-out var(--in) both; opacity: 0; }
   @keyframes burst { 0% { opacity: 0; transform: scale(.2); } 8% { opacity: .9; } 100% { opacity: 0; transform: scale(1.3); } }
-  .name { font-size: 170px; font-weight: 800; letter-spacing: -6px; line-height: 1; }
-  .feature { display: flex; align-items: center; gap: 30px; background: var(--card); border: 2px solid var(--line);
-             border-radius: 26px; padding: 30px 34px; margin-top: 22px; font-size: 50px; font-weight: 700; }
-  .feature i { width: 64px; height: 64px; border-radius: 18px; background: var(--accent); flex: none; display: block; opacity: .9; }
-  .cal { width: 380px; border-radius: 40px; overflow: hidden; background: #f4f3ef; color: #17171c; box-shadow: 0 30px 90px #0008; text-align: center; }
-  .cal .mon { background: var(--accent); color: var(--on-accent); font-size: 54px; font-weight: 800; letter-spacing: 6px; padding: 18px 0; }
-  .cal .day { font-size: 200px; font-weight: 800; letter-spacing: -8px; line-height: 1.15; padding-bottom: 20px; }
+  .name { font-family: var(--font-disp), "Inter", "Liberation Sans", sans-serif; font-stretch: 100%; font-size: 178px; font-weight: 900; letter-spacing: -.045em; line-height: 1; white-space: nowrap; }
+  .feature { display: flex; align-items: center; gap: 34px; padding: 40px 0; border-top: 5px solid var(--text); font-size: 62px; font-weight: 800; letter-spacing: -2px; }
+  .feature svg { width: 92px; height: 92px; flex: none; fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  /* the date, as big as the frame allows */
+  .bigdate { font-family: var(--font-disp), "Inter", sans-serif; font-weight: 900; line-height: .8; text-align: center; }
+  .bigdate .mon { font-size: 150px; font-stretch: 122%; letter-spacing: -.03em; }
+  .bigdate .day { font-size: 620px; font-stretch: 88%; letter-spacing: -.06em; margin-top: 30px; }
 """,
     body="""
   <!-- 0–3.5s: tease, building into the drop -->
   <div class="scene center" style="--out:3.3s">
-    <div class="big now" style="--in:.2s" data-sfx="pop">Something new</div>
-    <div class="big pop" style="--in:.75s; color: var(--muted)" data-sfx="pop">is coming.</div>
-    <div class="dot" style="--in:1.4s"></div>
+    <div class="huge now" style="--in:.2s" data-sfx="pop">Something new</div>
+    <div class="huge swell" style="--in:.75s" data-sfx="pop">is coming.</div>
+    <div class="fuse fade" style="--in:1.1s"><b style="--in:1.1s; --for:2.2s"></b></div>
   </div>
 
   <!-- 3.5–7.5s: the reveal -->
@@ -1153,30 +1215,30 @@ TEMPLATES["announcement.html"] = dict(
     <div class="small fade" style="--in:3.55s">Introducing</div>
     <div class="reveal">
       <div class="burst" style="--in:3.7s" data-lint="off"></div>
-      <div class="name pop accent" style="--in:3.7s" data-sfx="pop">Autopilot</div>
+      <div class="name slam" style="--in:3.7s" data-sfx="impact">Autopilot</div>
     </div>
     <div class="mid rise" style="--in:4.4s; margin-top: 30px">Invoices that send themselves.</div>
   </div>
 
   <!-- 7.5–12s: what's in it -->
   <div class="scene" style="--out:11.8s" data-sfx="whoosh:out">
-    <div class="label rise accent" style="--in:7.6s">What's new</div>
-    <div class="feature slide" style="--in:7.9s" data-sfx="swish"><i></i>Recurring invoices</div>
-    <div class="feature slide" style="--in:8.5s" data-sfx="swish"><i></i>Automatic reminders</div>
-    <div class="feature slide" style="--in:9.1s" data-sfx="swish"><i></i>One-tap payouts</div>
+    <div class="big lift" style="--in:7.6s; margin-bottom: 44px">What's new</div>
+    <div class="feature swipe" style="--in:7.9s" data-sfx="swish"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></svg>Recurring invoices</div>
+    <div class="feature swipe" style="--in:8.5s" data-sfx="swish"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/></svg>Automatic reminders</div>
+    <div class="feature swipe" style="--in:9.1s" data-sfx="swish"><svg viewBox="0 0 24 24"><path d="M3 7h18v11H3zM3 11h18M7 15h4"/></svg>One-tap payouts</div>
   </div>
 
   <!-- 12–15.5s: the date -->
   <div class="scene center" style="--out:15.3s" data-sfx="whoosh:out">
-    <div class="cal pop" style="--in:12.1s" data-sfx="pop"><div class="mon">OCT</div><div class="day">14</div></div>
-    <div class="mid rise" style="--in:12.6s; margin-top: 50px">Launch day</div>
-    <div class="small fade" style="--in:12.9s">Tuesday, 10am PT</div>
+    <div class="bigdate"><div class="mon lift" style="--in:12.05s">OCT</div><div class="day slam" style="--in:12.3s" data-sfx="impact">14</div></div>
+    <div class="mid rise" style="--in:12.8s; margin-top: 60px">Launch day</div>
+    <div class="small fade" style="--in:13.1s">Tuesday, 10am PT</div>
   </div>
 
   <!-- 15.5–18s: CTA -->
   <div class="scene center">
-    <div class="big rise" style="--in:15.55s" data-sfx="chime">Get early access</div>
-    <div class="mid rise accent" style="--in:15.9s; margin-top: 20px">Link in bio</div>
+    <div class="huge lift" style="--in:15.55s" data-sfx="chime">Get early access</div>
+    <div class="mid rise accent" style="--in:15.9s; margin-top: 34px">Link in bio</div>
   </div>
 """)
 
@@ -1184,15 +1246,15 @@ TEMPLATES["announcement.html"] = dict(
 person = lambda n, t0, t1, last: f"""
   <!-- {t0}–{t1}s: person {n} -->
   <div class="scene" style="--out:{t1 - 0.2:.1f}s"{'' if last else ' data-sfx="whoosh:out"'}>
-    <div class="avatar pop" style="--in:{t0 + 0.05:.2f}s" data-sfx="pop">{AVATAR_SVG}</div>
-    <div class="big rise" style="--in:{t0 + 0.4:.2f}s; margin-top: 44px">[Name]</div>
-    <div class="small fade" style="--in:{t0 + 0.7:.2f}s">[Role]</div>
-    <div class="mid rise" style="--in:{t0 + 1.2:.2f}s; margin-top: 40px">“[One human detail, in their words]”</div>
+    <div class="avatar face swipe" style="--in:{t0 + 0.05:.2f}s" data-sfx="swish">{AVATAR_SVG}</div>
+    <div class="big lift" style="--in:{t0 + 0.4:.2f}s; margin-top: 36px">[Name]</div>
+    <div class="small fade" style="--in:{t0 + 0.7:.2f}s; margin-top: 12px">[Role]</div>
+    <div class="mid rise" style="--in:{t0 + 1.2:.2f}s; margin-top: 30px">“[One human detail, in their words]”</div>
   </div>"""
 
 TEMPLATES["team.html"] = dict(
     bgs=[(0, 2.6), (2.6, 5.6), (5.6, 8.6), (8.6, 11.6), (11.6, 15), (15, 18)],
-    g1="#3a2a4a", g2="#1a3a2a",
+    pal=dict(bg="#0d4350", accent="#ffb68f"), disp="normal", fields=["ink", "paper", "accent", "ink", "paper", "ink"],
     doc="""  Template: meet the team, or the people side of a company profile (see
   references/video-types.md). 18 seconds: a hook, three people one at a
   time, the group, and a CTA.
@@ -1204,19 +1266,21 @@ TEMPLATES["team.html"] = dict(
   To feature more people, copy a person scene and shift the later times.""",
     body_attrs='data-duration="18" data-drop="2.6" data-music="acoustic" data-bpm="92" data-key="A" data-mode="major" data-energy="2" data-motif="1 2 3 5 | 3 2 1 -"',
     css="""
-  .avatar { width: 300px; height: 300px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; overflow: hidden;
-            background: linear-gradient(135deg, #6b4b7b, #2b5b4b); border: 6px solid #ffffff22; }
+  .avatar { width: 300px; height: 300px; object-fit: cover; display: grid; place-items: center; overflow: hidden;
+            background: var(--bg); }
+  .scene:not([class*="on-"]) .avatar { background: var(--accent); }
+  .face { width: 520px; height: 600px; border-radius: 0; }
   .avatar svg { width: 100%; height: 100%; }
-  .row { display: flex; gap: 26px; margin-top: 50px; }
-  .row .avatar { width: 200px; height: 200px; }
-  .more { width: 200px; height: 200px; border-radius: 50%; display: grid; place-items: center; background: var(--card);
-          border: 2px dashed #ffffff33; font-size: 54px; font-weight: 800; color: var(--muted); }
+  .row { display: flex; gap: 0; margin-top: 50px; }
+  .row .avatar { width: 280px; height: 400px; }
+  .row .avatar:nth-child(2) { background: var(--accent0); }
+  .row .avatar:nth-child(3) { background: color-mix(in oklab, var(--bg) 72%, #fff); }
 """,
     body=f"""
   <!-- 0–2.6s: hook -->
   <div class="scene" style="--out:2.4s">
     <div class="huge now" style="--in:.1s" data-sfx="pop">The people</div>
-    <div class="huge pop accent" style="--in:.55s" data-sfx="pop">behind [Brand]</div>
+    <div class="huge lift accent" style="--in:.55s" data-sfx="swish">behind [Brand]</div>
   </div>
 {person(1, 2.6, 5.6, False)}
 {person(2, 5.6, 8.6, False)}
@@ -1224,19 +1288,19 @@ TEMPLATES["team.html"] = dict(
 
   <!-- 11.6–15s: the group -->
   <div class="scene" style="--out:14.8s" data-sfx="whoosh:out">
-    <div class="big rise" style="--in:11.7s">One team.</div>
+    <div class="huge lift" style="--in:11.7s">One team.</div>
     <div class="row">
-      <div class="avatar pop" style="--in:12.1s" data-sfx="tick">{AVATAR_SVG}</div>
-      <div class="avatar pop" style="--in:12.3s" data-sfx="tick">{AVATAR_SVG}</div>
-      <div class="avatar pop" style="--in:12.5s" data-sfx="tick">{AVATAR_SVG}</div>
+      <div class="avatar rise" style="--in:12.1s" data-sfx="tick">{AVATAR_SVG}</div>
+      <div class="avatar rise" style="--in:12.3s" data-sfx="tick">{AVATAR_SVG}</div>
+      <div class="avatar rise" style="--in:12.5s" data-sfx="tick">{AVATAR_SVG}</div>
     </div>
     <div class="mid rise" style="--in:13.0s; margin-top: 44px">[N] people, [City].</div>
   </div>
 
   <!-- 15–18s: CTA -->
   <div class="scene">
-    <div class="big rise" style="--in:15.05s" data-sfx="chime">We're hiring.</div>
-    <div class="mid rise accent" style="--in:15.4s; margin-top: 20px">Open roles: link in bio</div>
+    <div class="huge slam" style="--in:15.05s" data-sfx="chime">We're hiring.</div>
+    <div class="mid rise accent" style="--in:15.4s; margin-top: 34px">Open roles: link in bio</div>
   </div>
 """)
 
@@ -1244,11 +1308,11 @@ TEMPLATES["team.html"] = dict(
 # ---------------------------------------------------------------- promo
 TEMPLATES["promo.html"] = dict(
     bgs=[(0, 3), (3, 12.5), (12.5, 17.5), (17.5, 20.7), (20.7, 24)],
-    g1="#6b2f1c", g2="#1d2a52",
-    doc='  Template: promo, ad, brand profile, explainer, or educational list (see\n  references/video-types.md). This one is the 24-second marketing-skill\n  promo. Copy it as the starting point for a new video and rewrite the\n  scenes.\n\n  How every template page works (render.js reads all of this):\n  - The canvas is 1080x1920 (9:16). Keep text inside the .scene box: TikTok,\n    Reels, and Shorts cover the bottom ~25% and the right edge with their UI.\n  - Animate with CSS animations only. render.js pauses and seeks every\n    animation frame by frame, so time each one with animation-delay. Here the\n    delays come from per-element custom properties like style="--in:3.4s".\n    (3d.html and pixel.html draw their backgrounds with a script instead,\n    through window.renderFrame(t); their own comments explain how.)\n  - Backgrounds: every scene has an empty <div class="bg"> slot already timed\n    to it. Put one photo or clip inside and it fills the frame with a slow\n    zoom, a scrim that keeps text readable, and one shared color grade:\n      <img class="bg-media" src="assets/office-1.jpg" alt="">\n      <video class="bg-media" src="assets/city-1.mp4" data-offset="2"></video>\n    data-offset starts a clip that many seconds in; clips loop unless\n    data-loop="false". On the slot, --kb picks the motion (kbIn, kbOut,\n    kbLeft, kbRight, or none), --shade the darkness (default .35), class\n    "blur" softens a busy image, and class "tint" washes it in the accent\n    color. An empty slot shows the gradient glow instead. scripts/video/\n    media.js finds stock photos and clips and writes their credits.\n  - Music comes from <body data-*>: data-music is the genre (pop, house,\n    hiphop, acoustic, cinematic, tech, lofi, calm, phonk, jersey, funk,\n    chiptune) or none; data-bpm, data-key (C, F#, ...), data-mode (major or minor),\n    data-energy (1-5), and data-motif, the project\'s signature hook in\n    scale degrees, e.g. "1 3 5 6 | 5 3 2 -" (references/sound-guide.md).\n    data-drop is when the beat comes in; data-break="8.5-13.5" thins it\n    out under quieter scenes.\n    data-music-src="assets/track.mp3" (with data-music-start, in seconds)\n    uses a licensed track instead; data-music-at brings it in later than 0s.\n    data-duration sets the length.\n  - data-voice="assets/voice-1.m4a" on any element adds a voiceover line at\n    that element\'s --voice time (or --in); <body data-voice-src="..."\n    data-voice-start="..."> takes one continuous take instead. The music and\n    effects duck under the voice (references/sound-guide.md).\n  - data-sfx="sound:var" plays a sound effect at the time in that element\'s\n    --var (default --in). Several can be listed: data-sfx="swish:in tick:tick".\n    Sounds: pop (a note that climbs the chord when words land in quick\n    succession), swish, tick (climbs a scale across a run of ticks), whoosh,\n    click, chime, and the meme cues: boom, scratch (record scratch), horn\n    (air horn), rimshot, fail (sad trombone, 2s), drumroll (1.5s, so cue it\n    1.5s before the hit), ding (right answer), buzzer (wrong), ping (a\n    message), typing, shutter, cash (ka-ching), glitch, and bass (sub drop);\n    the edit\'s: impact (a tight hit), and riser and reverse, which build\n    into the time they\'re cued on; and 8-bit ones for pixel art: coin,\n    jump, powerup, blip, and hurt.\n  - Everyday / FYP pieces (every page has them; the templates in\n    references/fyp-formats.md show each one in use). <body class="fyp">\n    switches to TikTok Sans, the platform\'s own caption font.\n      .cap: a caption in the platform\'s style, each wrapped line boxed:\n        <div class="cap pop" style="--in:1s"><span>pov: ...</span></div>\n        Variants: .dark, .hl (accent), .out (white, black outline), .left.\n      .say: word-by-word captions, one <i style="--in:2.1s"> per word.\n      .sticker: a tilted label (.yellow, .light, .dark). .stamp: a score\n        slammed on at --in (.ok, .bad). .emoji: a big emoji that bounces\n        in and sways.\n      .ring: a 3-2-1 countdown, <div class="ring"><b></b></div>. .timerbar\n        drains and .progress fills (to --pct), both over --for.\n      .poll with .opt bars growing to --pct (show real poll numbers only).\n      .stack piles its children in one spot; .swap pops one in at --in and\n        out at --out, so items replace each other in place.\n      .split with two .pane (expectation / reality); .grid of .cell\n        (starter pack); .tiers of .tier.s/.a/.b/.c/.d holding .item chips.\n      Generic, clearly fictional mockups: .chat (.msg.them / .msg.me, each\n        with a .bub; .typing dots show between --in and --out), a .lock\n        screen with .notif cards stacking in, a .post with a .heart that\n        fills at --like and .reply comments, and a .popup dialog.\n      .wipe: its second .side wipes over the first at --at (before/after).\n      .flash whites out the frame at --in; .hit zooms and shakes what it\n        wraps at --hit.\n  - Editing (scripts/video/edit.js writes these; references/\n    editing-techniques.md maps each to its name): a class on a .bg slot\n    sets how it comes in (t-cut, t-punch, t-whip, t-slide, t-zoom, t-wipe,\n    t-glitch, t-spin, t-blur, t-mask, t-leak); .flash, .leak, and .burn\n    are overlays dropped on a cut, and .bars and .blocks are graphic\n    transitions that cover the frame as the cut happens (edit.js overlayAt); --kb also takes kbDyn, kbDynOut, kbUp,\n    and kbDown. <div class="cam"> around the backgrounds is the camera:\n    data-punch="1.08" punches in on each *keyword* (render.js), and its\n    animations shake (camShake), punch (camPunch), or glitch (camGlitch).\n    hk-zoom on the first slot, and hk-glitch, hk-shake, or hk-bounce on\n    the hook, are the visual hook. <body class="fx-grain fx-vignette">\n    adds film grain and a vignette; cap-bounce, cap-kinetic, and cap-fade\n    animate the synced captions.\n    A photo or clip can go in a .pane, .side, or .cell too, as\n    <img class="bg-media" src="...">.\n  - Graphics over the picture (scripts/video/graphics.js writes them, one\n    line each: lower thirds, arrows, circles, boxes, highlights, spotlights,\n    pins, icons, bursts, kinetic type, and HUD elements): a <div\n    class="gx-layer"> after the camera holds one .gx per graphic, timed by\n    its --in and --out and placed in the frame\'s pixels. data-word="..."\n    on one has render.js move it to when that word is said, once the\n    captions are timed.\n  - The hook: give the first thing on screen class "now" instead of an\n    entrance (pop, rise, ...), so it shows on frame 0, which is the default\n    cover and the moment a viewer decides to stay. render.js --check warns\n    when the first frame has no text.\n  - Hook variants: data-variant="a" (or "b", "c") on the elements that\n    differ; render.js --variants a,b,c renders one video per variant.\n  - Captions synced to a voice line: <div class="say auto"\n    data-voice="assets/voice-2.wav" style="--voice:3.4s">The line.</div>\n    (render.js times them to the clip; see captions.js).\n  - Filmed clips with their own sound: <video class="bg-media" id="take"\n    src="assets/take.mp4" data-audio> plays the clip\'s sound in sync with\n    it, and <div class="say auto" data-clip="take">what\'s said</div>\n    captions it. scripts/video/cut.js cuts the pauses out of a take and\n    writes a page like this. A clip in a smaller box (a screen recording in\n    a phone frame) is cut to that box\'s shape.\n  - .endcard: the logo and handle at the end, added by brand.js from the\n    Visual Identity in references/brand-voice.md.\n  - Images (screenshots, photos, logos) go in an assets/ folder next to the\n    page and load with a relative src. People, products, and results must be\n    real ones the user supplied; stock and AI images are only for settings\n    and mood.',
+    pal=dict(bg="#1440a8", accent="#ffd23e"), disp="condensed", fields=["accent", "ink", "paper", "accent", "ink"],
+    doc='  Template: promo, ad, brand profile, explainer, or educational list (see\n  references/video-types.md). This one is the 24-second marketing-skill\n  promo. Copy it as the starting point for a new video and rewrite the\n  scenes.\n\n  How every template page works (render.js reads all of this):\n  - The canvas is 1080x1920 (9:16). Keep text inside the .scene box: TikTok,\n    Reels, and Shorts cover the bottom ~25% and the right edge with their UI.\n  - Animate with CSS animations only. render.js pauses and seeks every\n    animation frame by frame, so time each one with animation-delay. Here the\n    delays come from per-element custom properties like style="--in:3.4s".\n    (3d.html and pixel.html draw their backgrounds with a script instead,\n    through window.renderFrame(t); their own comments explain how.)\n  - Backgrounds: every scene has an empty <div class="bg"> slot already timed\n    to it. Put one photo or clip inside and it fills the frame with a slow\n    zoom, a scrim that keeps text readable, and one shared color grade:\n      <img class="bg-media" src="assets/office-1.jpg" alt="">\n      <video class="bg-media" src="assets/city-1.mp4" data-offset="2"></video>\n    data-offset starts a clip that many seconds in; clips loop unless\n    data-loop="false". On the slot, --kb picks the motion (kbIn, kbOut,\n    kbLeft, kbRight, or none), --shade the darkness (default .35), class\n    "blur" softens a busy image, and class "tint" washes it in the accent\n    color. An empty slot shows the ground of its scene instead: <div class="field">, a\n    flat color with one cropped shape, wiping in on the cut. f-ink, f-accent,\n    and f-paper pick its color; give the scene over it the matching class,\n    on-accent or on-paper, so its text reads. Keep the last one f-ink: the\n    end card sits on it. scripts/video/\n    media.js finds stock photos and clips and writes their credits.\n  - Music comes from <body data-*>: data-music is the genre (pop, house,\n    hiphop, acoustic, cinematic, tech, lofi, calm, phonk, jersey, funk,\n    chiptune) or none; data-bpm, data-key (C, F#, ...), data-mode (major or minor),\n    data-energy (1-5), and data-motif, the project\'s signature hook in\n    scale degrees, e.g. "1 3 5 6 | 5 3 2 -" (references/sound-guide.md).\n    data-drop is when the beat comes in; data-break="8.5-13.5" thins it\n    out under quieter scenes.\n    data-music-src="assets/track.mp3" (with data-music-start, in seconds)\n    uses a licensed track instead; data-music-at brings it in later than 0s.\n    data-duration sets the length.\n  - data-voice="assets/voice-1.m4a" on any element adds a voiceover line at\n    that element\'s --voice time (or --in); <body data-voice-src="..."\n    data-voice-start="..."> takes one continuous take instead. The music and\n    effects duck under the voice (references/sound-guide.md).\n  - data-sfx="sound:var" plays a sound effect at the time in that element\'s\n    --var (default --in). Several can be listed: data-sfx="swish:in tick:tick".\n    Sounds: pop (a note that climbs the chord when words land in quick\n    succession), swish, tick (climbs a scale across a run of ticks), whoosh,\n    click, chime, and the meme cues: boom, scratch (record scratch), horn\n    (air horn), rimshot, fail (sad trombone, 2s), drumroll (1.5s, so cue it\n    1.5s before the hit), ding (right answer), buzzer (wrong), ping (a\n    message), typing, shutter, cash (ka-ching), glitch, and bass (sub drop);\n    the edit\'s: impact (a tight hit), and riser and reverse, which build\n    into the time they\'re cued on; and 8-bit ones for pixel art: coin,\n    jump, powerup, blip, and hurt.\n  - Everyday / FYP pieces (every page has them; the templates in\n    references/fyp-formats.md show each one in use). <body class="fyp">\n    switches to TikTok Sans, the platform\'s own caption font.\n      .cap: a caption in the platform\'s style, each wrapped line boxed:\n        <div class="cap pop" style="--in:1s"><span>pov: ...</span></div>\n        Variants: .dark, .hl (accent), .out (white, black outline), .left.\n      .say: word-by-word captions, one <i style="--in:2.1s"> per word.\n      .sticker: a tilted label (.yellow, .light, .dark). .stamp: a score\n        slammed on at --in (.ok, .bad). .emoji: a big emoji that bounces\n        in and sways.\n      .ring: a 3-2-1 countdown, <div class="ring"><b></b></div>. .timerbar\n        drains and .progress fills (to --pct), both over --for.\n      .poll with .opt bars growing to --pct (show real poll numbers only).\n      .stack piles its children in one spot; .swap pops one in at --in and\n        out at --out, so items replace each other in place.\n      .split with two .pane (expectation / reality); .grid of .cell\n        (starter pack); .tiers of .tier.s/.a/.b/.c/.d holding .item chips.\n      Generic, clearly fictional mockups: .chat (.msg.them / .msg.me, each\n        with a .bub; .typing dots show between --in and --out), a .lock\n        screen with .notif cards stacking in, a .post with a .heart that\n        fills at --like and .reply comments, and a .popup dialog.\n      .wipe: its second .side wipes over the first at --at (before/after).\n      .flash whites out the frame at --in; .hit zooms and shakes what it\n        wraps at --hit.\n  - Editing (scripts/video/edit.js writes these; references/\n    editing-techniques.md maps each to its name): a class on a .bg slot\n    sets how it comes in (t-cut, t-punch, t-whip, t-slide, t-zoom, t-wipe,\n    t-glitch, t-spin, t-blur, t-mask, t-leak); .flash, .leak, and .burn\n    are overlays dropped on a cut, and .bars and .blocks are graphic\n    transitions that cover the frame as the cut happens (edit.js overlayAt); --kb also takes kbDyn, kbDynOut, kbUp,\n    and kbDown. <div class="cam"> around the backgrounds is the camera:\n    data-punch="1.08" punches in on each *keyword* (render.js), and its\n    animations shake (camShake), punch (camPunch), or glitch (camGlitch).\n    hk-zoom on the first slot, and hk-glitch, hk-shake, or hk-bounce on\n    the hook, are the visual hook. <body class="fx-grain fx-vignette">\n    adds film grain and a vignette; cap-bounce, cap-kinetic, and cap-fade\n    animate the synced captions.\n    A photo or clip can go in a .pane, .side, or .cell too, as\n    <img class="bg-media" src="...">.\n  - Graphics over the picture (scripts/video/graphics.js writes them, one\n    line each: lower thirds, arrows, circles, boxes, highlights, spotlights,\n    pins, icons, bursts, kinetic type, and HUD elements): a <div\n    class="gx-layer"> after the camera holds one .gx per graphic, timed by\n    its --in and --out and placed in the frame\'s pixels. data-word="..."\n    on one has render.js move it to when that word is said, once the\n    captions are timed.\n  - The hook: give the first thing on screen class "now" instead of an\n    entrance (pop, rise, ...), so it shows on frame 0, which is the default\n    cover and the moment a viewer decides to stay. render.js --check warns\n    when the first frame has no text.\n  - Hook variants: data-variant="a" (or "b", "c") on the elements that\n    differ; render.js --variants a,b,c renders one video per variant.\n  - Captions synced to a voice line: <div class="say auto"\n    data-voice="assets/voice-2.wav" style="--voice:3.4s">The line.</div>\n    (render.js times them to the clip; see captions.js).\n  - Filmed clips with their own sound: <video class="bg-media" id="take"\n    src="assets/take.mp4" data-audio> plays the clip\'s sound in sync with\n    it, and <div class="say auto" data-clip="take">what\'s said</div>\n    captions it. scripts/video/cut.js cuts the pauses out of a take and\n    writes a page like this. A clip in a smaller box (a screen recording in\n    a phone frame) is cut to that box\'s shape.\n  - .endcard: the logo and handle at the end, added by brand.js from the\n    Visual Identity in references/brand-voice.md.\n  - Images (screenshots, photos, logos) go in an assets/ folder next to the\n    page and load with a relative src. People, products, and results must be\n    real ones the user supplied; stock and AI images are only for settings\n    and mood.',
     body_attrs='data-duration="24" data-drop="3" data-music="tech" data-bpm="120" data-key="C" data-mode="major" data-energy="3" data-motif="1 5 3 5 | 6 5 3 2"',
-    css='  /* scene 2/3: the to-do list */\n  .listhead { position: relative; height: 180px; margin-bottom: 28px; }\n  .listhead > div { position: absolute; left: 0; bottom: 0; }\n  .chips { display: flex; flex-direction: column; gap: 18px; }\n  .chip { display: flex; align-items: center; gap: 26px; align-self: flex-start;\n          background: var(--card); border: 2px solid var(--line); border-radius: 22px;\n          padding: 20px 34px 20px 24px; font-size: 46px; font-weight: 600;\n          animation: slideIn .4s cubic-bezier(.2,.8,.2,1) var(--in) both,\n                     dim .3s ease-out var(--tick) forwards; }\n  .chip:nth-child(even) { margin-left: 34px; }\n  @keyframes dim { to { color: var(--muted); border-color: #3a2a24; } }\n  .box { width: 52px; height: 52px; border-radius: 12px; border: 4px solid #5a5966; flex: none;\n         display: grid; place-items: center;\n         animation: tick .25s ease-out var(--tick) forwards; }\n  @keyframes tick { to { background: var(--accent); border-color: var(--accent); } }\n  .box svg { width: 34px; height: 34px; animation: checkIn .3s cubic-bezier(.2,.9,.3,1.4) var(--tick) both; }\n  @keyframes checkIn { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: none; } }\n  .tag { display: inline-block; font-size: 40px; font-weight: 600; color: var(--muted); margin-top: 10px; }\n\n  /* scene 4: approval card */\n  .card { background: var(--card); border: 2px solid var(--line); border-radius: 32px; padding: 40px; margin-top: 56px; position: relative; }\n  .cardtop { display: flex; justify-content: space-between; align-items: center; font-size: 36px; color: var(--muted); font-weight: 600; }\n  .pill { position: relative; height: 62px; width: 330px; }\n  .pill span { position: absolute; right: 0; top: 0; height: 62px; padding: 0 26px; border-radius: 31px;\n               display: flex; align-items: center; font-size: 32px; font-weight: 700; white-space: nowrap; }\n  .p1 { background: #3a2f17; color: var(--warn); animation: fadeOut .2s linear var(--flip) forwards; }\n  .p2 { background: #163626; color: var(--ok); animation: popIn .4s cubic-bezier(.2,.9,.3,1.3) var(--flip) both; }\n  .posttext { font-size: 44px; font-weight: 600; line-height: 1.3; margin: 34px 0 26px; }\n  .bar { height: 26px; border-radius: 13px; background: #2a2a33; margin-bottom: 18px; }\n  .btn { margin-top: 26px; height: 108px; border-radius: 24px; background: var(--accent); color: var(--on-accent);\n         display: grid; place-items: center; font-size: 46px; font-weight: 800;\n         animation: press .3s ease-in-out var(--press) both, done .3s ease-out var(--flip) forwards; }\n  @keyframes press { 0% { transform: none; } 40% { transform: scale(.94); } 100% { transform: none; } }\n  @keyframes done { to { background: #2a2a33; color: var(--muted); } }\n  .cursor { position: absolute; width: 90px; height: 90px; left: 520px; top: 440px;\n            animation: fadeIn .2s ease-out var(--cin) both, cursorMove .6s cubic-bezier(.3,.7,.2,1) var(--cin) both; }\n  @keyframes cursorMove { from { transform: translate(260px, 380px); } to { transform: none; } }\n\n  /* scene 6: terminal */\n  .term { margin-top: 56px; background: #08080b; border: 2px solid var(--line); border-radius: 28px; overflow: hidden; }\n  .termbar { height: 58px; background: #16161c; display: flex; align-items: center; gap: 14px; padding-left: 26px; }\n  .termbar i { width: 20px; height: 20px; border-radius: 50%; background: #3a3a44; display: block; }\n  .termbody { padding: 30px 34px 34px; font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; font-size: 36px; line-height: 1.5; color: #d9d8d2; }\n  .termbody .dollar { color: var(--accent); }\n  .caret { display: inline-block; width: 20px; height: 40px; background: #d9d8d2; vertical-align: -6px; animation: blink 1s steps(1) 0s infinite; }\n  @keyframes blink { 50% { opacity: 0; } }\n',
-    body='  <!-- Scene 1 (0–3s): hook, readable sound-off -->\n  <div class="scene" style="--out:2.75s">\n    <div class="huge now" style="--in:.05s" data-sfx="pop">Stop writing</div>\n    <div class="huge pop" style="--in:.4s" data-sfx="pop">marketing</div>\n    <div class="huge pop" style="--in:.75s" data-sfx="pop">posts</div>\n    <div class="huge pop accent" style="--in:1.1s" data-sfx="pop">by hand.</div>\n  </div>\n\n  <!-- Scenes 2+3 (3–12.5s): the week\'s list, then it gets done -->\n  <div class="scene" style="--out:12.25s" data-sfx="whoosh:out">\n    <div class="listhead">\n      <div class="big gone" style="--in:3.05s; --out:7.0s" data-sfx="whoosh:out">Your week:</div>\n      <div style="bottom:0">\n        <div class="mid rise" style="--in:7.3s">One plugin. <span class="accent">12 skills.</span></div>\n        <div class="tag fade" style="--in:7.7s">marketing-skill for Claude Code</div>\n      </div>\n    </div>\n    <div class="chips">\n      <div class="chip" style="--in:3.4s;  --tick:8.3s" data-sfx="swish:in tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>Competitor research</div>\n      <div class="chip" style="--in:3.75s; --tick:8.65s" data-sfx="swish:in tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>LinkedIn post</div>\n      <div class="chip" style="--in:4.1s;  --tick:9.0s" data-sfx="swish:in tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>X thread</div>\n      <div class="chip" style="--in:4.45s; --tick:9.35s" data-sfx="swish:in tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>SEO brief</div>\n      <div class="chip" style="--in:4.8s;  --tick:9.7s" data-sfx="swish:in tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>Ad copy variants</div>\n      <div class="chip" style="--in:5.15s; --tick:10.05s" data-sfx="swish:in tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>Cold emails</div>\n      <div class="chip" style="--in:5.5s;  --tick:10.4s" data-sfx="swish:in tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>TikTok script</div>\n      <div class="chip" style="--in:5.85s; --tick:10.75s" data-sfx="swish:in tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>Reddit post</div>\n    </div>\n  </div>\n\n  <!-- Scene 4 (12.5–17.5s): nothing ships without approval -->\n  <div class="scene" style="--out:17.35s" data-sfx="whoosh:out">\n    <div class="big rise" style="--in:12.55s">Nothing posts</div>\n    <div class="big rise accent" style="--in:12.85s">until you say so.</div>\n    <div class="card rise" style="--in:13.3s">\n      <div class="cardtop">\n        <div>LinkedIn · Tue 9:00</div>\n        <div class="pill" style="--flip:15.1s" data-sfx="chime:flip"><span class="p1">Ready for approval</span><span class="p2">Approved ✓</span></div>\n      </div>\n      <div class="posttext">We cut onboarding from 14 days to 3. Here\'s what we stopped doing:</div>\n      <div class="bar" style="width:92%"></div>\n      <div class="bar" style="width:78%"></div>\n      <div class="btn" style="--press:14.85s; --flip:15.1s" data-sfx="click:press">Approve</div>\n      <svg class="cursor" style="--cin:14.1s" viewBox="0 0 24 24"><path d="M4 2.5l15 9.2-6.6 1.4 3.9 7.3-2.7 1.4-3.9-7.3L4.6 19z" fill="#fff" stroke="#0f0f13" stroke-width="1.3" stroke-linejoin="round"/></svg>\n    </div>\n  </div>\n\n  <!-- Scene 5 (17.5–20.7s): free, open, editable -->\n  <div class="scene" style="--out:20.55s" data-sfx="whoosh:out">\n    <div class="huge pop" style="--in:17.6s" data-sfx="pop">Free.</div>\n    <div class="huge pop" style="--in:17.95s" data-sfx="pop">Open source.</div>\n    <div class="huge pop accent" style="--in:18.3s" data-sfx="pop">Yours to edit.</div>\n    <div class="small fade" style="--in:18.9s; margin-top:40px">Every skill is a plain SKILL.md file.</div>\n  </div>\n\n  <!-- Scene 6 (20.7–24s): CTA -->\n  <div class="scene">\n    <div class="big rise" style="--in:20.75s">Get it on GitHub</div>\n    <div class="mid rise accent" style="--in:21.05s; margin-top:18px">marcosmodly/<br>marketing-skill</div>\n    <div class="term rise" style="--in:21.5s">\n      <div class="termbar"><i></i><i></i><i></i></div>\n      <div class="termbody"><span class="dollar">$</span> claude plugin install<br>&nbsp;&nbsp;marketing-skill@marketing-skill<span class="caret"></span></div>\n    </div>\n  </div>\n')
+    css='  /* scene 2/3: the to-do list */\n  .listhead { position: relative; height: 180px; margin-bottom: 28px; }\n  .listhead > div { position: absolute; left: 0; bottom: 0; }\n  .chips { display: flex; flex-direction: column; gap: 18px; }\n  .chip { display: flex; align-items: center; gap: 26px; align-self: flex-start;\n          background: var(--card); border: 2px solid var(--line); border-radius: 22px;\n          padding: 20px 34px 20px 24px; font-size: 46px; font-weight: 600;\n          animation: slideIn .55s var(--e-out) var(--in) both,\n                     dim .3s ease-out var(--tick) forwards; }\n  .chip:nth-child(even) { margin-left: 34px; }\n  @keyframes dim { to { color: var(--muted); border-color: transparent; } }\n  .box { width: 52px; height: 52px; border-radius: 12px; border: 4px solid var(--muted); flex: none;\n         display: grid; place-items: center;\n         animation: tick .25s ease-out var(--tick) forwards; }\n  @keyframes tick { to { background: var(--accent); border-color: var(--accent); } }\n  .box { color: var(--on-accent); }\n  .box svg { width: 34px; height: 34px; animation: checkIn .3s cubic-bezier(.2,.9,.3,1.4) var(--tick) both; }\n  @keyframes checkIn { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: none; } }\n  .tag { display: inline-block; font-size: 40px; font-weight: 600; color: var(--muted); margin-top: 10px; }\n\n  /* scene 4: approval card */\n  .card { background: var(--card); border: 2px solid var(--line); border-radius: 32px; padding: 40px; margin-top: 56px; position: relative; }\n  .cardtop { display: flex; justify-content: space-between; align-items: center; font-size: 36px; color: var(--muted); font-weight: 600; }\n  .pill { position: relative; height: 62px; width: 330px; }\n  .pill span { position: absolute; right: 0; top: 0; height: 62px; padding: 0 26px; border-radius: 31px;\n               display: flex; align-items: center; font-size: 32px; font-weight: 700; white-space: nowrap; }\n  .p1 { background: color-mix(in oklab, var(--warn) 16%, var(--card)); color: color-mix(in oklab, var(--warn) 78%, var(--text)); animation: fadeOut .2s linear var(--flip) forwards; }\n  .p2 { background: color-mix(in oklab, var(--ok) 16%, var(--card)); color: color-mix(in oklab, var(--ok) 78%, var(--text)); animation: popIn .4s cubic-bezier(.2,.9,.3,1.3) var(--flip) both; }\n  .posttext { font-size: 44px; font-weight: 600; line-height: 1.3; margin: 34px 0 26px; }\n  .bar { height: 26px; border-radius: 13px; background: var(--line); margin-bottom: 18px; }\n  .btn { margin-top: 26px; height: 108px; border-radius: 24px; background: var(--accent); color: var(--on-accent);\n         display: grid; place-items: center; font-size: 46px; font-weight: 800;\n         animation: press .3s ease-in-out var(--press) both, btnDone .3s ease-out var(--flip) forwards; }\n  @keyframes press { 0% { transform: none; } 40% { transform: scale(.94); } 100% { transform: none; } }\n  @keyframes btnDone { to { background: var(--line); color: var(--muted); } }\n  .cursor { position: absolute; width: 90px; height: 90px; left: 520px; top: 440px;\n            animation: fadeIn .2s ease-out var(--cin) both, cursorMove .6s cubic-bezier(.3,.7,.2,1) var(--cin) both; }\n  @keyframes cursorMove { from { transform: translate(260px, 380px); } to { transform: none; } }\n\n  /* scene 6: terminal */\n  .term { margin-top: 56px; background: #08080b; border: 2px solid var(--line); border-radius: 28px; overflow: hidden; }\n  .termbar { height: 58px; background: #16161c; display: flex; align-items: center; gap: 14px; padding-left: 26px; }\n  .termbar i { width: 20px; height: 20px; border-radius: 50%; background: #3a3a44; display: block; }\n  .termbody { padding: 30px 34px 34px; font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; font-size: 36px; line-height: 1.5; color: #d9d8d2; }\n  .termbody .dollar { color: var(--accent); }\n  .caret { display: inline-block; width: 20px; height: 40px; background: #d9d8d2; vertical-align: -6px; animation: blink 1s steps(1) 0s infinite; }\n  @keyframes blink { 50% { opacity: 0; } }\n',
+    body='  <!-- Scene 1 (0–3s): hook, readable sound-off -->\n  <div class="scene" style="--out:2.75s">\n    <div class="huge now" style="--in:.05s" data-sfx="pop">Stop writing</div>\n    <div class="huge lift" style="--in:.4s" data-sfx="swish">marketing</div>\n    <div class="huge lift" style="--in:.55s">posts</div>\n    <div class="huge slam accent" style="--in:1.1s" data-sfx="impact">by hand.</div>\n  </div>\n\n  <!-- Scenes 2+3 (3–12.5s): the week\'s list, then it gets done -->\n  <div class="scene" style="--out:12.25s" data-sfx="whoosh:out">\n    <div class="listhead">\n      <div class="big gone" style="--in:3.05s; --out:7.0s" data-sfx="whoosh:out">Your week:</div>\n      <div style="bottom:0">\n        <div class="mid rise" style="--in:7.3s">One plugin. <span class="accent">14 skills.</span></div>\n        <div class="tag fade" style="--in:7.7s">marketing-skill for Claude Code</div>\n      </div>\n    </div>\n    <div class="chips">\n      <div class="chip" style="--in:3.4s;  --tick:8.3s" data-sfx="swish:in tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>Competitor research</div>\n      <div class="chip" style="--in:3.75s; --tick:8.65s" data-sfx="swish:in tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>LinkedIn post</div>\n      <div class="chip" style="--in:4.1s;  --tick:9.0s" data-sfx="swish:in tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>X thread</div>\n      <div class="chip" style="--in:4.45s; --tick:9.35s" data-sfx="swish:in tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>SEO brief</div>\n      <div class="chip" style="--in:4.8s;  --tick:9.7s" data-sfx="swish:in tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>Ad copy variants</div>\n      <div class="chip" style="--in:5.15s; --tick:10.05s" data-sfx="swish:in tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>Cold emails</div>\n      <div class="chip" style="--in:5.5s;  --tick:10.4s" data-sfx="swish:in tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>TikTok script</div>\n      <div class="chip" style="--in:5.85s; --tick:10.75s" data-sfx="swish:in tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>Reddit post</div>\n    </div>\n  </div>\n\n  <!-- Scene 4 (12.5–17.5s): nothing ships without approval -->\n  <div class="scene" style="--out:17.35s" data-sfx="whoosh:out">\n    <div class="big lift" style="--in:12.55s">Nothing posts</div>\n    <div class="big lift accent" style="--in:12.75s">until you say so.</div>\n    <div class="card rise" style="--in:13.3s">\n      <div class="cardtop">\n        <div>LinkedIn · Tue 9:00</div>\n        <div class="pill" style="--flip:15.1s" data-sfx="chime:flip"><span class="p1">Ready for approval</span><span class="p2">Approved ✓</span></div>\n      </div>\n      <div class="posttext">We cut onboarding from 14 days to 3. Here\'s what we stopped doing:</div>\n      <div class="bar" style="width:92%"></div>\n      <div class="bar" style="width:78%"></div>\n      <div class="btn" style="--press:14.85s; --flip:15.1s" data-sfx="click:press">Approve</div>\n      <svg class="cursor" style="--cin:14.1s" viewBox="0 0 24 24"><path d="M4 2.5l15 9.2-6.6 1.4 3.9 7.3-2.7 1.4-3.9-7.3L4.6 19z" fill="#fff" stroke="#0f0f13" stroke-width="1.3" stroke-linejoin="round"/></svg>\n    </div>\n  </div>\n\n  <!-- Scene 5 (17.5–20.7s): free, open, editable -->\n  <div class="scene" style="--out:20.55s" data-sfx="whoosh:out">\n    <div class="huge slam" style="--in:17.6s" data-sfx="impact">Free and</div>\n    <div class="huge slam" style="--in:17.95s" data-sfx="pop">open source.</div>\n    <div class="huge lift accent" style="--in:18.7s" data-sfx="swish">Edit it all.</div>\n    <div class="small fade" style="--in:19.1s; margin-top:40px">Each skill is a plain SKILL.md file.</div>\n  </div>\n\n  <!-- Scene 6 (20.7–24s): CTA -->\n  <div class="scene">\n    <div class="big lift" style="--in:20.75s">Get it on GitHub</div>\n    <div class="mid rise accent" style="--in:21.05s; margin-top:18px">marcosmodly/<br>marketing-skill</div>\n    <div class="term rise" style="--in:21.5s">\n      <div class="termbar"><i></i><i></i><i></i></div>\n      <div class="termbody"><span class="dollar">$</span> claude plugin install<br>&nbsp;&nbsp;marketing-skill@marketing-skill<span class="caret"></span></div>\n    </div>\n  </div>\n')
 
 
 # ---------------------------------------------------------------- narrated
@@ -1261,7 +1325,7 @@ NARRATED_LINES = [
 
 TEMPLATES["narrated.html"] = dict(
     bgs=[(0, 3.3), (3.3, 6.8), (6.8, 9.9), (9.9, 12.5)],
-    g1="#21405a", g2="#5a3321",
+    fields=["ink", "a", "b", "ink"],
     doc="""  Template: narrated (references/video-types.md: explainer, educational,
   text-led brand story; and a storytime variant in fyp-formats.md). 12.5
   seconds: a voiceover over one full-bleed background per line, with
@@ -1287,6 +1351,7 @@ TEMPLATES["narrated.html"] = dict(
   .hook { font-size: 70px; line-height: 1.4; }
   .narr .say { min-height: 220px; }
   .narr > .end { margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: 24px; }
+  .narr > .end.top { margin: 0 0 auto; } /* over a text card, which fills the middle */
 """,
     body="""
   <!-- 0–3.3s: the hook, on screen from frame 0, and the first line -->
@@ -1318,7 +1383,7 @@ TEMPLATES["narrated.html"] = dict(
 # ---------------------------------------------------------------- montage
 TEMPLATES["montage.html"] = dict(
     bgs=[(0, 2.5), (2.5, 5), (5, 7.5), (7.5, 10), (10, 12.5), (12.5, 15)],
-    g1="#5a4a2a", g2="#2a4a5a",
+    fields=["ink", "a", "b", "ink", "a", "b"],
     doc="""  Template: montage (references/video-types.md: property tour / listing
   video, product showcase). 15 seconds: the user's own photos (or phone
   clips), one per shot, cut on the music's bar, each moving (a pan across a
@@ -1386,6 +1451,7 @@ TEMPLATES["montage.html"] = dict(
   sample text below.""",
     body_attrs='class="montage" data-duration="15" data-drop="2.5" data-music="acoustic" data-bpm="96" data-key="D" data-mode="major" data-energy="2" data-motif="1 3 5 6 | 5 3 2 -"',
     css="""
+  :where(.montage) .hook > span, :where(.montage) .price { font-family: var(--font-disp), "Inter", "Liberation Sans", "Noto Color Emoji", sans-serif; }
   /* a montage of the user's own photos: bright and whole, shaded only in the top band (the hook)
      and the bottom band (labels), with moves that pan a wide photo across the frame */
   .montage .bg-media { filter: var(--grade, saturate(1.06) contrast(1.04) brightness(1.03));
@@ -1425,7 +1491,7 @@ TEMPLATES["montage.html"] = dict(
             font-size: 32px; font-weight: 700; letter-spacing: .5px; }
   .facts { margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: 30px; text-align: center; }
   .facts.low { margin: auto 0 0; }
-  .price { width: fit-content; padding: 6px 38px 14px; border-radius: 28px; background: var(--accent); color: var(--on-accent);
+  .price { text-shadow: none; width: fit-content; padding: 6px 38px 14px; border-radius: 28px; background: var(--accent); color: var(--on-accent);
            font-size: 112px; font-weight: 900; line-height: 1.1; letter-spacing: -3px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
   .specs { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
   .specs span { padding: 12px 28px 14px; border-radius: 999px; background: #fff; color: #121212; font-size: 44px; font-weight: 800; white-space: nowrap; }
@@ -1685,16 +1751,143 @@ def bg_slots(windows):
     return "\n".join(lines)
 
 
+# ---------------------------------------------------------------- grounds and palettes
+def _rgb(h):
+    return [int(h[i:i + 2], 16) for i in (1, 3, 5)]
+
+
+def _mix(a, b, t):
+    return "#" + "".join(f"{round(x + (y - x) * t):02x}" for x, y in zip(_rgb(a), _rgb(b)))
+
+
+def _lum(h):
+    r, g, b = (c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in (v / 255 for v in _rgb(h)))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def _contrast(a, b):
+    hi, lo = sorted((_lum(a), _lum(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def _until(color, toward, ground, need=4.6):
+    """`color`, moved toward `toward` just far enough to read on `ground`."""
+    for i in range(21):
+        c = _mix(color, toward, i / 20)
+        if _contrast(c, ground) >= need:
+            return c
+    return toward
+
+
+def _ink(color, ground="#f5f6f7", need=4.6):
+    """The accent as ink on the light ground: the same hue and saturation, only darker."""
+    import colorsys
+    h, l, sat = colorsys.rgb_to_hls(*(v / 255 for v in _rgb(color)))
+    while l > 0:
+        c = "#" + "".join(f"{round(v * 255):02x}" for v in colorsys.hls_to_rgb(h, l, sat))
+        if _contrast(c, ground) >= need:
+            return c
+        l -= 0.01
+    return "#000000"
+
+
+def palette(bg="#14213a", accent="#ffc531", text="#f6f6f4", tone_a=None, tone_b=None):
+    """The :root colors of one template. Every template has its own; brand.js and the looks replace them."""
+    card = _mix(bg, "#ffffff", 0.08)
+    muted = _mix(text, bg, 0.42)
+    for ground in [bg, card] + [t for t in (tone_a, tone_b) if t]:
+        muted = _until(muted, text, ground)
+    on = "#ffffff" if _contrast("#ffffff", accent) >= _contrast("#121212", accent) else "#121212"
+    rows = [
+        ("bg", bg), ("card", card), ("line", _mix(bg, "#ffffff", 0.18)), ("text", text), ("muted", muted),
+        ("accent", accent), ("on-accent", on), ("accent-ink", _ink(accent)),
+        ("tone-a", tone_a or "#1f4a86"), ("tone-b", tone_b or "#0d5a5e"),
+        ("ok", _until("#3fbf7f", "#ffffff", bg)), ("bad", _until("#e0605a", "#ffffff", bg)), ("warn", _until("#e8b04a", "#ffffff", bg)),
+    ]
+    notes = {"on-accent": "text on the accent: whichever of white or near-black reads better on it", "accent-ink": "the accent, dark enough to read on the light ground"}
+    return "\n".join(f"    --{k}: {v};" + (f"   /* {notes[k]} */" if k in notes else "") for k, v in rows)
+
+
+def spring(damping=0.52, cycles=1.35, n=28):
+    """A CSS linear() easing: a damped spring that overshoots once and settles."""
+    import math
+    w = 2 * math.pi * cycles
+    pts = []
+    for i in range(n + 1):
+        t = i / n
+        x = 1 - math.exp(-damping * w * t) * (math.cos(w * math.sqrt(1 - damping ** 2) * t) + damping / math.sqrt(1 - damping ** 2) * math.sin(w * math.sqrt(1 - damping ** 2) * t))
+        pts.append(f"{x:.3f}".rstrip("0").rstrip("."))
+    pts[0], pts[-1] = "0", "1"
+    return ", ".join(pts)
+
+
+SHAPES = ["disc", "arches", "ring", "corner", "band"]
+WIPES = ["up", "left", "iris", "right"]
+EXITS = {"up": "", "left": " x-left", "right": " x-right", "iris": " x-cut"}
+
+
+def fields(windows, kinds, seed):
+    """One color field per scene window, wiping in on the cut. Returns (html, wipes)."""
+    lines, wipes = [], []
+    for i, (a, b) in enumerate(windows):
+        wipe = WIPES[(seed + i) % len(WIPES)]
+        shape = SHAPES[(seed * 2 + i) % len(SHAPES)]
+        start = 0 if i == 0 else round(a - 0.2, 2)
+        lines.append(f'  <div class="field f-{kinds[i]} sh-{shape} {"first" if i == 0 else "w-" + wipe}" data-lint="off" style="--in:{start}s; --dur:{round(b - start + 0.3, 2)}s"><i></i></div>')
+        wipes.append(wipe)
+    return "\n".join(lines), wipes
+
+
+def ground_classes(body, windows, kinds, wipes):
+    """Adds each scene's on-<ground> class, and an exit that moves the way the next field wipes."""
+    import re
+
+    def add(m):
+        out = re.search(r"--out:\s*([\d.]+)s", m.group(0))
+        i = len(windows) - 1
+        if out:
+            i = min(range(len(windows)), key=lambda k: abs(windows[k][1] - float(out.group(1))))
+        cls = {"accent": " on-accent", "paper": " on-paper"}.get(kinds[i], "")
+        if out and i + 1 < len(windows):
+            cls += EXITS[wipes[i + 1]]
+        return m.group(0).replace('class="scene', f'class="scene{cls}', 1)
+
+    return re.sub(r'<div class="scene[^>]*>', add, body)
+
+
+# display type: the width of the face, and how much bigger than the base sizes it's set
+DISPLAY = {
+    "condensed": dict(disp_w="62%", disp_k=1.4, disp_lh=0.94, disp_ls="-.012em"),
+    "narrow": dict(disp_w="78%", disp_k=1.24, disp_lh=0.97, disp_ls="-.025em"),
+    "normal": dict(disp_w="100%", disp_k=1.04, disp_lh=1.0, disp_ls="-.035em"),
+    "wide": dict(disp_w="122%", disp_k=0.86, disp_lh=1.02, disp_ls="-.035em"),
+}
+
 from fyp import FYP_TEMPLATES  # noqa: E402  (the everyday / FYP formats live in their own file)
 from scene3d import SCENE3D_TEMPLATES  # noqa: E402  (3D animation, drawn with WebGL)
 from pixel import PIXEL_TEMPLATES  # noqa: E402  (pixel art, drawn on a canvas)
+
+MARKETING = {"how-to.html", "testimonial.html", "faq.html", "announcement.html", "team.html", "promo.html"}
 
 TEMPLATES.update(FYP_TEMPLATES)
 TEMPLATES.update(SCENE3D_TEMPLATES)
 TEMPLATES.update(PIXEL_TEMPLATES)
 
-for name, t in TEMPLATES.items():
+for seed, (name, t) in enumerate(TEMPLATES.items()):
     t = dict(t)
+    windows = t["bgs"]
+    pal = dict(t.pop("pal", {}))
+    g1, g2 = t.pop("g1", None), t.pop("g2", None)
+    if g1 and g1 != "#000":
+        # an everyday post's two flat tones, deep enough for white text
+        pal.update(tone_a=_until(g1, "#000000", "#ffffff", 6), tone_b=_until(g2, "#000000", "#ffffff", 6))
+    kinds = t.pop("fields", None) or ["ab"[i % 2] for i in range(len(windows))]
+    t["fields"], wipes = fields(windows, kinds, seed)
+    if name in MARKETING:
+        t["body"] = ground_classes(t["body"], windows, kinds, wipes)
+    t["palette"] = palette(**pal)
+    t.update(DISPLAY[t.pop("disp", "narrow")])
+    t["spring"] = spring()
     t["kit"] = KIT
     t["edit"] = EDIT
     t["looks"] = LOOKS

@@ -8,9 +8,10 @@ allowed-tools: WebSearch, WebFetch, Read, Grep, Glob, Write, Edit, Bash
 
 ## Purpose
 
-Orchestrate all four other skills in this plugin — research, repurposing,
-visual brief, and publishing — into one end-to-end run, for requests that
-want the whole thing done in one shot rather than one skill at a time.
+Run four stages in one go — research, repurposing, a visual brief (or a
+short-form video), and publishing — each following that skill's own
+process, for requests that want the whole thing done in one shot rather
+than one skill at a time.
 
 ## Step-by-step process
 

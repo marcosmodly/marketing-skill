@@ -1,7 +1,7 @@
 ---
 name: community-post-generator
 description: "Writes a post for one specific community (a subreddit, Show HN, Product Hunt, Indie Hackers, dev.to, Discord, Slack, Telegram) after checking its rules, with a Go/No-Go first. Use whenever someone wants to post, launch, or share in one, even when they pasted the rules or the post looks obvious. LinkedIn, X, or Facebook: that's content-repurposer."
-allowed-tools: Read, Grep, Glob, Write, WebSearch, WebFetch
+allowed-tools: Read, Grep, Glob, Write, Edit, WebSearch, WebFetch, Bash
 ---
 
 # Community Post Generator
@@ -424,7 +424,9 @@ command below.
    expects it; no banned link/domain; title matches any enforced format)
    checked off explicitly, not assumed satisfied — plus a pass for the
    writing-tell list above (no em dashes, no throat-clearing opener, no
-   triadic padding) before the draft is shown to the user. For Discord
+   triadic padding) before the draft is shown to the user. `node
+   ${CLAUDE_PLUGIN_ROOT}/scripts/video/slop.js --text <file>` finds most of
+   them: fix everything it marks "Fix". For Discord
    specifically, also confirm the draft is under Discord's 2000-character
    message limit (rejected outright, not truncated, if it's over). For
    Slack specifically, confirm standard Markdown didn't slip back in

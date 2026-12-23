@@ -26,8 +26,8 @@
  *   cta: See it work, no signup
  *   url: modlyai.tech/demo
  *   accent: #2350d8                 # (default: the Visual Identity's Accent)
- *   theme: light                    # light (a warm cream) or dark
- *   font: Fraunces 600              # the headlines' font: a Google Fonts family and weight, or a font file in assets/
+ *   theme: light                    # light (a neutral near-white) or dark
+ *   font: Archivo 800               # the headlines' font: a Google Fonts family and weight, or a font file in assets/
  *   music: none                     # none (the default when the video has sound), a genre, or assets/track.mp3;
  *                                   # a silent screen recording gets the Sonic Identity's music
  *   sounds: yes                     # the graphics' own sounds (a stamp's impact, a cursor's click); no turns them off
@@ -200,7 +200,7 @@ function build(file, args) {
 
   // the brand: the script's own settings, else the Visual Identity's
   const id = visualIdentity() || {};
-  const accent = /^#[0-9a-f]{3,6}$/i.test(meta.accent || '') ? meta.accent : id.accent || '#db7350';
+  const accent = /^#[0-9a-f]{3,6}$/i.test(meta.accent || '') ? meta.accent : id.accent || '#ff4d35';
   const brand = meta.brand || id.handle || '';
   let logo = '';
   const logoFile = meta.logo || id.logo;
@@ -210,7 +210,7 @@ function build(file, args) {
     else notes.push(`logo ${logoFile} not found; the chip and end card show the name only`);
   }
   const dark = String(meta.theme || 'light').toLowerCase() === 'dark';
-  const font = meta.font || id.head || 'Fraunces 600';
+  const font = meta.font || id.head || 'Archivo 800';
   let fontHead = '';
   let fontFamily = '';
   const fontFile = path.resolve(dir, font);
@@ -339,24 +339,17 @@ function build(file, args) {
   ], { base: 0, end: DURATION }).items, { W, H, sounds });
 
   const theme = dark
-    ? '--page: #0f0f13; --page2: #17171d; --page3: #0b0b0e; --ink: #f3f2ee; --sub: #a9a6b0; --dot: rgba(255,255,255,.08); --chip: rgba(255,255,255,.08); --track: rgba(255,255,255,.14); --shadow: rgba(0,0,0,.55);'
-    : '--page: #fffaf2; --page2: #f4ecdf; --page3: #efe5d5; --ink: #171411; --sub: #6d655b; --dot: rgba(23,20,17,.13); --chip: rgba(255,255,255,.78); --track: rgba(23,20,17,.1); --shadow: rgba(35,50,120,.24);';
+    ? '--page: #14161b; --ink: #f6f6f4; --sub: #b3b5bd; --chip: #262932; --track: rgba(255,255,255,.18); --shadow: rgba(0,0,0,.5);'
+    : '--page: #f5f6f7; --ink: #121317; --sub: #575a63; --chip: #ffffff; --track: rgba(18,19,23,.13); --shadow: rgba(18,19,23,.26);';
   const css = `<style>
 ${fontHead}  :root { --accent: ${accent}; --on-accent: ${onAccent(accent)}; ${theme} }
-  html, body { background: var(--page2); }
-  body { color: var(--ink); background: radial-gradient(ellipse 90% 55% at 50% 48%, var(--page) 0%, var(--page2) 70%, var(--page3) 100%); }
-  /* the moving background: the accent's light drifting, and a slow dot field */
+  html, body { background: var(--page); }
+  body { color: var(--ink); }
+  /* behind the card: a flat ground, and one big disc of the accent cropped by the frame's foot */
   .cbg { position: absolute; inset: 0; overflow: hidden; }
-  .cbg .glow { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 1; }
-  .cbg .b1 { width: 760px; height: 760px; left: -300px; top: 80px; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 40%, transparent), transparent 68%); animation: cDrift1 9s ease-in-out 0s infinite alternate; }
-  .cbg .b2 { width: 860px; height: 860px; right: -360px; top: 1000px; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 34%, transparent), transparent 68%); animation: cDrift2 11s ease-in-out 0s infinite alternate; }
-  .cbg .b3 { width: 520px; height: 520px; right: -160px; top: -120px; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%); animation: cDrift1 13s ease-in-out 0s infinite alternate-reverse; }
-  @keyframes cDrift1 { to { translate: 220px 300px; } }
-  @keyframes cDrift2 { to { translate: -240px -260px; } }
-  .cbg .dots { position: absolute; inset: -88px; background-image: radial-gradient(var(--dot) 2.2px, transparent 2.8px); background-size: 44px 44px;
-               -webkit-mask-image: radial-gradient(ellipse 75% 60% at 50% 45%, transparent 35%, #000 85%); mask-image: radial-gradient(ellipse 75% 60% at 50% 45%, transparent 35%, #000 85%);
-               animation: cDots 12s linear 0s infinite; }
-  @keyframes cDots { to { translate: 44px 88px; } }
+  .cbg i { position: absolute; display: block; width: 1500px; height: 1500px; border-radius: 50%; left: 120px; top: 1330px; background: var(--accent);
+           animation: cDrift ${END}s linear 0s both; }
+  @keyframes cDrift { to { translate: -300px -40px; } }
   /* the brand's chip and the story's progress, coming in just after the cover frame */
   .ctop { position: absolute; left: 90px; right: 150px; top: 196px; display: flex; flex-direction: column; align-items: center; gap: 16px;
           animation: fadeIn .35s ease-out .3s both, fadeOut .25s ease-in ${r2(END - 0.1)}s forwards; }
@@ -367,7 +360,7 @@ ${fontHead}  :root { --accent: ${accent}; --on-accent: ${onAccent(accent)}; ${th
   .ctop .bar i { display: block; height: 100%; background: var(--accent); transform-origin: 0 50%; animation: cFill ${END}s linear 0s both; }
   @keyframes cFill { from { scale: 0 1; } to { scale: 1 1; } }
   /* the lines: the headline font, a marker swiping in under the key words */
-  .hook, .gx-text .gx-tx { font-family: "${fontFamily}", Georgia, serif; font-weight: ${headWeight}; color: var(--ink); text-shadow: none;
+  .hook, .gx-text .gx-tx { font-family: "${fontFamily}", "Inter", sans-serif; font-weight: ${headWeight}; color: var(--ink); text-shadow: none;
                            font-size: 84px; line-height: 1.1; letter-spacing: -.015em; }
   .ta-slam .gx-tx { font-size: 100px; }
   .gx-text .gx-hi { color: var(--accent); position: relative; z-index: 0; }
@@ -397,7 +390,7 @@ ${fontHead}  :root { --accent: ${accent}; --on-accent: ${onAccent(accent)}; ${th
   .endc .mark { top: 580px; align-items: center; gap: 22px; animation: popIn .55s cubic-bezier(.2,.9,.3,1.25) ${r2(END + 0.15)}s both; }
   .endc .mark img { height: 100px; }
   .endc .mark b { font-size: 88px; font-weight: 800; letter-spacing: -2px; }
-  .endc h2 { top: 740px; flex-wrap: wrap; column-gap: .26em; font-family: "${fontFamily}", Georgia, serif; font-weight: ${headWeight}; font-size: 80px; line-height: 1.12; letter-spacing: -.015em; }
+  .endc h2 { top: 740px; flex-wrap: wrap; column-gap: .26em; font-family: "${fontFamily}", "Inter", sans-serif; font-weight: ${headWeight}; font-size: 80px; line-height: 1.12; letter-spacing: -.015em; }
   .endc h2 span { display: inline-block; animation: riseIn .5s cubic-bezier(.2,.8,.2,1) calc(${r2(END + 0.45)}s + var(--k) * .09s) both; }
   .endc h2 span.hi { color: var(--accent); }
   .endc .cta { top: 1030px; }
@@ -425,7 +418,7 @@ ${fontHead}  :root { --accent: ${accent}; --on-accent: ${onAccent(accent)}; ${th
 -->
 ${head}${css}</head>
 <body data-duration="${DURATION}" ${musicAttrs.join(' ')}>
-  <div class="cbg" data-lint="off"><i class="glow b1"></i><i class="glow b2"></i><i class="glow b3"></i><i class="dots"></i></div>
+  <div class="cbg" data-lint="off"><i></i></div>
 ${brand || logo ? `  <div class="ctop"><div class="chip">${logo ? `<img src="${esc(logo)}" alt="">` : ''}${esc(brand)}</div>${meta.progress === 'no' ? '' : '<div class="bar" data-lint="off"><i></i></div>'}</div>` : ''}
   <!-- the video, ${s.from}–${s.to}s of ${path.basename(s.video)}, in a floating card: its own sound throughout, each zoom cut over it -->
   <div class="cwrap"><div class="card">

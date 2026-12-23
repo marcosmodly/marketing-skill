@@ -538,7 +538,7 @@ async function lintLayout(page, seconds) {
     // text running into a box it isn't part of (a card, phone frame, image, bubble)
     const boxes = [];
     for (const el of document.body.querySelectorAll('*')) {
-      if (el.closest('.bg, .bg-media, .glow, [data-lint="off"], script, style')) continue;
+      if (el.closest('.bg, .bg-media, [data-lint="off"], script, style')) continue;
       const cs = getComputedStyle(el);
       const filled = (cs.backgroundColor && !/rgba\(.*,\s*0(\.0*)?\)$|transparent/.test(cs.backgroundColor)) || cs.backgroundImage !== 'none';
       const bordered = ['Top', 'Right', 'Bottom', 'Left'].some((side) => parseFloat(cs[`border${side}Width`]) > 0 && !/rgba\(.*,\s*0(\.0*)?\)$|transparent/.test(cs[`border${side}Color`]));
@@ -598,7 +598,7 @@ async function textSnapshot(page) {
     }
     for (const a of document.getAnimations()) {
       const target = a.effect && a.effect.target;
-      if (!target || target.closest('.bg, .glow')) continue;
+      if (!target || target.closest('.bg, .field')) continue;
       const c = a.effect.getComputedTiming();
       if (c.activeDuration === Infinity || c.localTime === null) continue;
       if (c.localTime > c.delay && c.localTime < c.delay + c.activeDuration) {
@@ -693,7 +693,16 @@ async function contrastProblems(page, times) {
     await seek(page, t);
     const texts = await page.evaluate(([phoneW, frameW]) => {
       const out = [];
-      const parse = (c) => (c.match(/[\d.]+/g) || []).map(Number);
+      // a computed color is rgb(...) unless it came from color-mix() or oklch(), which are painted to read them
+      const swatch = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      const parse = (c) => {
+        if (!c || /^(rgba?\(|transparent$)/.test(c)) return c === 'transparent' ? [0, 0, 0, 0] : (String(c).match(/[\d.]+/g) || []).map(Number);
+        swatch.clearRect(0, 0, 1, 1);
+        swatch.fillStyle = c;
+        swatch.fillRect(0, 0, 1, 1);
+        const [r, g, b, a] = swatch.getImageData(0, 0, 1, 1).data;
+        return [r, g, b, a / 255];
+      };
       const settled = (el) => {
         for (let e = el; e; e = e.parentElement) {
           for (const a of e.getAnimations()) {
@@ -708,6 +717,7 @@ async function contrastProblems(page, times) {
         if (el.closest('[data-lint="off"], script, style, svg')) continue;
         const own = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim());
         if (!own.length) continue;
+        if (!/[\p{L}\p{N}]/u.test(own.map((n) => n.textContent).join(''))) continue; // an emoji or a mark has its own colors
         const cs = getComputedStyle(el);
         let o = 1;
         for (let e = el; e && e !== document.documentElement; e = e.parentElement) {

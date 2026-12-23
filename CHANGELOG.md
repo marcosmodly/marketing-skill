@@ -3,8 +3,61 @@
 What changed in each version of the plugin (`.claude-plugin/plugin.json`).
 Skills that read "our changelog" for source material read this file too.
 
-## Unreleased
+## 0.12.0 (2026-12-23)
 
+- **An AI-slop check.** `scripts/video/slop.js` reads a script, a page, or
+  a finished video and says what makes it look machine-made: stock phrases,
+  "it's not X, it's Y", leftover sample copy, glowing orbs and gradient
+  text, one entrance for everything, a single background, cuts like a
+  metronome, flicker, frozen frames, silence. "Fix" is a known tell; "Look"
+  is often one and sometimes a choice. It writes a sheet of frames and a
+  short by-eye list for what can't be measured. The video skills run it
+  before they call a video done, and the post, ad, and email skills run
+  `slop.js --text` on their copy. It gives no score, and it isn't for
+  hiding AI. `references/ai-slop.md` has each tell
+  and what to do instead.
+- **Every template redesigned.** The blurred glows and gradients are gone.
+  Each template has its own flat color grounds with one cropped shape,
+  display type that fills the frame, and backgrounds that change where the
+  argument turns. Headline lines rise, land, thicken, or wipe in, instead
+  of everything popping. Your Visual Identity still sets the colors and
+  font. A page you already made keeps its look until you build it again
+  from its script.
+- **Realistic generated shots.** `scripts/video/realism.js prompt` turns one
+  shots file into a first-frame prompt and a motion prompt per shot, with
+  the person, place, and light the same in each, and says what a model will
+  get wrong before you pay for it. `slop.js --clip` checks a clip for
+  frozen or repeated frames, flicker, and detail lost towards the end.
+  `realism.js finish` trims it and adds grain, a hand's sway, softer
+  highlights, and room tone, and marks the file as containing AI-generated
+  footage. `references/realistic-video.md`
+  covers it, and what should never be generated.
+- **Realistic avatars.** `realism.js avatar` finds a take whose gestures
+  loop or where only the face moves, and lays the mouth at the loudest and
+  quietest moments side by side, so you can see whether the sound slipped.
+  The new workflow is short takes, different framings, and real pictures
+  over more than half the video.
+- **Livelier 3D characters.** The robot's mouth now takes the shape of each
+  sound instead of only opening and closing, its eyes glance away and back,
+  and its hands and weight follow a moment late. Your own character gets
+  the same: a different mouth shape per sound when the model has them
+  (Oculus, ARKit, or VRoid names), moving eyes, and relaxed fingers. VRoid
+  and Ready Player Me characters no longer hold stiff or twisted arms.
+- **AI labels on TikTok and Instagram.** `publish_direct.py --ai-generated`
+  now sets the platform's AI label on TikTok and Instagram as well as
+  YouTube, instead of stopping and asking you to do it in the app.
+- A narrated video whose last line has a text card no longer puts the call
+  to action on top of it: the call to action sits above the card.
+- `publish_direct.py --metrics --post-id` takes a YouTube or TikTok link as
+  well as an ID, and says so when the platform returns no video for it,
+  instead of filling in only the date.
+- The publishing guide names the right Instagram permission for a Facebook
+  login (`instagram_content_publish`), and the video guide lists Runway's
+  official connector.
+- `scripts/project.py` no longer fails on a `package.json` whose keywords
+  are `null`, and the setup command, `content-calendar`, and
+  `community-post-generator` list the shell among their tools, so they
+  don't stop for permission to run the plugin's own scripts.
 - A `--draft` render of a page whose half size is odd, like LinkedIn's
   4:5 (`<body data-size="1080x1350">`, a 540x675 draft), no longer fails
   in ffmpeg: the draft comes out at 540x674, one row short. A page with an

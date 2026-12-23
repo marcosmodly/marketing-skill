@@ -49,6 +49,8 @@ jobs:
         run: |
           npm install
           npx playwright install --with-deps chromium
+      - name: AI-slop check and realism tools (slop.js, realism.js on made-up copy, pages, and clips)
+        run: node scripts/ci/smoke_slop.js
       - name: Check every template
         working-directory: scripts/video
         run: node check.js --out check-report

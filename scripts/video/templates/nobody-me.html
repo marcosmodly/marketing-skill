@@ -14,53 +14,119 @@
 <head>
 <meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@500&family=TikTok+Sans:wght@500..900&family=Noto+Color+Emoji&family=Caveat:wght@700&display=block">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@500&family=TikTok+Sans:wght@500..900&family=Noto+Color+Emoji&family=Caveat:wght@700&display=block">
 <style>
   :root {
-    --bg: #0f0f13;
-    --card: #1b1b22;
-    --line: #2b2b35;
-    --text: #f3f2ee;
-    --muted: #9a99a4;
-    --accent: #db7350;
-    --on-accent: #121212;   /* text on the accent: whichever of white or near-black reads better on it (brand.js and compose.js set it for the brand's) */
+    --bg: #14213a;
+    --card: #27334a;
+    --line: #3e495d;
+    --text: #f6f6f4;
+    --muted: #d4d6d8;
+    --accent: #ffc531;
+    --on-accent: #121212;   /* text on the accent: whichever of white or near-black reads better on it */
+    --accent-ink: #8d6500;   /* the accent, dark enough to read on the light ground */
+    --tone-a: #5f2150;
+    --tone-b: #9c3a20;
     --ok: #3fbf7f;
-    --bad: #e0605a;
+    --bad: #e26862;
     --warn: #e8b04a;
+    --paper: #f5f6f7; --paper-ink: #121317;
+    /* display type: the family, its width (Archivo runs 62%-125%), and a size factor that goes with that width */
+    --font-disp: "Archivo"; --disp-w: 78%; --disp-k: 1.24; --disp-lh: 0.97; --disp-ls: -.025em;
+    /* easing: a spring that overshoots and settles, a fast start with a long settle, and an exit that speeds up */
+    --e-spring: linear(0, 0.041, 0.146, 0.289, 0.449, 0.609, 0.756, 0.883, 0.984, 1.059, 1.11, 1.138, 1.148, 1.143, 1.129, 1.108, 1.085, 1.061, 1.039, 1.02, 1.004, 0.993, 0.985, 0.98, 0.978, 0.979, 0.981, 0.984, 1);
+    --e-out: cubic-bezier(.16,1,.3,1);
+    --e-exit: cubic-bezier(.6,0,.9,.35);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
-  body { font-family: "Inter", "Liberation Sans", "Noto Color Emoji", sans-serif; color: var(--text); position: relative; }
+  body { font-family: "Inter", "Liberation Sans", "Noto Color Emoji", sans-serif; color: var(--text); position: relative;
+          --accent0: var(--accent); --on0: var(--on-accent); }
 
-  .glow { position: absolute; border-radius: 50%; filter: blur(120px); opacity: .55; }
-  .g1 { width: 900px; height: 900px; background: #65328f; left: -300px; top: -200px; animation: drift1 24s linear 0s both; }
-  .g2 { width: 800px; height: 800px; background: #8f5432; right: -320px; bottom: -160px; animation: drift2 24s linear 0s both; }
-  @keyframes drift1 { from { transform: translate(0,0); } to { transform: translate(260px, 520px); } }
-  @keyframes drift2 { from { transform: translate(0,0); } to { transform: translate(-220px, -600px); } }
+  /* grounds: one flat color field per scene, wiping in on the cut, with one big shape cropped by the
+     frame in the bands the platforms' buttons and captions cover. A picture in any .bg slot turns
+     them all to the plain base color. f-ink (the base), f-accent, f-paper (light), f-a and f-b (tones). */
+  .field { position: absolute; inset: 0; overflow: hidden; background: var(--bg); --shape: var(--accent);
+           animation: var(--wipe, fieldUp) .5s cubic-bezier(.76,0,.18,1) var(--in) both; }
+  .field.first { animation: none; }
+  .f-accent { background: var(--accent); --shape: var(--bg); }
+  .f-paper { background: var(--paper); --shape: var(--accent); }
+  .f-a { background: var(--tone-a); --shape: color-mix(in oklab, var(--tone-a) 84%, #fff); }
+  .f-b { background: var(--tone-b); --shape: color-mix(in oklab, var(--tone-b) 84%, #fff); }
+  .w-left { --wipe: fieldLeft; } .w-right { --wipe: fieldRight; } .w-iris { --wipe: fieldIris; }
+  @keyframes fieldUp    { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
+  @keyframes fieldLeft  { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
+  @keyframes fieldRight { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+  @keyframes fieldIris  { from { clip-path: circle(0 at 50% 46%); } to { clip-path: circle(115% at 50% 46%); } }
+  .field i { position: absolute; display: block; background: var(--shape);
+             animation: shapeIn .9s var(--e-out) calc(var(--in) + .12s) both, shapeDrift var(--dur, 6s) linear var(--in) both; }
+  .field.first i { animation: shapeDrift var(--dur, 6s) linear 0s both; }
+  @keyframes shapeIn { from { translate: 0 420px; } to { translate: 0 0; } }
+  @keyframes shapeDrift { from { transform: none; } to { transform: translateX(var(--drift, -70px)) rotate(var(--turn, 0deg)); } }
+  .sh-disc i { width: 820px; height: 820px; border-radius: 50%; right: -190px; bottom: -430px; }
+  .sh-ring i { width: 980px; height: 980px; border-radius: 50%; left: -330px; bottom: -590px; background: none; border: 130px solid var(--shape); --drift: 80px; }
+  .sh-arches i { left: -160px; right: -300px; bottom: -40px; height: 300px; --drift: 90px;
+                 background: radial-gradient(circle at 50% 100%, var(--shape) 0 232px, transparent 234px) 0 100% / 500px 300px repeat-x; }
+  .sh-corner i { width: 760px; height: 760px; border-radius: 50%; right: -380px; top: -400px; --drift: -50px; }
+  .field.sh-corner:not(.first) i { animation-name: cornerIn, shapeDrift; }
+  @keyframes cornerIn { from { translate: 380px -360px; } to { translate: 0 0; } }
+  .sh-band i { left: -200px; right: -200px; bottom: -120px; height: 420px; rotate: -7deg; --drift: 60px; }
+  .sh-none i { display: none; }
+  body:has(.bg-media) .field { background: var(--bg); }
+  body:has(.bg-media) .field i { display: none; }
+  /* the text colors that go with a scene's ground (build.py adds the class that matches the field) */
+  body:not(:has(.bg-media)) .on-accent { --text: var(--on0); --muted: var(--on0); --accent: var(--on0); --on-accent: var(--accent0);
+             --card: color-mix(in oklab, var(--accent0) 86%, var(--on0)); --line: color-mix(in oklab, var(--accent0) 62%, var(--on0)); color: var(--text); }
+  body:not(:has(.bg-media)) .on-paper { --text: var(--paper-ink); --muted: #575a63; --accent: var(--accent-ink); --on-accent: #fff; --card: #fff; --line: #d5d8de;
+             --ok: #11713f; --bad: #b92b25; --warn: #8a5a00; color: var(--text); }
+  /* on the accent itself, the key words are set in a block of the opposite color */
+  body:not(:has(.bg-media)) .on-accent > :is(.huge, .big, .mid, .quote).accent { align-self: flex-start; background: var(--on0); color: var(--accent0); padding: .02em .14em .06em; margin-left: -.14em; }
+  /* and on the light ground, in ink on a block of the accent */
+  body:not(:has(.bg-media)) .on-paper > :is(.huge, .big, .quote).accent { align-self: flex-start; background: var(--accent0); color: var(--on0); padding: .02em .14em .06em; margin-left: -.14em; }
+  body:not(:has(.bg-media)) :is(.on-accent, .on-paper).center > :is(.huge, .big, .mid, .quote).accent { align-self: center; margin-left: 0; }
 
   /* scenes: content kept inside the platform-UI safe zone */
   .scene { position: absolute; left: 90px; right: 150px; top: 330px; bottom: 470px;
            display: flex; flex-direction: column; justify-content: center;
-           animation: sceneOut .35s ease-in var(--out, 999s) forwards; }
-  @keyframes sceneOut { to { opacity: 0; transform: translateY(-60px); } }
+           animation: var(--exit, sceneOut) .28s var(--e-exit) var(--out, 999s) forwards; }
+  .x-left { --exit: sceneLeft; } .x-right { --exit: sceneRight; } .x-cut { --exit: sceneCut; }
+  @keyframes sceneOut   { to { opacity: 0; transform: translateY(-90px); } }
+  @keyframes sceneLeft  { to { opacity: 0; transform: translateX(-140px); } }
+  @keyframes sceneRight { to { opacity: 0; transform: translateX(140px); } }
+  @keyframes sceneCut   { 0%, 70% { opacity: 1; } 71%, 100% { opacity: 0; } }
 
-  /* entrances; .gone also leaves at its own --out */
-  .pop   { animation: popIn .5s cubic-bezier(.2,.9,.3,1.25) var(--in) both; }
-  .rise  { animation: riseIn .45s cubic-bezier(.2,.8,.2,1) var(--in) both; }
-  .slide { animation: slideIn .4s cubic-bezier(.2,.8,.2,1) var(--in) both; }
+  /* entrances. Pick by what the thing is: .lift (a headline line rising out of its own baseline), .slam (one
+     word that lands), .swell (a word growing from thin to heavy), .swipe (revealed left to right, as it's
+     read), .pop (a small object: a badge, an icon), .rise, .slide, .fade. One scene, one or two of them.
+     .gone also leaves at its own --out */
+  .pop   { animation: popIn .6s var(--e-spring) var(--in) both; }
+  .rise  { animation: riseIn .6s var(--e-out) var(--in) both; }
+  .slide { animation: slideIn .55s var(--e-out) var(--in) both; }
   .fade  { animation: fadeIn .4s ease-out var(--in) both; }
+  .lift  { animation: liftIn .62s var(--e-out) var(--in) both; }
+  .slam  { animation: slamIn .34s cubic-bezier(.2,.9,.25,1) var(--in) both; }
+  .swell { animation: swellIn .7s var(--e-out) var(--in) both; }
+  .swipe { animation: swipeIn .55s cubic-bezier(.65,0,.2,1) var(--in) both; }
   .gone  { animation: fadeIn .35s ease-out var(--in) both, fadeOut .3s ease-in var(--out) forwards; }
-  @keyframes popIn   { from { opacity: 0; transform: scale(.6) translateY(40px); } to { opacity: 1; transform: none; } }
-  @keyframes riseIn  { from { opacity: 0; transform: translateY(70px); } to { opacity: 1; transform: none; } }
-  @keyframes slideIn { from { opacity: 0; transform: translateX(160px); } to { opacity: 1; transform: none; } }
+  @keyframes popIn   { from { opacity: 0; transform: scale(.72) translateY(26px); } 30% { opacity: 1; } to { opacity: 1; transform: none; } }
+  @keyframes riseIn  { from { opacity: 0; transform: translateY(64px); } 45% { opacity: 1; } to { opacity: 1; transform: none; } }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(190px); } 45% { opacity: 1; } to { opacity: 1; transform: none; } }
+  @keyframes liftIn  { from { opacity: 0; clip-path: inset(0 -20% 100% -20%); transform: translateY(100%); } 1% { opacity: 1; } to { opacity: 1; clip-path: inset(-20% -20% -20% -20%); transform: none; } }
+  @keyframes slamIn  { from { opacity: 0; transform: scale(1.55); } 40% { opacity: 1; } to { opacity: 1; transform: none; } }
+  @keyframes swellIn { from { opacity: 0; font-weight: 150; } 30% { opacity: 1; } to { opacity: 1; } }
+  @keyframes swipeIn { from { opacity: 0; clip-path: inset(-20% 100% -20% -5%); } 1% { opacity: 1; } to { opacity: 1; clip-path: inset(-20% -5% -20% -5%); } }
   @keyframes fadeIn  { from { opacity: 0; } to { opacity: 1; } }
   @keyframes fadeOut { to { opacity: 0; } }
 
-  .huge { font-size: 132px; font-weight: 800; line-height: 1.02; letter-spacing: -4px; }
-  .big  { font-size: 104px; font-weight: 800; line-height: 1.04; letter-spacing: -3px; }
+  .huge { font-size: 132px; line-height: 1.02; letter-spacing: -4px; font-weight: 800; }
+  .big  { font-size: 104px; line-height: 1.04; letter-spacing: -3px; font-weight: 800; }
+  /* the display face, as big as its width allows; everyday posts (.fyp) keep the platforms' own font */
+  body:not(.fyp) :is(.huge, .big, .disp) { font-family: var(--font-disp), "Inter", "Liberation Sans", "Noto Color Emoji", sans-serif; font-stretch: var(--disp-w); line-height: var(--disp-lh); letter-spacing: var(--disp-ls); word-spacing: .07em; }
+  body:not(.fyp) .huge { font-size: calc(132px * var(--disp-k)); }
+  body:not(.fyp) .big  { font-size: calc(104px * var(--disp-k)); }
   .mid  { font-size: 64px;  font-weight: 700; line-height: 1.12; letter-spacing: -1.5px; }
   .small{ font-size: 42px;  font-weight: 500; line-height: 1.3; color: var(--muted); }
-  .label{ font-size: 34px;  font-weight: 700; letter-spacing: 4px; text-transform: uppercase; }
+  .label{ font-size: 36px;  font-weight: 700; letter-spacing: 0; }
   .accent { color: var(--accent); }
   .center { text-align: center; align-items: center; }
 
@@ -115,7 +181,6 @@
   /* ---- everyday / FYP kit ---- */
   body.fyp { font-family: "TikTok Sans", "Inter", "Liberation Sans", "Noto Color Emoji", sans-serif; text-wrap: pretty; }
   .fyp .huge, .fyp .big { letter-spacing: -2px; }
-  .fyp .glow { opacity: .9; }
   .scene.top { justify-content: flex-start; }
   .scene.bottom { justify-content: flex-end; }
   .stack { display: grid; place-items: center; text-align: center; }
@@ -190,7 +255,7 @@
   .sticker.yellow { background: #ffd23f; color: #121212; }
   .sticker.light { background: #fff; color: #121212; }
   .sticker.dark { background: #121212; color: #fff; }
-  .stamp { width: fit-content; color: var(--accent); border: 12px solid currentColor; border-radius: 30px; background: rgba(10,10,14,.35);
+  .stamp { width: fit-content; color: var(--accent); border: 12px solid currentColor; border-radius: 30px; background: rgba(16,16,20,.9);
            font-size: 124px; font-weight: 900; line-height: 1.12; letter-spacing: -2px; padding: 4px 36px 10px; rotate: -7deg;
            animation: stampIn .32s cubic-bezier(.3,1.5,.5,1) var(--in) both; }
   .stamp.ok { color: var(--ok); }
@@ -222,7 +287,7 @@
   .opt { position: relative; display: flex; justify-content: space-between; align-items: center; height: 124px; padding: 0 38px;
          border-radius: 28px; background: rgba(255,255,255,.13); overflow: hidden; font-size: 52px; font-weight: 800;
          animation: fadeIn .3s ease-out var(--in) both; }
-  .opt::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--pct, 50) * 1%); background: var(--accent);
+  .opt::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--pct, 50) * 1%); background: color-mix(in oklab, var(--accent) 48%, #000);
                  animation: grow 1.2s cubic-bezier(.2,.8,.2,1) var(--in) both; }
   .opt.alt::before { background: #5c5b68; }
   .opt > * { position: relative; }
@@ -257,9 +322,9 @@
 
   /* a fictional chat: .msg.them / .msg.me, each a .bub, with .typing dots between --in and --out */
   .chat { background: #f4f3ef; color: #121212; border-radius: 44px; overflow: hidden; box-shadow: 0 40px 120px rgba(0,0,0,.5); }
-  .chat-head { display: flex; align-items: center; gap: 22px; padding: 26px 32px; background: #fff; border-bottom: 2px solid #e6e3dc; }
+  .chat-head { display: flex; align-items: center; gap: 22px; padding: 26px 32px; background: #fff; border-bottom: 2px solid #dfe2e7; }
   .chat-head b, .post-head b { display: block; font-size: 40px; font-weight: 800; line-height: 1.2; }
-  .chat-head small, .post-head small { display: block; font-size: 28px; font-weight: 600; color: #8a8994; }
+  .chat-head small, .post-head small { display: block; font-size: 28px; font-weight: 600; color: #66656f; }
   .av { width: 84px; height: 84px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 46px; font-style: normal;
         background: linear-gradient(135deg, var(--accent), #6b3b4b); }
   .chat-body { display: flex; flex-direction: column; gap: 16px; padding: 30px 30px 40px; }
@@ -292,7 +357,7 @@
   .app { width: 76px; height: 76px; flex: none; border-radius: 20px; display: grid; place-items: center; font-size: 44px; font-style: normal; background: #fff; }
   .notif > div { flex: 1; min-width: 0; }
   .n-head { display: flex; justify-content: space-between; font-size: 30px; font-weight: 800; }
-  .n-head time { font-weight: 600; color: #6a6a74; }
+  .n-head time { font-weight: 600; color: #54545e; }
   .notif p { font-size: 38px; font-weight: 600; line-height: 1.25; margin-top: 4px; }
 
   /* a generic social post (no real app's look) with a .heart that fills at --like, and .reply comments */
@@ -453,7 +518,7 @@
   /* ---- visual design: looks, text cards, sources, and color roles ---- */
 
   /* the headline font (a look's, or the Visual Identity's Headline font) on the hook and text cards */
-  .has-head .hook > span, .has-head .bg-card b { font-family: var(--font-head); font-weight: var(--head-weight, 800); }
+  .has-head .hook > span, .has-head .bg-card b { font-family: var(--font-head); font-weight: var(--head-weight, 800); font-stretch: normal; --card-k: 1; }
 
   /* looks (look.js, body class look-<name>): how the hook is set; the captions, grade, and textures come with them */
   :is(.look-documentary, .look-corporate) .hook > span { background: rgba(12,12,16,.8); color: #fff; }
@@ -490,11 +555,18 @@
   /* a text card ([card: ...] in compose.js): the line's key phrase, huge, on the brand's base color,
      in place of a picture; kept above the captions' band */
   .bg.card { background: var(--bg); }
+  .bg.card.c-accent { background: var(--accent); }
+  .bg.card.c-paper { background: var(--paper); }
+  .bg.card.c-accent .bg-card b { color: var(--on-accent); }
+  .bg.card.c-paper .bg-card b { color: var(--paper-ink); }
+  .bg.card.c-accent .bg-card b.kw { background: var(--on-accent); color: var(--accent); padding: 0 .1em; }
+  .bg.card.c-paper .bg-card b.kw { background: var(--accent); color: var(--on-accent); padding: 0 .1em; }
   .bg.card::after { display: none; }
   .bg-card { position: absolute; left: 90px; right: 150px; top: 330px; bottom: 820px; display: flex; align-items: center; justify-content: center; text-align: center; }
-  .bg-card b { font-weight: var(--head-weight, 900); font-size: var(--card-size, 132px); line-height: 1.04; letter-spacing: -.02em; color: var(--text); text-wrap: balance;
-                animation: cardIn .55s cubic-bezier(.2,.9,.3,1.15) var(--in) both; }
-  .bg-card .kw { color: var(--accent); }
+  .bg.now .bg-card, .bg.low .bg-card { top: 560px; } /* the hook, or the last line's call to action, is above it */
+  .bg-card b { font-family: var(--font-disp), "Inter", "Liberation Sans", sans-serif; font-stretch: var(--disp-w); font-weight: var(--head-weight, 850); font-size: calc(var(--card-size, 132px) * var(--card-k, var(--disp-k, 1))); line-height: 1; letter-spacing: -.02em; color: var(--text); text-wrap: balance;
+                animation: cardIn .6s var(--e-spring) var(--in) both; }
+  .bg-card .kw { font-size: inherit; color: var(--accent); animation: none; }
   @keyframes cardIn { from { opacity: 0; translate: 0 40px; scale: .94; } to { opacity: 1; translate: 0 0; scale: 1; } }
 
   /* a source or caveat for a line's claim ([source: ...]): small but readable, up for the whole line */
@@ -819,8 +891,9 @@
 </script>
 </head>
 <body class="fyp" data-duration="10" data-drop="3.4" data-music="phonk" data-bpm="140" data-key="D" data-mode="minor" data-energy="4" data-motif="1 1 3 1 | 4 3 1 5,">
-  <div class="glow g1"></div>
-  <div class="glow g2"></div>
+  <div class="field f-a sh-corner first" data-lint="off" style="--in:0s; --dur:3.7s"><i></i></div>
+  <div class="field f-b sh-band w-iris" data-lint="off" style="--in:3.2s; --dur:5.1s"><i></i></div>
+  <div class="field f-a sh-disc w-right" data-lint="off" style="--in:7.8s; --dur:2.5s"><i></i></div>
   <!-- background, 0–3.4s -->
   <div class="bg now" style="--in:0s; --out:3.2s; --dur:3.85s"></div>
   <!-- background, 3.4–8s -->

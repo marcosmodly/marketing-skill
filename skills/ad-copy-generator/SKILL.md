@@ -1,7 +1,7 @@
 ---
 name: ad-copy-generator
 description: "Writes paid ad copy for Meta (Facebook and Instagram), Google Search, and LinkedIn: several variants, each testing a different hook, sized to each platform's limits. Use whenever someone wants ads, ad headlines, PPC or paid social copy, or variants to A/B test, even for one quick ad."
-allowed-tools: Read, Grep, Glob, Write
+allowed-tools: Read, Grep, Glob, Write, Bash
 ---
 
 # Ad Copy Generator
@@ -65,7 +65,12 @@ command below.
 5. **Self-check before finalizing**: scan every variant against the
    banned-words list, confirm the CTA/link is identical across variants
    (unless CTA is deliberately being tested), and confirm no two variants
-   in the same batch use the same hook angle.
+   in the same batch use the same hook angle. Then run the ad text alone
+   (no tables or notes) through the AI-slop check, `node
+   ${CLAUDE_PLUGIN_ROOT}/scripts/video/slop.js --text <file>`, and
+   rewrite what it marks "Fix": stock phrases, "it's not X, it's Y", em
+   dashes. `${CLAUDE_PLUGIN_ROOT}/references/ai-slop.md` ("The words")
+   says what to write instead; follow it by hand if Node isn't installed.
 
 ## When to use this skill
 
@@ -123,8 +128,8 @@ with one line per variant naming why that angle was chosen.
 
 | Variant | Hook Angle | Headline (chars) | Primary Text (chars) | CTA |
 |---|---|---|---|---|
-| A | Pain point | "Stop Exporting By Hand" (22) | "Every manual export is ten minutes you don't get back. One-click export replaces the whole process — pick a report, done." (121) | Learn More |
-| B | Concrete benefit | "Export Reports In One Click" (27) | "No templates. No copy-pasting. Just pick a report and format — it's live for every customer today." (98) | Learn More |
+| A | Pain point | "Stop Exporting By Hand" (22) | "Every manual export is ten minutes you don't get back. One-click export replaces the whole process: pick a report, done." (120) | Learn More |
+| B | Concrete benefit | "Export Reports In One Click" (27) | "No templates. No copy-pasting. Pick a report and a format. It's live for every customer today." (94) | Learn More |
 
 - Variant A leads with the friction the buyer already feels (manual
   export as wasted time).

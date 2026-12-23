@@ -39,12 +39,18 @@ run youtube env YOUTUBE_ACCESS_TOKEN=$fake python3 $d --platform youtube --title
 run instagram env META_PAGE_ACCESS_TOKEN=$fake IG_USER_ID=1 python3 $d --platform instagram --text hi --video-url https://example.com/v.mp4 --dry-run
 run tiktok env TIKTOK_ACCESS_TOKEN=$fake python3 $d --platform tiktok --text hi --video-url https://example.com/v.mp4 --dry-run
 run youtube-ai env YOUTUBE_ACCESS_TOKEN=$fake python3 $d --platform youtube --title hi --text hi --video-path /tmp/smoke-video.mp4 --made-for-kids false --ai-generated --dry-run
-# a realistic AI video can't go to TikTok or Instagram unlabeled: the script stops instead
-if env TIKTOK_ACCESS_TOKEN=$fake python3 $d --platform tiktok --text hi --video-url https://example.com/v.mp4 --ai-generated --dry-run >/dev/null 2>&1; then
-  echo "FAIL: tiktok --ai-generated should refuse"
+# a realistic AI video carries each platform's own label, and only when asked for
+out=$(env TIKTOK_ACCESS_TOKEN=$fake python3 $d --platform tiktok --text hi --video-url https://example.com/v.mp4 --ai-generated --dry-run 2>&1)
+grep -q '"is_aigc": true' <<<"$out" || { echo "FAIL: tiktok --ai-generated"; echo "$out"; exit 1; }
+out=$(env TIKTOK_ACCESS_TOKEN=$fake python3 $d --platform tiktok --text hi --video-url https://example.com/v.mp4 --dry-run 2>&1)
+! grep -q 'is_aigc' <<<"$out" || { echo "FAIL: tiktok labeled without --ai-generated"; exit 1; }
+out=$(env META_PAGE_ACCESS_TOKEN=$fake IG_USER_ID=1 python3 $d --platform instagram --text hi --video-url https://example.com/v.mp4 --ai-generated --dry-run 2>&1)
+grep -q 'is_ai_generated=true' <<<"$out" || { echo "FAIL: instagram --ai-generated"; echo "$out"; exit 1; }
+if env X_ACCESS_TOKEN=$fake python3 $d --platform x --text hi --ai-generated --dry-run >/dev/null 2>&1; then
+  echo "FAIL: x --ai-generated should refuse"
   exit 1
 fi
-echo "ok: tiktok --ai-generated refuses"
+echo "ok: AI labels"
 
 # covers: TikTok takes a frame time, Instagram a frame time or an image URL
 out=$(env TIKTOK_ACCESS_TOKEN=$fake python3 $d --platform tiktok --text hi --video-url https://example.com/v.mp4 --cover-ms 1500 --dry-run 2>&1)
@@ -76,6 +82,12 @@ done
 metrics reddit https://www.reddit.com/r/test/comments/abc123/hi/
 grep -q "by_id/t3_abc123" <<<"$out" || { echo "FAIL: reddit --metrics post ID"; echo "$out"; exit 1; }
 echo "ok: reddit metrics"
+# so are a YouTube and a TikTok video's
+metrics youtube "https://youtube.com/shorts/dQw4w9WgXcQ?si=x"
+grep -q "id=dQw4w9WgXcQ$" <<<"$out" || { echo "FAIL: youtube --metrics link"; echo "$out"; exit 1; }
+metrics tiktok https://www.tiktok.com/@me/video/7123456789
+grep -q '"7123456789"' <<<"$out" || { echo "FAIL: tiktok --metrics link"; echo "$out"; exit 1; }
+echo "ok: video links"
 # the old flag name still works
 env YOUTUBE_ACCESS_TOKEN=$fake python3 $d --platform youtube --metrics --video-id 123 --dry-run >/dev/null 2>&1 || { echo "FAIL: --video-id alias"; exit 1; }
 echo "ok: --video-id alias"

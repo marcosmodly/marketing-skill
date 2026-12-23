@@ -1075,8 +1075,6 @@ async function build(args) {
 -->
 ${head}
 <body ${attrs}>
-  <div class="glow g1"></div>
-  <div class="glow g2"></div>
 ${slots.join('\n')}
 ${gfxHtml}
 ${scenes.join('\n\n')}${voiceover ? `

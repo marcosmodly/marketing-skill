@@ -387,6 +387,11 @@ as real evidence, and every license and credit is kept (`media.js` writes
 
 ### Prompting AI pictures
 
+For anything meant to look filmed, [`realistic-video.md`](realistic-video.md)
+comes first: what should never be generated, a shots file that
+`realism.js prompt` turns into prompts, and checking and finishing the
+clips. What follows suits illustration, pixel art, 3D, and single pictures.
+
 For a connected image or video model (always quoted and approved first,
 `video-rendering.md`), and for the prompts `visual-brief-generator` writes.
 Build every prompt in this order:
@@ -572,6 +577,9 @@ transition on every cut. `compose.js` adds each picture's fit and the hook's
 problems; `hook.js --script` checks the hook's three layers and asks for a
 source on every number.
 
+`slop.js` checks the script, the page, and the finished video for what
+makes a video look machine-made ([`ai-slop.md`](ai-slop.md)).
+
 What only eyes can judge, on the `--slides` frames and a phone:
 
 - The style fits the topic, audience, and feeling; one dominant style.
@@ -594,6 +602,7 @@ What only eyes can judge, on the `--slides` frames and a phone:
 | Constant movement | `motion: medium` or `low`; calm shots between hits |
 | Over-saturated grade | Pick a natural look (`documentary`, `minimal`) for products and food |
 | Misleading charts | The user's real numbers, labeled, with `[source: ...]` |
+| Looks AI-made | `slop.js`, and one real thing of the user's on screen (`ai-slop.md`) |
 | AI imagery as evidence | Never; label it, and only for illustration |
 | Designed on a big monitor | Look at `--slides` at phone size |
 | Looks random | No direction: write the one sentence, then `goal:` or `look:` |

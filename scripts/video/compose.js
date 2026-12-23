@@ -146,6 +146,7 @@ const LANDSCAPE_CSS = `<style>
   .corner.brand { left: 64px; }
   .corner.series { right: 64px; }
   .bg-card { left: 170px; right: 170px; top: 70px; bottom: 330px; }
+  .bg.now .bg-card, .bg.low .bg-card { top: 230px; }
 </style>
 `;
 const MEDIA_EXT = /\.(jpe?g|png|webp|gif|mp4|mov|webm|m4v)$/i;
@@ -341,7 +342,7 @@ window.renderReady = Promise.all([...document.querySelectorAll('.bg-insert')].ma
 // One background slot: its picture, when it comes in and goes (edit.js slotTimes), how it comes
 // in (a transition class), and its camera move.
 function bgSlot(i, shot, slot, extraClass = '') {
-  const cls = ['bg', i === 0 ? 'now' : EDIT.transitionClass(shot.transition), shot.card ? 'card' : '', extraClass].filter(Boolean).join(' ');
+  const cls = ['bg', i === 0 ? 'now' : EDIT.transitionClass(shot.transition), shot.card ? 'card' : '', shot.ground ? `c-${shot.ground}` : '', shot.low ? 'low' : '', extraClass].filter(Boolean).join(' ');
   // a focus point keeps the subject in frame however the picture is cropped (9:16 or 16:9), and is where its zoom heads
   const [fx, fy] = String(shot.focus || '').split(',').map((v) => v.trim());
   const focus = fx && fy ? `; --ox:${fx}; --oy:${fy}; --fx:${fx}; --fy:${fy}` : '';
@@ -354,6 +355,15 @@ function bgSlot(i, shot, slot, extraClass = '') {
       : VIDEO_EXT.test(media) ? `<video class="bg-media" src="${esc(media)}"${shot.offset ? ` data-offset="${shot.offset}"` : ''}></video>`
         : `<img class="bg-media" src="${esc(media)}" alt="">${insert ? `<div class="bg-insert" data-at="${esc(insert.at)}"><img src="${esc(insert.screen)}" alt=""></div>` : ''}`;
   return `  <!-- ${shot.card ? 'text card' : 'background'}, ${r2(shot.start)}–${r2(shot.end)}s${i > 0 ? `, ${shot.transition}` : ''} -->\n  <div class="${cls}" style="${style}">${inner}</div>`;
+}
+
+// What a script with no pictures at all plays over: a flat color per line, wiping in on the cut
+// (the .field grounds in templates/build.py), with the base color last, under the end card.
+const FIELD_SHAPES = ['disc', 'arches', 'ring', 'corner', 'band'];
+const FIELD_WIPES = ['w-up', 'w-left', 'w-iris', 'w-right'];
+function groundField(i, s, last) {
+  const at = i === 0 ? 0 : r2(Math.max(0, s.start - 0.2));
+  return `  <div class="field f-${last ? 'ink' : ['ink', 'a', 'b'][i % 3]} sh-${FIELD_SHAPES[i % FIELD_SHAPES.length]} ${i === 0 ? 'first' : FIELD_WIPES[i % FIELD_WIPES.length]}" data-lint="off" style="--in:${at}s; --dur:${r2(s.end - at + 0.3)}s"><i></i></div>`;
 }
 
 // Text with its marks as markup: *keywords* lit in the accent, ~wrong~ struck through in the caution color.
@@ -711,7 +721,7 @@ async function main() {
     const parts = [];
     if (i === 0 && meta.hook && !hookIsLine) parts.push(`    <div class="cap hook${hookFx ? ` ${hookFx}` : ''}"><span>${hookHtml()}</span></div>`);
     if (s.source) parts.push(`    <div class="source">${esc(s.source)}</div>`);
-    if (last && meta.cta) parts.push(`    <div class="end"><div class="cap hl pop" style="--in:${s.start}s" data-sfx="chime"><span>${esc(plainText(meta.cta))}</span></div></div>`);
+    if (last && meta.cta) parts.push(`    <div class="end${shots.some((x) => x.card && x.scene === i) ? ' top' : ''}"><div class="cap hl pop" style="--in:${s.start}s" data-sfx="chime"><span>${esc(plainText(meta.cta))}</span></div></div>`);
     // bold: a short line shows whole; a long one a few words at a time, so it doesn't bury the picture.
     // The first line is always whole: it's the cover.
     const whole = i === 0 || s.text.split(/\s+/).length <= BOLD_WHOLE;
@@ -763,7 +773,12 @@ async function main() {
   // hook and the drop (and on each *keyword*, added by render.js once the words are timed)
   const camAnim = EDIT.cameraAnimation({ hook: edit.hook, dropFx: dropTr === 'punch' && edit.dropFx === 'punch' ? 'none' : edit.dropFx, drop: scenes.length > 1 ? drop : 0, drawn: !!style.shots, pixel });
   const camOpen = `  <div class="cam" data-lint="off"${edit.punch ? ` data-punch="${edit.punch}"${edit.punchFx ? ` data-punch-fx="${edit.punchFx}"` : ''}` : ''} style="${edit.punch ? `--punch:${edit.punch}; ` : ''}${camAnim ? `animation: ${camAnim}` : ''}">`;
+  // text cards take turns on the base color, the accent, and the light ground, so two in a video
+  // don't look like the same slide (a look keeps to its own one color, and plain subtitles need a dark one)
+  if (!look && !subtitle) shots.filter((x) => x.card).forEach((x, i) => { x.ground = ['', 'accent', 'paper'][i % 3]; });
   // what's behind the text: a drawn style's canvas and one shot per line, or a photo slot per line
+  // the call to action sits over the last line's card, as the hook does over the first's
+  if (meta.cta) shots.filter((x) => x.card && x.scene === scenes.length - 1).forEach((x) => { x.low = true; });
   const slots = EDIT.slotTimes(shots);
   const layers = style.shots
     ? [camOpen, `  ${landscape ? style.canvas.replace('width="1080" height="1920"', 'width="1920" height="1080"') : style.canvas}`, '  <div class="art-scrim" data-lint="off"></div>', '  </div>', '',
@@ -773,7 +788,7 @@ async function main() {
         const sfx = sfxCue ? ` data-sfx="${sfxCue}"` : '';
         return `  <div class="shot" data-shot="${s.shot.name}" style="--in:${i === 0 ? 0 : s.start}s"${settings}${sfx}></div>`;
       })].join('\n')
-    : [camOpen, '  <div class="glow g1"></div>', '  <div class="glow g2"></div>',
+    : [camOpen, ...(shots.some((x) => x.media) ? [] : scenes.map((s, i) => groundField(i, s, i === scenes.length - 1))),
       ...shots.map((x, i) => bgSlot(i, x, slots[i], i === 0 && ['zoom', 'flash'].includes(edit.hook) ? 'hk-zoom' : '')), '  </div>'].join('\n');
   const corners = [['brand', meta.brand], ['series', meta.series]].filter(([, v]) => v)
     .map(([k, v]) => `  <div class="corner ${k}" style="--out:${duration}s">${esc(v)}</div>`).join('\n');

@@ -11,6 +11,8 @@ pixel-art animation narrated the same way, your own filmed takes
 - [Connecting a visual-generation tool](#connecting-a-visual-generation-tool)
 - [Connecting a short-form video generation tool](#connecting-a-short-form-video-generation-tool)
 - [Rendering a short-form video locally](#rendering-a-short-form-video-locally)
+- [Making it not look like AI](#making-it-not-look-like-ai)
+- [Realistic shots and avatars](#realistic-shots-and-avatars)
 
 ## What Claude asks before a video
 
@@ -56,11 +58,12 @@ it's posted.
 
 `visual-brief-generator` checks your currently connected tools for an
 image/video-generation MCP connector at runtime — it doesn't assume a
-specific one. Higgsfield launched an official hosted MCP server in 2026
-(Runway and Midjourney still have no known official one as of this
-writing); a **Canva** connector also exists (requires connecting via
-OAuth in your Claude settings) as another real option for visual asset
-work — neither is hardcoded or assumed present. If none is connected, the
+specific one. Higgsfield and **Runway** have official hosted MCP servers
+(Runway's is `https://mcp.runwayml.com/mcp`, signed in with your Runway
+account and spending that plan's credits), Figma Weave comes with the
+Figma connector, and a **Canva** connector exists for visual asset work
+(connect it in your Claude settings). Midjourney has no official one that
+this plugin's research could find. None is assumed present. If none is connected, the
 skill still produces the full written brief and prompts — just paste them
 into whatever tool you use.
 
@@ -186,6 +189,11 @@ node card.js state/videos/2026-11-21-demo.md              # a widescreen video a
 node card.js where state/videos/2026-11-21-demo.md 4 1290 893   # a pixel of the video in beat 4's zoom, as x%,y% for a graphic
 node hook.js "hook one" "hook two" "hook three"            # each hook's type, what to fix, and whether they're different types
 node hook.js --script script.md                           # a script's hook in all three layers: on screen, spoken, and what moves
+node slop.js script.md                                    # what reads as AI-made: a script, a page, a video, or --text for any copy
+node slop.js out.mp4                                      # ...a finished video, and a sheet of frames to look at
+node realism.js prompt shots.md                           # filmed-looking prompts from a shots file, and what to fix before paying
+node realism.js finish shot-1.mp4 --room                  # a generated clip: grain, a hand's sway, softer highlights, room tone
+node realism.js avatar take-1.mp4                         # an avatar take: loops, a still body, and the mouth against the sound
 node fit.js assets/a.jpg assets/b.jpg                     # how well each works behind words: sharpness, exposure, subject, calm room for captions
 ```
 
@@ -223,7 +231,8 @@ it. Put a photo or clip in it and it fills the frame, with:
 - one shared color grade, so mixed sources look like one set
 
 `blur` softens a busy image, and `tint` washes it in your accent color.
-An empty slot shows the gradient instead.
+An empty slot shows the template's own ground instead: a flat color with
+one big cropped shape, wiping in on the cut.
 
 Where backgrounds come from:
 - **Stock photos and video clips:** `scripts/video/media.js` searches
@@ -537,8 +546,10 @@ Behind each line is a **shot**, from a small library in each template:
 Both take their colors from your Visual Identity: the 3D mascot and its
 scenes wear your accent color, and so does the pixel robot. Both robots
 are original characters; nothing is borrowed from a real game or studio.
-The mascot's mouth follows the words of the captions, which are timed to
-the voice, so it lip-syncs to a generated voice or your own recording.
+The mascot's mouth takes the shape of each sound in the captions, which are
+timed to the voice, so it lip-syncs to a generated voice or your own
+recording. Its eyes glance away and back, and its hands and weight follow
+its body a moment late.
 
 The quickest way to make one is a script with a style:
 
@@ -584,8 +595,9 @@ comment lists every shot and what it takes.
   every action and holds every prop the robot does: its own animation
   clips play when their names match (`Wave`, `Walking`, `Dance`,
   `ThumbsUp`, `Idle`), and otherwise its skeleton is posed like the
-  robot's. It lip-syncs through its blend shapes (`jawOpen`, `viseme_aa`)
-  or its jaw bone. No 3D model yet? Upload a character to
+  robot's. It lip-syncs through its blend shapes, one per sound when the
+  model has them (Oculus, ARKit, or VRoid names), or its jaw bone, and its
+  eyes and fingers move too. No 3D model yet? Upload a character to
   [Mixamo](https://www.mixamo.com) (free) and it comes back rigged, with
   animations to pick from; download it as FBX ("With Skin") and use the
   file as it is, named after its move (`Waving.fbx`) so it plays for that
@@ -597,8 +609,10 @@ comment lists every shot and what it takes.
   tool's credits.
 - **A realistic talking avatar** (a lifelike presenter from HeyGen, Synthesia,
   D-ID, or Hedra, through a connected tool and its credits) comes back as a
-  clip: `cut.js` treats it like your own filmed take, with captions, the
-  bold look, and music. It gets the platform's AI label when posted.
+  clip: `realism.js avatar` checks it and `cut.js` treats it like your own
+  filmed take, with captions, the bold look, and music
+  ([more](#realistic-shots-and-avatars)). It gets the platform's AI label
+  when posted.
 
 ### Landscape for YouTube, Reddit, and LinkedIn
 
@@ -824,3 +838,55 @@ rather than hand-editing 32 copies.
 The skill saves its pages and renders under `state/videos/`, with media in
 `state/videos/assets/`. Rendered MP4s and downloaded media are git-ignored;
 `CREDITS.md` is kept.
+
+## Making it not look like AI
+
+`slop.js` looks for what makes people scroll past: stock phrases ("game
+changer", "it's not just X, it's Y"), em dashes in captions, leftover
+template copy, glowing orbs and gradient text, one entrance used for
+everything, a single background, cuts like a metronome, flicker, silence.
+Run it on the script, then the page, then the finished video:
+
+```
+node slop.js script.md
+node slop.js page.html
+node slop.js out.mp4            # also writes out-look.jpg, a sheet to look at
+node slop.js --text caption.txt # a caption, a post, an email
+```
+
+What it marks **Fix** is a known tell, and it exits 1 until it's gone.
+**Look** is often a tell and sometimes a choice. What can't be measured (a
+sixth finger, whether anyone in your trade would recognise the scene) is a
+short list to go through by eye. There's no score, because an honest one
+isn't possible, and it isn't for hiding AI: realistic AI content still gets
+the platform's label.
+
+The skills run it themselves before they call a video done. The best fix is
+yours to give, though: one real thing in the video. Your product, your
+place, your voice, a number of your own.
+[`references/ai-slop.md`](../references/ai-slop.md) has the full list.
+
+## Realistic shots and avatars
+
+For shots from a video model or a talking avatar, `realism.js` does the
+free part around the paid one:
+
+- **Before you pay:** write the shots in one file, with the person, the
+  place, and the light at the top. `realism.js prompt` writes a first-frame
+  prompt and a motion prompt per shot, the same person and light word for
+  word in each, and points out what models get wrong (readable words,
+  crowds, fingers doing fine work, two actions in one shot).
+- **When a clip comes back:** `slop.js <clip> --clip` finds frozen or
+  repeated frames, flicker, and detail lost towards the end, and writes a
+  sheet for checking hands, faces, and lettering.
+- **Before it's cut in:** `realism.js finish` trims it and adds grain, a
+  hand's small sway, softer highlights, and room tone, so it sits next to
+  phone footage. The file is marked as containing AI-generated footage.
+- **For an avatar:** `realism.js avatar` finds a performance that loops or a
+  face that moves on a still body, and puts the mouth at the loudest and
+  quietest moments side by side, so you can see whether the sound has
+  slipped.
+
+Your product, your place, your team, and your customers are never
+generated. [`references/realistic-video.md`](../references/realistic-video.md)
+has the shots file, the avatar workflow, and the rules.

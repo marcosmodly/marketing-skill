@@ -67,7 +67,8 @@ take their defaults):
      colors that walks, talks, points at the product, and lip-syncs.
    - **A realistic AI avatar** (paid): a lifelike presenter from HeyGen,
      Synthesia, D-ID, Hedra, or similar (question 4). Its talking clip
-     goes through `cut.js` like a filmed take. A stock avatar, or their own
+     goes through `cut.js` like a filmed take, over real pictures for more
+     than half the video (`realistic-video.md`). A stock avatar, or their own
      likeness, never a real person who didn't agree; labeled as AI when
      posted.
    - **No presenter** (free, local): the product's own screens (the

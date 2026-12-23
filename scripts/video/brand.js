@@ -87,18 +87,47 @@ function contrast(a, b) {
   return (x + 0.05) / (y + 0.05);
 }
 
+// The accent as ink on the light ground: the same hue and saturation, darkened until it reads
+// (templates/build.py does the same for its own palettes).
+function accentInk(hex, ground = '#f5f6f7', need = 4.6) {
+  const [r, g, b] = rgb(hex).map((v) => v / 255);
+  const [hi, lo] = [Math.max(r, g, b), Math.min(r, g, b)];
+  const d = hi - lo;
+  let l = (hi + lo) / 2;
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  const h = d === 0 ? 0 : hi === r ? ((g - b) / d + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  for (; l > 0; l -= 0.01) {
+    const c = (1 - Math.abs(2 * l - 1)) * s;
+    const x = c * (1 - Math.abs((h % 2) - 1));
+    const m = l - c / 2;
+    const part = [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][Math.floor(h) % 6];
+    const out = toHex(part.map((v) => (v + m) * 255));
+    if (contrast(out, ground) >= need) return out;
+  }
+  return '#000000';
+}
+// `color` moved toward `toward` just far enough to reach `need` against `ground`.
+function until(color, toward, ground, need = 4.6) {
+  for (let t = 0; t <= 1.0001; t += 0.05) if (contrast(mix(color, toward, t), ground) >= need) return mix(color, toward, t);
+  return toward;
+}
+
+// The shared default palette in templates/build.py, for whatever the identity leaves out.
+const DEFAULTS = { accent: '#ffc531', bg: '#14213a', text: '#f6f6f4' };
+
 // Contrast warnings for the identity's colors: white text sits on the accent (highlighted
 // captions, buttons), and body text on the background.
-function contrastProblems(id, defaults = { accent: '#db7350', bg: '#0f0f13', text: '#f3f2ee' }) {
+function contrastProblems(id, defaults = DEFAULTS) {
   const c = { ...defaults, ...Object.fromEntries(Object.entries(id || {}).filter(([, v]) => v)) };
   const problems = [];
   const onAccent = contrast('#ffffff', c.accent);
-  if (onAccent < 3) problems.push(`white text on the accent ${c.accent} has a contrast of ${onAccent.toFixed(1)}:1, under 3:1, so highlighted captions, stickers, and buttons on it use dark text instead (a darker accent keeps them white)`);
+  if (id && id.accent && onAccent < 3) problems.push(`white text on the accent ${c.accent} has a contrast of ${onAccent.toFixed(1)}:1, under 3:1, so highlighted captions, stickers, and buttons on it use dark text instead (a darker accent keeps them white)`);
   const body = contrast(c.text, c.bg);
   if (body < 4.5) problems.push(`text ${c.text} on background ${c.bg} has a contrast of ${body.toFixed(1)}:1, under 4.5:1`);
   return problems;
 }
 
+const DISP_RESET = '--disp-w: 100%; --disp-k: 1; --disp-lh: 1.03; --disp-ls: -.025em;';
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // Finds a brand file (the logo, the character) and copies it into the page's assets/ folder as
@@ -139,27 +168,44 @@ function applyIdentity(html, id, { pageDir = '.', endcard, lines = [], fine = ''
 
   const vars = [];
   // text on the accent: white when it reads (3:1, these are big words), else near-black
-  if (id.accent) vars.push(`--accent: ${id.accent};`, `--on-accent: ${onAccent(id.accent)};`);
-  // the soft background glows, tinted from the accent so they don't clash with it
-  const glows = id.accent ? `  .glow.g1 { background: ${mix(id.accent, id.bg || '#0f0f13', 0.45)}; } .glow.g2 { background: ${mix(id.accent, id.bg || '#0f0f13', 0.7)}; }` : '';
-  if (id.bg) {
-    vars.push(`--bg: ${id.bg};`, `--card: ${mix(id.bg, '#ffffff', 0.07)};`, `--line: ${mix(id.bg, '#ffffff', 0.14)};`);
+  // with an accent but no background, a near-black leaning to the accent: a template's own base color was
+  // picked for its own accent, not for the brand's
+  let shapes = '';
+  const base = { bg: id.bg || (id.accent ? mix('#121317', id.accent, 0.1) : DEFAULTS.bg), text: id.text || DEFAULTS.text };
+  if (id.accent) vars.push(`--accent: ${id.accent};`, `--on-accent: ${onAccent(id.accent)};`, `--accent-ink: ${accentInk(id.accent)};`);
+  if (id.bg || id.accent) {
+    vars.push(`--bg: ${base.bg};`, `--card: ${mix(base.bg, '#ffffff', 0.08)};`, `--line: ${mix(base.bg, '#ffffff', 0.18)};`);
+    if (!id.bad) vars.push(`--bad: ${until('#e0605a', '#ffffff', base.bg)};`);
+    if (!id.ok) vars.push(`--ok: ${until('#3fbf7f', '#ffffff', base.bg)};`);
+  }
+  // the two flat tones the everyday posts alternate: the brand's accent, taken deep enough for its text. Orange
+  // and yellow go brown when they're darkened, so those keep the dark base, with the accent in the shapes
+  let tones = [];
+  if (id.accent) {
+    const [r, g, b] = rgb(id.accent);
+    const warm = r > b && r >= g * 0.98 && g > b && (g - b) / Math.max(1, r - b) > 0.25;
+    tones = warm ? [base.bg, mix(base.bg, base.text, 0.12)]
+      : [until(mix(id.accent, base.bg, 0.35), base.bg, base.text, 6), until(mix(id.accent, base.bg, 0.75), base.bg, base.text, 6)];
+    vars.push(`--tone-a: ${tones[0]};`, `--tone-b: ${tones[1]};`);
+    if (warm) shapes = `  .f-a, .f-b { --shape: ${id.accent}; }`;
   }
   if (id.text) vars.push(`--text: ${id.text};`);
   if (id.bad) vars.push(`--bad: ${id.bad};`);
   if (id.ok) vars.push(`--ok: ${id.ok};`);
-  if (id.text || id.bg) vars.push(`--muted: ${mix(id.text || '#f3f2ee', id.bg || '#0f0f13', 0.42)};`);
+  if (id.text || id.bg || id.accent) vars.push(`--muted: ${[mix(base.bg, '#ffffff', 0.08), ...tones].reduce((c, ground) => until(c, base.text, ground), mix(base.text, base.bg, 0.42))};`);
   const css = [];
   if (vars.length) {
     css.push(`  :root { ${vars.join(' ')} }`);
-    if (glows) css.push(glows);
+    if (shapes) css.push(shapes);
     changes.push(`colors (${['accent', 'bg', 'text', 'bad', 'ok'].filter((k) => id[k]).map((k) => `${{ bad: 'caution', ok: 'positive' }[k] || k} ${id[k]}`).join(', ')})`);
   }
   let fontLink = '';
-  if (id.font && id.font !== 'Inter') {
-    fontLink = `<link id="brand-font" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${id.font.trim().replace(/ /g, '+')}:wght@500;600;700;800;900&display=block">\n`;
+  if (id.font) {
+    if (id.font !== 'Inter') fontLink = `<link id="brand-font" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${id.font.trim().replace(/ /g, '+')}:wght@500;600;700;800;900&display=block">\n`;
     // everyday posts keep TikTok Sans, the platforms' own caption font
     css.push(`  body:not(.fyp) { font-family: "${id.font}", "Inter", "Liberation Sans", "Noto Color Emoji", sans-serif; }`);
+    // the big type is the brand's too, at the base size: the templates' own is condensed or wide, and sized for that
+    if (!id.head) css.push(`  :root { --font-disp: "${id.font}"; ${DISP_RESET} }`);
     changes.push(`font ${id.font}`);
   }
   // the headline font: the hook and text cards (the body font stays for captions and labels)
@@ -169,6 +215,7 @@ function applyIdentity(html, id, { pageDir = '.', endcard, lines = [], fine = ''
     fontLink += `<link id="brand-font" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${family.replace(/ /g, '+')}${weight ? `:wght@${weight}` : ''}&display=block">\n`;
     css.push(`  body { --font-head: "${family}"; --head-weight: ${weight || 400}; }`);
     html = onBody(html, (attrs) => (/\bhas-head\b/.test(attrs) ? attrs : /class="/.test(attrs) ? attrs.replace(/class="([^"]*)"/, 'class="$1 has-head"') : `${attrs} class="has-head"`));
+    css.push(`  :root { --font-disp: "${family}"; ${DISP_RESET} }`);
     changes.push(`headline font ${id.head}`);
   }
   if (css.length || fontLink) html = html.replace('</head>', `${fontLink}<style id="brand">\n${css.join('\n')}\n</style>\n</head>`);
@@ -251,4 +298,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { visualIdentity, applyIdentity, contrastProblems, contrast, onAccent };
+module.exports = { accentInk, visualIdentity, applyIdentity, contrastProblems, contrast, onAccent };

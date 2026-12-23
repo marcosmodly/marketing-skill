@@ -101,7 +101,9 @@ command below.
    banned words. Rewrite what it fails. Then read the emails in order
    yourself: the CTA/link is consistent (unless deliberately varied), and
    they tell a progression rather than restating the same pitch each
-   time. If the script can't run, check the same list by hand and say it
+   time. Run `node ${CLAUDE_PLUGIN_ROOT}/scripts/video/slop.js --text
+   <file>` on it too, and rewrite the stock phrases and em dashes it marks
+   "Fix". If a script can't run, check the same list by hand and say it
    wasn't run.
 
 ## When to use this skill
@@ -167,7 +169,7 @@ launch post. Your email tool adds the unsubscribe link and address.
 **Alt subject:** We killed the export template.
 **Preview text:** The export flow you've been waiting for is live today.
 **Body:** Most teams lose an afternoon every month just exporting reports
-by hand. As of today, that's gone — pick a report, pick a format, done.
+by hand. As of today, that's gone: pick a report, pick a format, done.
 No templates to rebuild, no copy-pasting between tools.
 **CTA:** [See it in your dashboard →]
 
