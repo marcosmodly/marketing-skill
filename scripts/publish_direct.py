@@ -255,8 +255,11 @@ NOTES = {
                  "different flow from --platform meta's Facebook Page "
                  "post, and needs different credentials: an Instagram "
                  "Business or Creator account linked to a Facebook Page, "
-                 "and a Meta app with the instagram_business_content_"
-                 "publish permission actually approved (Meta's app review, "
+                 "and a Meta app with the instagram_content_publish and "
+                 "pages_read_engagement permissions actually approved "
+                 "(instagram_business_content_publish is the same thing for "
+                 "the other login, Instagram Login on graph.instagram.com, "
+                 "which this script doesn't use) (Meta's app review, "
                  "not just Development Mode - Development Mode only lets "
                  "your app's own admins/developers/testers post, which is "
                  "fine for posting to your own account but won't work for "
@@ -395,8 +398,8 @@ def parse_args():
                          help="The video shows realistic AI-made content: an AI avatar presenting, a cloned or "
                               "real-sounding voice of a real person, or a lifelike scene that didn't happen. "
                               "--platform youtube: sets status.containsSyntheticMedia, YouTube's own disclosure. "
-                              "--platform tiktok and instagram: this script can't set their AI label through the "
-                              "API, so it stops and says to post from the app with the label on. Not needed for "
+                              "--platform tiktok: sets post_info.is_aigc (\"Creator labeled as AI-generated\"). "
+                              "--platform instagram: sets is_ai_generated (the AI info label). Not needed for "
                               "clearly animated content (the 3D mascot, pixel art, motion graphics).")
     parser.add_argument("--upload-timeout", type=float, default=600,
                          help="--platform youtube and instagram (default: 600s). YouTube: timeout for sending "
@@ -409,8 +412,8 @@ def parse_args():
                               "--confirmed; --dry-run still previews the request. Prints the cells for "
                               "state/video-log.md (videos) or state/post-log.md (reddit, devto).")
     parser.add_argument("--post-id", "--video-id", dest="post_id",
-                         help="--metrics only: the post's ID or link (YouTube video ID, Instagram media ID, TikTok "
-                              "video ID, a Reddit post's URL or ID, a dev.to article's URL or ID).")
+                         help="--metrics only: the post's ID or link (a YouTube or TikTok video's URL or ID, an "
+                              "Instagram media ID, a Reddit post's URL or ID, a dev.to article's URL or ID).")
     parser.add_argument("--log", action="store_true",
                          help="--metrics only: write the numbers into the row whose Link / ID cell holds this post, "
                               "in state/video-log.md or state/post-log.md (or --log-file). Only the number cells "
@@ -836,6 +839,8 @@ def run_instagram(args):
             print("Note: both --cover-url and --cover-ms given; Instagram uses cover_url and ignores thumb_offset.", file=sys.stderr)
     if args.cover_ms is not None:
         fields["thumb_offset"] = str(args.cover_ms)
+    if args.ai_generated:
+        fields["is_ai_generated"] = "true"  # Instagram's AI info label (June 2026)
     fields["access_token"] = env["META_PAGE_ACCESS_TOKEN"]
     create_body = urllib.parse.urlencode(fields).encode("utf-8")
 
@@ -1029,6 +1034,8 @@ def run_tiktok(args):
     }
     if args.cover_ms is not None:
         post_info["video_cover_timestamp_ms"] = args.cover_ms
+    if args.ai_generated:
+        post_info["is_aigc"] = True  # "Creator labeled as AI-generated" on the post
     source_info = {
         "source": "PULL_FROM_URL",
         "video_url": args.video_url,
@@ -1130,6 +1137,14 @@ def reddit_post_id(value):
     return value.strip().lower().removeprefix("t3_")
 
 
+def video_id(platform, value):
+    """The video ID from a YouTube or TikTok link, or the value as given when it's already an ID."""
+    pattern = (r"(?:youtu\.be/|/shorts/|/embed/|/live/|[?&]v=)([\w-]{6,})" if platform == "youtube"
+               else r"tiktok\.com/.*?/(?:video|photo)/(\d+)")
+    m = re.search(pattern, value)
+    return m.group(1) if m else value.strip()
+
+
 def metrics_requests(args):
     """The read-only requests --metrics makes for each platform, as (label, method, url, headers,
     body, secrets, optional) tuples. Best-effort against each platform's documented API, like the
@@ -1205,7 +1220,10 @@ def read_metrics(platform, answers, post_id):
         else:
             raise LookupError(f"None of your dev.to articles match {post_id}.")
     elif platform == "youtube":
-        stats = ((answers.get(0) or {}).get("items") or [{}])[0].get("statistics", {})
+        items = (answers.get(0) or {}).get("items") or []
+        if not items:
+            raise LookupError(f"YouTube has no video {post_id} (deleted, private to another account, or not a video ID).")
+        stats = items[0].get("statistics", {})
         m.update(views=stats.get("viewCount"), likes=stats.get("likeCount"), comments=stats.get("commentCount"))
         report = answers.get(1) or {}
         heads = [h.get("name") for h in report.get("columnHeaders", [])]
@@ -1223,7 +1241,10 @@ def read_metrics(platform, answers, post_id):
         if isinstance(m.get("avg_watch"), (int, float)):
             m["avg_watch"] = f"{m['avg_watch'] / 1000:.1f}s"  # Instagram reports milliseconds
     else:
-        video = (((answers.get(0) or {}).get("data") or {}).get("videos") or [{}])[0]
+        videos = ((answers.get(0) or {}).get("data") or {}).get("videos") or []
+        if not videos:
+            raise LookupError(f"TikTok returned no video {post_id} for this account (use the ID in the post's own link, not the publish ID).")
+        video = videos[0]
         m.update(views=video.get("view_count"), likes=video.get("like_count"), comments=video.get("comment_count"),
                  shares=video.get("share_count"))
     return m
@@ -1293,6 +1314,8 @@ def run_metrics(args):
     if args.log and not os.path.exists(log_path):
         print(f"--log: {log_path} doesn't exist.", file=sys.stderr)
         return 2
+    if args.platform in ("youtube", "tiktok"):
+        args.post_id = video_id(args.platform, args.post_id)
     keys = [reddit_post_id(args.post_id) if args.platform == "reddit" else args.post_id.strip().rstrip("/")]
     requests = metrics_requests(args)
     if args.dry_run:
@@ -1384,19 +1407,9 @@ def main():
             print("--cover-ms is a time in milliseconds from the start, so it can't be negative.", file=sys.stderr)
             sys.exit(2)
 
-    if args.ai_generated:
-        if args.platform in ("tiktok", "instagram"):
-            app, where = (("TikTok", "'AI-generated content' in the post's settings") if args.platform == "tiktok"
-                          else ("Instagram", "'AI label' under the post's advanced settings"))
-            print(
-                f"--ai-generated: this script can't set {app}'s AI-generated label through the API, and a "
-                f"realistic AI video needs it. Post this one from the {app} app with {where} switched on.",
-                file=sys.stderr,
-            )
-            sys.exit(2)
-        if args.platform != "youtube":
-            print("--ai-generated is for --platform youtube, tiktok, and instagram (video posts).", file=sys.stderr)
-            sys.exit(2)
+    if args.ai_generated and args.platform not in VIDEO_RUNNERS:
+        print("--ai-generated is for --platform youtube, tiktok, and instagram (video posts).", file=sys.stderr)
+        sys.exit(2)
 
     if args.platform in VIDEO_RUNNERS:
         sys.exit(VIDEO_RUNNERS[args.platform](args))

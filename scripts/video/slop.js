@@ -10,7 +10,7 @@
  *   node slop.js <page.html>              the page: its copy, colors, type, motion, and pace
  *   node slop.js <video.mp4> [--sheet x.jpg]   the render: stills, rhythm, flicker, and a sheet to look at
  *   node slop.js <clip.mp4> --clip        one generated shot: repeated frames, flicker, drift, sound
- *   node slop.js --text <file or ->       any other copy: a caption, a post, an email
+ *   node slop.js --text <file or ->       any other copy: a caption, a post, an email (headings skipped)
  *   ... several files at once; --json for the findings as data
  *
  * "Fix" is a known tell, and the check fails on it (exit 1). "Look" is something that's often a
@@ -420,7 +420,7 @@ async function main() {
   for (const file of files) {
     if (file !== '-' && !fs.existsSync(file)) { console.error(`No file at ${file}`); process.exit(2); }
     let r;
-    if (args.text || file === '-' || /\.txt$/i.test(file)) r = { findings: copyFindings(fs.readFileSync(file === '-' ? 0 : file, 'utf8').split('\n')) };
+    if (args.text || file === '-' || /\.txt$/i.test(file)) r = { findings: copyFindings(fs.readFileSync(file === '-' ? 0 : file, 'utf8').split('\n').filter((l) => !/^#{1,6}\s/.test(l))) };
     else if (/\.(md|markdown)$/i.test(file)) r = { findings: checkScript(file) };
     else if (/\.html?$/i.test(file)) r = { findings: await checkPage(file) };
     else if (/\.(mp4|mov|webm|m4v|mkv)$/i.test(file)) {

@@ -195,11 +195,10 @@ command below.
      three post actual video, and confirm the content came from
      `short-form-video`, not this skill improvising a caption. If the
      video shows realistic AI-made content (an AI avatar presenting, a
-     cloned voice, a lifelike generated scene), pass `--ai-generated`: on
-     YouTube it sets the platform's own synthetic-content disclosure; for
-     TikTok and Instagram the script stops, since their AI label can't be
-     set through the API, so the user posts that one from the app with the
-     label on. Clearly animated videos (the 3D mascot, pixel art, motion
+     cloned voice, a lifelike generated scene), pass `--ai-generated`:
+     it sets each platform's own label (YouTube's synthetic-content
+     disclosure, TikTok's "AI-generated" tag, Instagram's AI info label).
+     Say in step 4's confirmation that the label is on. Clearly animated videos (the 3D mascot, pixel art, motion
      graphics) don't need it. Don't present any of the three with borrowed
      ease from another:
      - **YouTube** is the most self-serve of the three: the user's own
@@ -213,7 +212,7 @@ command below.
        where only you can see it."
      - **Instagram Reels** needs the heaviest setup of the three: a Business
        or Creator IG account linked to a Facebook Page, a Meta app with
-       `instagram_business_content_publish` actually approved (not just
+       `instagram_content_publish` actually approved (not just
        Development Mode), and — unlike YouTube — the video already hosted
        at a public URL, since Instagram's API fetches from a URL rather than
        accepting an upload; confirm the asset entry has a real `url` before

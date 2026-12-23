@@ -1,6 +1,6 @@
 ---
 description: Asks the 4 setup questions (and, for video, what videos can be made with) and saves the answers to references/brand-voice.md.
-allowed-tools: Read, Write
+allowed-tools: Read, Write, Bash
 ---
 
 # Marketing Skill Setup

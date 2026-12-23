@@ -1,7 +1,7 @@
 ---
 name: content-repurposer
 description: "Turns one piece of content (a blog post, an announcement, notes, or a URL) into a LinkedIn post, an X thread, and a newsletter blurb, each in its channel's format. Use whenever someone wants a LinkedIn post, a tweet or thread, or a newsletter section made from something, even a pasted paragraph. Subreddits and forums: that's community-post-generator."
-allowed-tools: Read, Grep, Glob, WebFetch, Write
+allowed-tools: Read, Grep, Glob, WebFetch, Write, Bash
 ---
 
 # Multi-Platform Content Repurposer
@@ -80,7 +80,13 @@ command below.
 
 6. **Self-check before finalizing**: scan all drafts against the
    banned-words list and formatting constraints, and confirm the CTA/link
-   (if any) is present and identical across formats.
+   (if any) is present and identical across formats. Then run each draft
+   through the AI-slop check, `node
+   ${CLAUDE_PLUGIN_ROOT}/scripts/video/slop.js --text <file>`, and rewrite
+   what it marks "Fix": stock phrases, "it's not X, it's Y", em dashes,
+   emoji as bullets. `${CLAUDE_PLUGIN_ROOT}/references/ai-slop.md` ("The
+   words") says what to write instead; follow it by hand if Node isn't
+   installed.
 
 ## When to use this skill
 
@@ -144,7 +150,7 @@ Most teams lose an afternoon every month just exporting reports by hand.
 We just shipped one-click export: pick a report, pick a format, done.
 No templates to rebuild, no copy-pasting between tools.
 
-It's live for all customers today — no setup required.
+It's live for all customers today, with nothing to set up.
 
 What's still eating your afternoons? Curious what to automate next.
 
@@ -153,12 +159,12 @@ What's still eating your afternoons? Curious what to automate next.
 ## Newsletter Blurb
 **Subject line:** One click. No more manual exports.
 
-Manual reporting exports have quietly cost teams hours every month — so
-we removed the manual part.
+Manual exports have quietly cost teams hours every month, so we removed
+the manual part.
 
 - One-click export, live today for all customers
 - Supports every report type, no template rebuilding
-- Zero setup — nothing to turn on
+- Nothing to turn on
 
 [See it in your dashboard →]
 ```

@@ -71,7 +71,7 @@ def manifests(root):
             repo = data.get("repository")
             found["package.json"] = {
                 "name": data.get("name", ""), "description": data.get("description", ""),
-                "homepage": data.get("homepage", ""), "keywords": data.get("keywords", [])[:8],
+                "homepage": data.get("homepage", ""), "keywords": (data.get("keywords") or [])[:8],
                 "repository": repo.get("url", "") if isinstance(repo, dict) else repo or "",
             }
         except (ValueError, AttributeError):

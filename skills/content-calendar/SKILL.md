@@ -1,7 +1,7 @@
 ---
 name: content-calendar
 description: "Plans and writes a week or month of dated social posts (LinkedIn, X, newsletter, Reddit, short video), checked against the saved calendar so topics don't repeat, and queued for approval. Use whenever someone wants a content calendar, a posting schedule, or the next week's or month's posts, even for one launch week."
-allowed-tools: Read, Write, Edit, Grep, Glob, WebSearch, WebFetch
+allowed-tools: Read, Write, Edit, Grep, Glob, WebSearch, WebFetch, Bash
 ---
 
 # Content Calendar
@@ -70,8 +70,8 @@ command below.
      confirm that's really what's wanted before queuing one as a regular
      slot. For a dev.to slot, get the tag(s) now (up to 4) and which
      identity it posts under (personal account or a dev.to Organization) —
-     both affect the draft, not just the send. If any slot is Discord or Slack, get the exact server/workspace
-     *and* channel, and ask for that channel's rules **now, in this
+     both affect the draft, not just the send. If any slot is Discord or
+     Slack, get the exact server/workspace *and* channel, and ask for that channel's rules **now, in this
      scope-confirmation step** — `community-post-generator` can't look
      them up later the way it can for the other platforms, so those slots
      can't be silently deferred to draft time the way the others can. For
@@ -111,7 +111,8 @@ command below.
    - LinkedIn / Twitter-X / newsletter slots: use the same per-platform
      structure rules as `content-repurposer` (read
      `${CLAUDE_PLUGIN_ROOT}/skills/content-repurposer/SKILL.md` for the
-     exact formatting rules rather than reinventing them here).
+     exact formatting rules rather than reinventing them here), its
+     AI-slop check on every draft included.
    - YouTube Shorts / Instagram Reels / TikTok slots: hand off to
      `${CLAUDE_PLUGIN_ROOT}/skills/short-form-video/SKILL.md` instead of
      `content-repurposer` or `visual-brief-generator` for this slot — it
@@ -274,7 +275,7 @@ A customer asked us why export took five clicks. Fair question.
 ...(full post)...
 
 ### 2026-09-30 — LinkedIn
-One-click export is live for every customer today — no setup required.
+One-click export is live for every customer today, with nothing to set up.
 ...(full post)...
 
 ## Calendar File Update
