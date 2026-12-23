@@ -1,7 +1,7 @@
 ---
 name: visual-brief-generator
 description: "Writes an image or video generation brief: a shot list, per-scene prompts for AI image and video tools, aspect ratios, and a style guide. Use whenever someone wants a visual or creative brief, a storyboard, a shot list, or prompts for Midjourney, DALL-E, Runway, or similar, even for a few product shots."
-allowed-tools: Read, Grep, Glob, Write
+allowed-tools: Read, Grep, Glob, Write, Bash
 ---
 
 # Visual Brief Generator
@@ -14,13 +14,11 @@ platform, and a style/mood guide. If a connected image- or video-generation
 MCP tool is available in the current session and the user wants to generate
 now, use it. Otherwise the written brief itself is the deliverable.
 
-**Important:** Higgsfield launched an official hosted MCP server in 2026
-(Runway and Midjourney still have no known official one as of this
-writing), so it's no longer accurate to assume none of the major
-image/video-gen tools has one — but having an MCP server available in
-general doesn't mean it's connected in any given session. This skill
+**Important:** Higgsfield, Runway, and Figma Weave have official MCP
+servers (Midjourney has none that's known, and no public API), but a
+server existing doesn't mean it's connected in this session. This skill
 checks whatever tools are actually available at runtime instead of
-hardcoding a tool name, the same as it always has. For short-form vertical
+assuming one. For short-form vertical
 video specifically (YouTube Shorts/Instagram Reels/TikTok), see the more
 targeted `short-form-video` skill instead, which checks for the same
 connectors and also produces platform-specific captions, hashtags, and
@@ -120,6 +118,15 @@ logos, no watermark). Each block includes:
 - Aspect ratio for that shot.
 - Style/mood keywords.
 
+For shots that should look filmed, write them as a shots file and run `node
+${CLAUDE_PLUGIN_ROOT}/scripts/video/realism.js prompt <file>`: it writes a
+first-frame prompt and a motion prompt per shot with the person, place, and
+light word for word the same, drops the words that ask for the generated
+look ("cinematic", "8K", "hyperrealistic"), and says which shots models get
+wrong before anyone pays for them.
+`${CLAUDE_PLUGIN_ROOT}/references/realistic-video.md` has the format, and what
+should be photographed instead. Without Node, follow it by hand.
+
 Pixel-art and 3D prompts add the fields "Prompting AI pictures" lists (pixel
 scale, palette limit, outline, sprite-sheet cells; or material, lighting, and
 render style). A shot of the product's real interface, logo, or any exact
@@ -143,7 +150,8 @@ plugin's `docs/video.md`) or how to paste these prompts into a tool manually.
   intentional and called out.
 - Before calling generated assets done, check each for anatomy, object
   details, perspective, and garbled text, and replace weak ones; grade and
-  crop them all the same way.
+  crop them all the same way. For video clips, run `node
+  ${CLAUDE_PLUGIN_ROOT}/scripts/video/slop.js <clip> --clip` first.
 - Respect brand-voice constraints (including any banned words/imagery).
 - Never fabricate an asset URL or claim generation succeeded when it
   didn't.

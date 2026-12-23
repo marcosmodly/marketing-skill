@@ -227,6 +227,9 @@ command below. `VIDEO` below means `${CLAUDE_PLUGIN_ROOT}/scripts/video`.
      when there's a voice or captioned clip sound, an `.srt` caption file.
      `--draft` makes a quick half-size version to check the timing
      first. Never post a draft.
+   - Run `node VIDEO/slop.js` on the finished MP4. Fix what it marks
+     "Fix", read the sheet it writes, and go through the by-eye list in
+     `${CLAUDE_PLUGIN_ROOT}/references/ai-slop.md` before calling it done.
    - You can't hear the result. Ask the user to listen: the music, each
      kept clip sound, and the voiceover against the captions.
 

@@ -173,6 +173,17 @@ was made with the same renderer.
   or your site's explainer becomes a short without cropping its picture
   away: a floating card that zooms into each moment, your lines big above
   it, graphics over it, and an end card with your call to action.
+- **An AI-slop check:** every script, page, and finished video is checked
+  for what makes people scroll past (stock phrases, leftover template
+  copy, one entrance for everything, cuts like a metronome, flicker), with
+  a sheet of frames to go through by eye. The same check runs on posts,
+  ads, and emails.
+- **Realistic shots and avatars:** prompts for a video model that ask for
+  a camera instead of "cinematic 8K", with the same person and light in
+  every shot; checks on each clip and avatar take before it's used; and a
+  finish (grain, a hand's sway, room tone) so it sits next to phone
+  footage. Your product, place, and customers are never generated, and
+  realistic AI content always gets the platform's label.
 - **Community posts:** Reddit, Product Hunt, Hacker News (Show HN), Indie
   Hackers, dev.to, Discord, Slack, and Telegram posts written to each
   community's actual rules, with a Go/No-Go before drafting.

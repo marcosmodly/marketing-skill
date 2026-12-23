@@ -186,7 +186,7 @@ command below.
      rules").
    - The look, if the video will be rendered locally: real backgrounds
      (stock photos, stock video clips, or AI-generated images; see
-     `references/video-rendering.md`) behind the text, the plain gradient,
+     `references/video-rendering.md`) behind the text, the template's flat color,
      or animation drawn in 3D (the brand's own mascot, a robot in its
      colors that walks, waves, points at the product, holds up the user's
      screen, and lip-syncs to the voice) or pixel art, narrated with a
@@ -319,13 +319,22 @@ command below.
    - **A realistic talking avatar** (a lifelike person presenting, not
      the user filmed): a connected AI avatar tool (HeyGen, Synthesia, D-ID,
      Hedra, or similar) makes the talking clip, under the same credit rule
-     as above. Once it's made, handle the clip like a filmed take
-     (`cut.js`, "Your own footage" in `video-rendering.md`) for captions,
-     the bold look, and music. Use a stock avatar or the user's own
-     likeness with their consent, never a real person who didn't agree, and
-     switch on the platform's AI-content label when posting. A realistic
+     as above. Follow "A talking avatar" in
+     `${CLAUDE_PLUGIN_ROOT}/references/realistic-video.md`: short takes in
+     different framings, `realism.js avatar` on each (a looping gesture, a
+     face that moves on a still body, lips that slip), then `cut.js` for
+     captions, music, and real pictures over more than half of it. Use a
+     stock avatar or the user's own likeness with their consent, never a
+     real person who didn't agree, and switch on the platform's AI-content
+     label when posting. A realistic
      rigged 3D model (`.glb`) also works locally as the mascot ("The user's
      own character"), with a game-like rather than filmed look.
+   - **Realistic generated shots** (a connected video model): follow
+     `realistic-video.md` too. It says what should never be generated (the
+     product, the place, the people, a result), and `realism.js prompt`
+     turns one shots file into prompts that keep the person, place, and
+     light the same, before any credits are spent. Show the user the
+     prompts with the quote.
    - **When the type needs real footage** ("Film" in `video-types.md`, such
      as behind the scenes, a vlog, UGC, or an on-camera testimonial), no
      tool can stand in for it. Say so, and plan to deliver a phone shot
@@ -451,6 +460,12 @@ command below.
    30–45-second script usually means several clips stitched together in
    an editor (CapCut works for this too).
 
+   Check each clip once it's on disk: `node
+   ${CLAUDE_PLUGIN_ROOT}/scripts/video/slop.js <clip> --clip`, and look at
+   the sheet it writes. Finish the ones worth keeping with `realism.js
+   finish` (`realistic-video.md`). A frozen, flickering, or malformed shot
+   is thrown away, not used because it was paid for.
+
    **Rendering locally instead** (step 3's local option, once the user
    opts in): follow `${CLAUDE_PLUGIN_ROOT}/references/video-rendering.md`
    from top to bottom. In short: for a voiceover over backgrounds, write
@@ -473,6 +488,17 @@ command below.
    and look at every `--slides` frame; then render, and carry any required
    credit line into each platform's caption. Never ship a bracketed
    placeholder.
+
+   **The AI-slop check,** on every video made here, before it's shown as
+   finished: `node ${CLAUDE_PLUGIN_ROOT}/scripts/video/slop.js` on the
+   script before it's voiced, on the page before it's rendered, and on the
+   final MP4 (not a draft). Fix everything it marks "Fix". For each "Look",
+   change it or tell the user why it stays. Then read the sheet it writes
+   and go through the by-eye list in
+   `${CLAUDE_PLUGIN_ROOT}/references/ai-slop.md`, starting with the one
+   that matters most: what in this video is real? If nothing is, ask for
+   one real thing (a photo, a screen recording, their voice, a number)
+   before polishing.
 
    **Filmed types instead:** deliver a shot list in the Video Script
    section: each beat as a shot (what's in frame, who says what, how long),
@@ -509,9 +535,9 @@ command below.
      notes for each).
    - **AI labels.** A video with realistic AI-made content (an AI avatar
      presenting, a cloned voice, a lifelike generated scene) gets the
-     platform's AI label: `publish_direct.py --ai-generated` sets YouTube's
-     disclosure and stops for TikTok and Instagram so it's posted from the
-     app with the label on. Say so in the hand-off when posting manually.
+     platform's AI label: `publish_direct.py --ai-generated` sets it on
+     YouTube, TikTok, and Instagram. When posting by hand, the user
+     switches it on in the app: say so in the hand-off.
      The 3D mascot, the user's own 3D character, pixel art, and motion
      graphics are clearly animated and don't need it.
    - **Log it.** When a video goes out (or the user says it did), add a row

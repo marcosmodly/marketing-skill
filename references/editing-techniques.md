@@ -220,9 +220,9 @@ sound would drift. The renderer plays it at normal speed and says so.
 |---|---|
 | Color grading | One grade across every picture (`--grade`), set by the look (`visual-design.md`) or the editing style |
 | Color correction | Partly: bright backgrounds are darkened enough for white text, `fit.js` (run by `compose.js`) and `montage.js inspect` flag dark, clipped, or low-resolution pictures. Fix white balance before, in the phone's photo editor |
-| Film grain | `grain: yes` (on in `cinematic`) |
+| Film grain | `grain: yes` (on in `cinematic`); `realism.js finish --grain` on one clip |
 | Vignette | `vignette: yes` (on in `cinematic`) |
-| Glow effect | The colored glows behind a page; the 3D sets' lighting |
+| Glow effect | `realism.js finish --glow` on a clip's highlights; the 3D sets' lighting. Not colored glows behind text: they're a tell (`ai-slop.md`) |
 | Bloom | Not built for photos |
 | Motion blur | On `whip`, `spin`, and `blur` transitions; not on a subject moving in a clip |
 | Sharpening | Not built. `render.js` warns when a photo is shown far above its own size, which is what makes it soft |

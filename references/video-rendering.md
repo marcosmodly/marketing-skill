@@ -223,8 +223,8 @@ as a card in the middle of the frame instead, and cuts it into beats:
 The video's own sound plays throughout (leveled like a voiceover); a
 silent screen recording gets the Sonic Identity's music instead
 (`music:` to choose). The card floats, punches in with a flash on every
-new zoom, shakes on `[shake]`, and gets a light leak on `[leak]`; the
-background drifts in the accent, a progress bar fills under the brand's
+new zoom, shakes on `[shake]`, and gets a light leak on `[leak]`; a big
+disc of the accent slides slowly behind it, a progress bar fills under the brand's
 chip, and the end card brings in the logo, the tagline word by word, and a
 pulsing call to action with a cursor tapping it. `theme: dark` for a dark
 frame, `font:` for the headlines (a Google Fonts family, or the brand's own
@@ -265,9 +265,10 @@ cta: try it free · link in bio
 
 - **3d** (`templates/3d.html`) is led by the brand's mascot: a robot in
   the Visual Identity's colors that moves like a character, not a slide.
-  It blinks, breathes, gestures on the words, and its mouth moves with
-  the voice (from the caption timing, so it lip-syncs to whatever voice
-  the page has). With no shots named, `compose.js` has it wave on the
+  It blinks, breathes, glances away and back, shifts its weight, gestures
+  on the words, and its mouth takes the shape of each sound (open, wide,
+  round, shut on m, b, and p, teeth on f and v), from the caption timing,
+  so it lip-syncs to whatever voice the page has. With no shots named, `compose.js` has it wave on the
   first line, talk, point, give a thumbs up, and cheer on the last, with
   a few abstract shots between for pace.
   - `mascot`: `do=` the action: `wave`, `talk` (presenting), `point`
@@ -357,10 +358,13 @@ cta: try it free · link in bio
     Otherwise its skeleton is posed like the robot's (bones are matched
     by name: Mixamo's, Blender's `.L`/`.R`, VRoid's, Ready Player Me's),
     on top of its idle clip if it has one.
-  - It lip-syncs through its blend shapes (`jawOpen`, `viseme_aa`, `A`,
-    `mouthOpen`), blinks (`eyeBlink`, `Blink`), and smiles or looks sad or
-    surprised when the action calls for it; with no blend shapes it opens
-    its jaw bone, or nods on the words.
+  - It lip-syncs through its blend shapes, a different one for each sound
+    when it has them (Oculus's `viseme_*`, ARKit's, VRoid's `A I U E O`),
+    or `jawOpen` alone; it blinks, its eyes move, its fingers rest
+    half-closed, and it smiles or looks sad or surprised when the action
+    calls for it. With no blend shapes it opens its jaw bone, or nods on
+    the words. The more face shapes the model has, the more alive it
+    looks, so export them.
   - Where to get one: a character uploaded to Mixamo (free) comes back
     rigged, with animations to pick from; its `.fbx` download works as it
     is (choose "With Skin"). Mixamo names every clip "mixamo.com", so name
@@ -609,7 +613,8 @@ Every scene has an empty `.bg` slot timed to it.
   run, since it spends the user's credits. Write each prompt the way
   "Prompting AI pictures" in `visual-design.md` lays it out (subject to
   exclusions, calm room where the hook and captions go, one visual spec
-  repeated across scenes, no text or logos). Download each result into
+  repeated across scenes, no text or logos), or with `realism.js prompt`
+  when it should look photographed (`realistic-video.md`). Download each result into
   `assets/` and record it with `node
   ${CLAUDE_PLUGIN_ROOT}/scripts/video/media.js credit <file> --ai "<tool /
   model>" --prompt "<prompt>"`.
@@ -672,8 +677,11 @@ ship one.
     (`render.js <page> --stills 2`) and read off where it is as a percent
     of the frame, then check the graphic the same way.
 - **A realistic avatar's clip** (a talking presenter made by a connected
-  AI avatar tool such as HeyGen, Synthesia, D-ID, or Hedra) goes through
-  `cut.js` the same way, with the script it was given as `--text`. Label
+  AI avatar tool such as HeyGen, Synthesia, D-ID, or Hedra): run `node
+  ${CLAUDE_PLUGIN_ROOT}/scripts/video/realism.js avatar <clip>` on each
+  take first, and read "A talking avatar" in `realistic-video.md`. Then it
+  goes through `cut.js` the same way, with the script it was given as
+  `--text` and `--broll` over more than half of it. Label
   it as AI-generated when posting, and use a stock avatar or the user's
   own likeness with their consent, never a real person who didn't agree.
 - **By hand:** `<video class="bg-media" id="take" src="assets/take.mp4"
@@ -779,6 +787,15 @@ render, `--draft` makes a half-size 15fps version in a fraction of the
 time; never post a draft. Several pages at once (a week of videos):
 `render.js --batch <page> <page> ... [--outdir dir] [--cover 0]` renders
 each to `<page>.mp4`, every hook variant included.
+
+**Then check it for AI slop,** before it's shown as finished: `node
+${CLAUDE_PLUGIN_ROOT}/scripts/video/slop.js <video>.mp4`, and before that
+on the script and the page, where a fix is cheaper. It exits 1 while
+there's something to fix (stock phrases, leftover sample copy, glowing
+orbs, flicker, no sound), lists what to look at (one entrance for
+everything, one background, cuts like a metronome), and writes a sheet to
+look at. `ai-slop.md` has each tell, what to do instead, and the by-eye
+list.
 
 ## Credits and labels
 

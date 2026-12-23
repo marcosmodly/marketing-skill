@@ -247,6 +247,9 @@ command below. `VIDEO` below means `${CLAUDE_PLUGIN_ROOT}/scripts/video`.
      --cover 0`. It writes the MP4 (1080×1920, 30fps), a cover image and,
      when there's a voice, an `.srt` caption file. `--draft` makes a quick
      half-size version to check the timing first. Never post a draft.
+   - Run `node VIDEO/slop.js` on the finished MP4. Fix what it marks
+     "Fix", read the sheet it writes, and go through the by-eye list in
+     `${CLAUDE_PLUGIN_ROOT}/references/ai-slop.md` before calling it done.
    - You can't hear the music or the voice. Ask the user to listen, and
      send `node VIDEO/render.js <page> <out.m4a> --audio-only` if they
      only want to check the sound.
@@ -358,6 +361,8 @@ first.
    - Reject a clip that adds or removes a window, door, room, fixture, or
      piece of furniture, changes the view, the finishes, or the size of the
      room, warps straight lines, or adds people or text.
+   - Run `node VIDEO/slop.js <clip> --clip`: it finds frozen, repeated, and
+     flickering frames, and a picture that goes soft towards the end.
    - Regenerate it (quoted and approved), or use a local move for that
      photo. Never keep a clip that changes a property for sale.
 8. **Edit the clips.**
