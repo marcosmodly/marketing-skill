@@ -310,15 +310,17 @@ function buildMascot() {
   joint('head', 'neck', 0, 0.05, 0);
   joint('antenna', 'head', 0, 0.7, 0);
 
-  // body: a soft pear of the accent color, a pearl belly panel with a glowing core
+  // body: a soft pear of the accent color, a pearl belly panel (clear of the belly's bulge) with a glowing dial
   const profile = new THREE.SplineCurve([V(0.0, -0.1), V(0.27, -0.07), V(0.36, 0.08), V(0.375, 0.24), V(0.34, 0.4), V(0.26, 0.52), V(0.12, 0.6), V(0.0, 0.62)])
     .getPoints(40).map((p) => new THREE.Vector2(Math.max(0, p.x), p.y));
   mesh('spine', new THREE.LatheGeometry(profile, 56), body);
-  const panel = mesh('spine', new RoundedBoxGeometry(0.4, 0.3, 0.06, 4, 0.05), shell, 0, 0.24, 0.335);
+  const panel = mesh('spine', new RoundedBoxGeometry(0.4, 0.3, 0.06, 4, 0.05), shell, 0, 0.24, 0.35);
   panel.rotation.x = -0.08;
-  const core = mesh('spine', new THREE.TorusGeometry(0.065, 0.018, 12, 40), glowMat, 0, 0.245, 0.37);
+  const dial = mesh('spine', new THREE.CylinderGeometry(0.09, 0.09, 0.012, 64), body, 0, 0.245, 0.378);
+  dial.rotation.x = Math.PI / 2 - 0.08;
+  const core = mesh('spine', new THREE.TorusGeometry(0.065, 0.018, 16, 64), glowMat, 0, 0.245, 0.384);
   core.rotation.x = -0.08;
-  mesh('spine', new THREE.SphereGeometry(0.03, 16, 12), glowMat, 0, 0.245, 0.368);
+  mesh('spine', new THREE.SphereGeometry(0.03, 24, 16), glowMat, 0, 0.245, 0.38);
   mesh('neck', new THREE.CylinderGeometry(0.09, 0.11, 0.12, 24), dark, 0, 0.0, 0);
 
   // head: a rounded pearl box, a dark glass visor with the face drawn on it, ears, an antenna

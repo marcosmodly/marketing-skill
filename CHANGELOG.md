@@ -98,6 +98,11 @@ Skills that read "our changelog" for source material read this file too.
   before instead of a broken one.
 - Two effects, `riser` and `impact`, hadn't sounded as written since 0.8.0:
   each was in the code twice, and the second one won.
+- In the pixel style, "first" no longer reads "Arst". The font joins an "f"
+  and an "i" into a shape that looks like an A, so that's now switched off.
+- The robot in the 3D videos has a clean, round dial on its chest. Its belly
+  used to show through the panel. The plugin has an icon now too, the same
+  robot, for plugin directories.
 - `check.js` keeps a wide page's shape on its contact sheet, and the sheets
   are made even when ffmpeg can't write text on them. A square or a 4:5 page
   is checked against its own margins, not a vertical video's.

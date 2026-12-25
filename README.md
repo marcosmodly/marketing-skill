@@ -641,6 +641,7 @@ Partly, and [docs/results.md](docs/results.md) has what there is.
 .claude-plugin/
   plugin.json         # plugin metadata
   marketplace.json     # lets this repo install itself via `marketplace add` (Claude Code and Codex)
+  icon.png             # the mascot, for plugin directories
 skills/                 # the 15 skills, one SKILL.md each
 commands/
   marketing-setup.md    # the /marketing-skill:marketing-setup command
