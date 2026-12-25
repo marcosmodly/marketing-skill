@@ -67,7 +67,7 @@ const SHOT_CHECKS = [
   [/\b(then|and then|after that|before (she|he|they|it)|next)\b/i, 'it has more than one action: one per shot, and cut between them'],
   [/\b(mirror|reflection|reflected)\b/i, 'reflections rarely agree with the scene; take the mirror out'],
   [/\b(looks? like|resembling|lookalike|in the likeness of)\s+[A-Z]\w+/, 'it asks for a real person\'s likeness: describe someone who doesn\'t exist, or use the user\'s own face with their consent'],
-  [/\b(our|my|the user'?s|client'?s) (product|app|store|shop|office|team|customer)\b/i, 'a generated version of the real thing isn\'t it: start from the user\'s own photo as the first frame, or film it'],
+  [/\b(our|my|the user['\u2019]?s|client['\u2019]?s) (product|app|store|shop|office|team|customer)\b/i, 'a generated version of the real thing isn\'t it: start from the user\'s own photo as the first frame, or film it'],
 ];
 const AVOID = 'text, captions, logos, watermarks, extra fingers, waxy or airbrushed skin, symmetrical face, studio rim light, slow motion, lens flare, oversaturated color';
 

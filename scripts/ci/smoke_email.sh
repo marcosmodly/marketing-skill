@@ -63,6 +63,24 @@ mkdir "$blank/references"
 printf '## Banned Words & Phrases\n-\n- "late invoices"\n' > "$blank/references/brand-voice.md"
 out=$(python3 $c --sequence "$blank/sequence.md" --plugin-root "$blank") && { echo "FAIL: a banned word exited 0"; exit 1; }
 expect "a banned word under an empty bullet still counts" "banned in brand-voice.md: \"late invoices\""
+
+# the same drafts as a phone or a document writes them, with ’ and “ ”, get the same verdicts
+real() { sed -E "s/(^|[ (])\"/\\1“/g; s/\"/”/g; s/'/’/g"; }
+typed() { sed "s/‘/'/g; s/’/'/g; s/“/\"/g; s/”/\"/g; s#[^ ]*/##"; }
+for kind in good bad; do
+  mkdir "$blank/$kind"
+  for d in $f/$kind/*.md; do real < "$d" > "$blank/$kind/$(basename "$d")"; done
+  want=$(python3 $c $f/$kind --address "$addr" | typed) || true
+  out=$(python3 $c "$blank/$kind" --address "$addr" | typed) || true
+  [ "$out" = "$want" ] || { echo "FAIL: the $kind drafts read differently with real apostrophes"; diff <(echo "$want") <(echo "$out"); exit 1; }
+  echo "ok: the $kind drafts read the same with real apostrophes"
+done
+printf 'To: a@b.co\nSubject: march invoices\n\nHi Dana, I’m reaching out about your late invoices. Don’t miss this. Useful? If not, say so and I won’t write again.\n' > "$blank/one.md"
+printf '## Banned Words & Phrases\n- “don’t miss”\n' > "$blank/references/brand-voice.md"
+out=$(python3 $c "$blank/one.md" --plugin-root "$blank") && { echo "FAIL: a stock opener exited 0"; exit 1; }
+expect "I’m reaching out" "opens with \"I'm reaching out\""
+expect "a banned phrase in real quotation marks" "banned in brand-voice.md: \"don't miss\""
+refuse "I won’t write again is an opt-out" "no opt-out line"
 rm -rf "$blank"
 
 out=$(python3 $c --json $f/good --address "$addr" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["checked"], d["failed"], d["emails"][0]["words"])')

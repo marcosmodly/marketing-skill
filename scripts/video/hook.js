@@ -72,11 +72,14 @@ const REHOOK = /\b(but|here'?s the (thing|catch|part)|the best part|wait|and tha
 
 const plain = (s) => String(s || '').replace(/\*([^*]+)\*/g, '$1').replace(/~([^~\s](?:[^~]*[^~\s])?)~/g, '$1').trim();
 const words = (s) => plain(s).split(/\s+/).filter(Boolean);
+// phones, documents, and Claude write ’ and “ ” where the patterns here look for ' and "
+const typed = (s) => s.replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"');
+const straight = (s) => typed(plain(s));
 
 // Banned words from the Brand Voice (references/brand-voice.md), quoted one per bullet.
 function bannedWords(file = path.join(ROOT, 'references', 'brand-voice.md')) {
   if (!fs.existsSync(file)) return [];
-  const section = (/^## Banned Words[^\n]*\n([\s\S]*?)(?=^## |$(?![\s\S]))/m.exec(fs.readFileSync(file, 'utf8')) || [])[1] || '';
+  const section = (/^## Banned Words[^\n]*\n([\s\S]*?)(?=^## |$(?![\s\S]))/m.exec(typed(fs.readFileSync(file, 'utf8'))) || [])[1] || '';
   return [...section.matchAll(/^-\s*"?([^"\n]+?)"?\s*$/gm)].map((m) => m[1].trim().toLowerCase()).filter(Boolean);
 }
 
@@ -110,13 +113,13 @@ function goalTypes(goal, guide = readGuide()) {
 
 // The type(s) a hook reads as, most specific first.
 function classify(hook) {
-  const text = plain(hook);
+  const text = straight(hook);
   return TYPES.filter(([, , re]) => re.test(text)).map(([id, name]) => ({ id, name }));
 }
 
 // One hook's findings: { hook, types, problems, advice, confirm }.
 function checkHook(hook, { banned = bannedWords() } = {}) {
-  const text = plain(hook);
+  const text = straight(hook);
   const n = words(text).length;
   const types = classify(text);
   const problems = [];
@@ -203,9 +206,9 @@ function checkScript(file) {
   const spoken = lines[0].text;
   const said = checkHook(spoken);
   out.layers.spoken = { line: spoken, types: said.types, seconds: Math.round((words(spoken).length / WORDS_PER_SECOND) * 10) / 10 };
-  if (THROAT_CLEARING.test(plain(spoken))) out.problems.push('spoken hook: the first line clears its throat; start on the point');
+  if (THROAT_CLEARING.test(straight(spoken))) out.problems.push('spoken hook: the first line clears its throat; start on the point');
   if (out.layers.spoken.seconds > 3.5) out.advice.push(`spoken hook: line 1 takes about ${out.layers.spoken.seconds}s to say; the hook should land in under 3, so split it`);
-  if (textHook && !bold && plain(textHook).toLowerCase() === plain(spoken).toLowerCase()) {
+  if (textHook && !bold && straight(textHook).toLowerCase() === straight(spoken).toLowerCase()) {
     out.advice.push('the spoken hook repeats the text hook word for word; a spoken line that adds to it ("too many tools?" under "you\'re doing this the hard way") covers more ground');
   }
   // what moves in the first half second
@@ -266,7 +269,7 @@ function checkScript(file) {
   const asks = new Set((`${last} ${meta.cta || ''}`.match(CTA_VERBS) || []).map((v) => v.toLowerCase()));
   if (!asks.size) out.advice.push('no call to action in the last line or cta:; end on one ask (follow, comment a word, try it)');
   if (asks.size > 2) out.advice.push(`the ending asks for ${[...asks].join(', ')}; one ask converts better than several`);
-  if (total > 20 && !lines.slice(1, -1).some((l) => REHOOK.test(l.text))) {
+  if (total > 20 && !lines.slice(1, -1).some((l) => REHOOK.test(straight(l.text)))) {
     out.advice.push(`about ${out.seconds}s long with no re-hook: around the middle, a line like "but here's the part nobody tells you" holds the viewers who'd leave there`);
   }
   return out;

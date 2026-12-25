@@ -90,6 +90,11 @@ def read(path):
         return ""
 
 
+def straight(text):
+    """Phones, documents, and Claude write ’ and “ ” where these checks look for ' and "."""
+    return text.translate({0x2018: "'", 0x2019: "'", 0x201C: '"', 0x201D: '"'})
+
+
 def words(text):
     return re.findall(r"[A-Za-z0-9][A-Za-z0-9'’%$.,/-]*", text)
 
@@ -103,11 +108,11 @@ def squash(text):
 
 
 def banned_words(root):
-    text = read(os.path.join(root, "references", "brand-voice.md"))
+    text = straight(read(os.path.join(root, "references", "brand-voice.md")))
     block = re.search(r"^## Banned Words & Phrases\s*$(.*?)(?=^## |\Z)", text, re.M | re.S)
     if not block:
         return []
-    return [m.group(1).strip() for m in re.finditer(r'^[ \t]*-[ \t]*["“]?(\S.*?)["”]?[ \t]*$', block.group(1), re.M)]
+    return [m.group(1).strip() for m in re.finditer(r'^[ \t]*-[ \t]*"?(\S.*?)"?[ \t]*$', block.group(1), re.M)]
 
 
 def strategy_address(root):
@@ -158,14 +163,15 @@ def pitch(body, address):
 def check_cold(path, text, banned, address):
     head, body = parse_draft(text)
     fails, notes = [], []
-    subject = head.get("subject", "")
+    written = head.get("subject", "")
+    subject, body = straight(written), straight(body)
     try:
         touch = int(re.sub(r"\D", "", head.get("touch", "1")) or 1)
     except ValueError:
         touch = 1
     kind = "first" if touch <= 1 else "follow"
     if not body:
-        return {"file": path, "touch": touch, "subject": subject, "words": 0, "fails": ["no email body found"], "notes": []}
+        return {"file": path, "touch": touch, "subject": written, "words": 0, "fails": ["no email body found"], "notes": []}
 
     # subject
     if not subject:
@@ -272,7 +278,7 @@ def check_cold(path, text, banned, address):
     elif address == "":
         notes.append("no mailing address is configured in outreach-strategy.md; it's required before this is sent")
 
-    return {"file": path, "touch": touch, "subject": subject, "words": n, "fails": fails, "notes": notes,
+    return {"file": path, "touch": touch, "subject": written, "words": n, "fails": fails, "notes": notes,
             "_opener": squash(sentences(first)[0]) if sentences(first) else ""}
 
 
@@ -302,6 +308,7 @@ def field(block, name):
 
 def check_sequence(path, text, banned):
     """An email-sequence document: one '### Email N' section per email with **Subject:** style fields."""
+    text = straight(text)
     results = []
     parts = re.split(r"^#{2,4}\s*(Email\s+\d+[^\n]*)$", text, flags=re.M)
     subjects, ctas = {}, set()

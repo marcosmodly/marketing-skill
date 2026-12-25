@@ -236,7 +236,7 @@ function decodeWav(buf) {
 
 // A line's sentences, so each can be timed. "Dr. Lee", "3.5 seconds", and '"Yes!" she said' stay whole.
 function splitSentences(text) {
-  const parts = text.trim().split(/(?<=[.!?…]["')\]]?)\s+(?=[^\p{Ll}\s])/u);
+  const parts = text.trim().split(/(?<=[.!?…]["'\u201d\u2019)\]]?)\s+(?=[^\p{Ll}\s])/u);
   const out = [];
   for (const p of parts) {
     if (out.length && /(?:^|\s)(?:Mr|Mrs|Ms|Dr|Prof|St|vs|etc|No|e\.g|i\.e)\.$/i.test(out[out.length - 1])) out[out.length - 1] += ` ${p}`;

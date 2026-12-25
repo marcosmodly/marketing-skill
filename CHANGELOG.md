@@ -77,6 +77,10 @@ Skills that read "our changelog" for source material read this file too.
   strategy file is now empty: an empty daily cap could read the number on
   the line under it and go to the maximum. `email_check.py` catches an
   email in a sequence whose subject was left empty.
+- The hook, copy, and email checks now read ’ and “ ” like the ' and " on a
+  keyboard. Phones, documents, and Claude write them that way, so "I’m
+  reaching out" used to pass, and "I won’t write again" wasn't taken for an
+  opt-out line.
 - Every video ends on the beat, and every style plays your brand's hook into
   its last hit. A filmed take ends on your card, or dims while that hit
   rings, instead of freezing on its last frame, and the last note is no

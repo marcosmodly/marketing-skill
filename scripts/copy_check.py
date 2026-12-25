@@ -290,7 +290,8 @@ def check(text, banned, whole=None):
         tags = len(re.findall(r"(?<!\w)#\w+", words))
         if platform in TAGS and tags > TAGS[platform][0]:
             (problems if platform == "YouTube" else notes).append(f"{tags} hashtags; past {TAGS[platform][0]}, {TAGS[platform][1]}")
-        problems += [f"banned in brand-voice.md: \"{w}\"" for w in banned if re.search(r"(?<!\w)" + re.escape(w) + r"(?!\w)", words, re.I)]
+        problems += [f"banned in brand-voice.md: \"{w}\"" for w in banned
+                     if re.search(r"(?<!\w)" + re.escape(w) + r"(?!\w)", email_check.straight(words), re.I)]
         out.append((where, n, note or fail, "FAIL" if problems else "note" if notes else "ok", "; ".join(problems + notes), words))
     for platform, ad in ads:
         if platform != "Google":

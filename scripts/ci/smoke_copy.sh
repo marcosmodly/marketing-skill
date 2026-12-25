@@ -165,6 +165,13 @@ check 1 --json "$tmp/ads.md"
 python3 -c "import json, sys; d = json.load(sys.stdin); assert d['failed'] == 7 and d['files'][0]['checked'][0]['length'] == 22" <<<"$out"
 echo "ok: --json"
 
+# a banned phrase is the same phrase with a real apostrophe
+mkdir -p "$tmp/plugin/references"
+printf '## Banned Words & Phrases\n- "don'"'"'t miss out"\n' > "$tmp/plugin/references/brand-voice.md"
+printf 'Don’t miss out on it.\n' > "$tmp/late.txt"
+check 1 --as x "$tmp/late.txt" --plugin-root "$tmp/plugin"
+expect "a banned phrase, however its apostrophe is written" "banned in brand-voice.md: \"don't miss out\""
+
 # nothing to count is said, not passed
 check 2 README.md
 expect "a file with no fields" "no field with a limit in it"

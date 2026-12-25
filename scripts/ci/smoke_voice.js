@@ -85,6 +85,8 @@ function run(args, url) {
     voiceboxProfile('voicebox:Maya Lee') === 'Maya Lee' && voiceboxProfile('VoiceBox: maya ') === 'maya' && voiceboxProfile('af_heart') === null);
   const s = splitSentences('Dr. Lee saved 3.5 hours. Did you? "Yes!" she said.');
   check('sentences split, abbreviations and decimals whole', s.length === 3 && s[0] === 'Dr. Lee saved 3.5 hours.' && s[1] === 'Did you?', JSON.stringify(s));
+  const q = splitSentences('She said \u201cnever again.\u201d Then she did. \u201cYes!\u201d she said.');
+  check('a sentence that ends in a real quotation mark ends there', q.length === 3 && q[0].endsWith('\u201d') && q[2] === '\u201cYes!\u201d she said.', JSON.stringify(q));
   const back = decodeWav(wav(Float32Array.from([0, 0.5, -0.5, 1]), 24000));
   check('a 16-bit WAV reads back', back.rate === 24000 && back.samples.length === 4 && Math.abs(back.samples[1] - 0.5) < 0.001);
   const float = Buffer.alloc(44 + 16);

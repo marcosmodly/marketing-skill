@@ -40,6 +40,16 @@ async function main() {
   check('emoji bullets', has(copyFindings(['\u{1F680} Launch faster', '\u2728 Write better', '\u{1F4A1} Think bigger']), /start with an emoji/, 'fix'));
   const good = copyFindings(['Maria runs a two-person print shop in Tacoma. In March she had 31 unpaid invoices.', "She wasn't chasing them, because chasing takes a morning and she didn't have one.", 'Now a reminder goes out on day 3 and day 10. By May it was six.']);
   check('plain, specific copy passes', !good.length, good);
+  // the same words as a phone or a document writes them, with \u2019 and \u201c \u201d, get the same answer
+  const curly = (s) => s.replace(/(^|[\s(])"/g, '$1\u201c').replace(/"/g, '\u201d').replace(/'/g, '\u2019');
+  const tells = (line) => copyFindings([line]).map((f) => `${f.level} ${f.tell.replace(/ ".*"$/, '').replace(/\u2019/g, "'")}`).join();
+  const lines = ["Late again? Let's dive in.", "It's not just a tool, it's a movement.", "Not a tool you don't need. Not a list you won't open."];
+  check('the same tells with real apostrophes', lines.every((l) => tells(l).startsWith('fix') && tells(curly(l)) === tells(l)), lines.map((l) => [tells(l), tells(curly(l))]));
+  const { classify, checkHook } = require(path.join(VIDEO, 'hook'));
+  const read = (hook) => JSON.stringify([classify(hook).map((t) => t.id), checkHook(hook, { banned: ["don't miss"] }).problems]);
+  const hooks = ["What's up, today we talk invoices", "Let's talk about invoices", "Don't send another invoice by hand", "You won't believe this invoice trick", "Here's why your invoices get ignored", "Don't miss the 3 invoices you forgot"];
+  const apart = hooks.filter((h) => read(h) !== read(curly(h)));
+  check('a hook reads the same with real apostrophes', !apart.length && new Set(hooks.map(read)).size >= 5, apart.map((h) => [read(h), read(curly(h))]));
 
   // a script
   const script = checkScript(write('s.md', '---\nhook: my invoices were a mess\nvoice: af_heart\n---\n1. I send my invoices on the first of every month. [bg: business people]\n2. Then I wait for the money to come in. [bg: team meeting]\n3. Nobody pays me until I ask them again. [bg: success]\n4. So I made the asking happen without me. [bg: laptop typing]\n'));

@@ -61,7 +61,7 @@ const WEAK = [
 // "it's not X, it's Y" and its relatives
 const NOT_X = [
   new RegExp(`\\b(it|this|that|they|we|you)(${S}(s|re)| is| are)?\\s*(isn${S}t|aren${S}t|not)\\s+(just|only|merely|simply|about|really about)?\\s*[^.!?\\n]{2,60}[,;.\u2014\u2013-]+\\s*(it|this|that|they|we|you)(${S}(s|re)| is| are)\\b`, 'i'),
-  /\bnot (just |only )?(a |an |another )?[\w' ]{2,30}\.\s+(not |just )(a |an )?[\w' ]{2,30}\./i,
+  /\bnot (just |only )?(a |an |another )?[\w'\u2019 ]{2,30}\.\s+(not |just )(a |an )?[\w'\u2019 ]{2,30}\./i,
 ];
 const HASHTAG = /(?<=^|\s)#[a-z]\w+/gi;
 const EMOJI = /\p{Extended_Pictographic}/gu;
