@@ -3,10 +3,11 @@
 /*
  * Checks what render.js makes, by rendering small pages and measuring the files: the colors on the
  * page are the colors in the video, fast movement is blurred and still frames aren't, a cut stays a
- * cut, the recorded music and effects play and land where the picture does, every style of music thins
- * out on the beat it's told to and ends on its beat or on the brand's end card, the mix keeps its level with a voice, with a licensed track,
- * and with neither, and the stems add up.
- *   node scripts/ci/smoke_render.js [part ...]     # picture, music, endings, effects, mix (default: all)
+ * cut with no blank frame at it, a page can be looked at out of order, the recorded music and effects
+ * play and land where the picture does, every style of music thins out on the beat it's told to and
+ * ends on its beat or on the brand's end card, the mix keeps its level with a voice, with a licensed
+ * track, and with neither, and the stems add up.
+ *   node scripts/ci/smoke_render.js [part ...]     # picture, cuts, music, endings, effects, mix (default: all)
  * The parts don't share anything, so several can run at once.
  */
 const fs = require('fs');
@@ -21,6 +22,7 @@ const { playFoley, RECORDED } = require(path.join(VIDEO, 'foley'));
 const { index, takes, ready } = require(path.join(VIDEO, 'kit'));
 const { probe, colorOf } = require(path.join(VIDEO, 'footage'));
 const desk = require(path.join(VIDEO, 'mix'));
+const R = require(path.join(VIDEO, 'render'));
 
 let failed = 0;
 function check(name, ok, detail) {
@@ -108,6 +110,41 @@ const parts = {
     check('a cut is never blurred into the next shot', [far(pixel(cut, 20, 40), [0x11, 0x11, 0x11]) < 12, far(pixel(cut, 20, 40), [0xff, 0x4d, 0x00]) < 12].filter(Boolean).length === 1, pixel(cut, 20, 40));
     const count = run('ffprobe', ['-v', 'error', '-count_frames', '-select_streams', 'v', '-show_entries', 'stream=nb_read_frames', '-of', 'csv=p=0', 'blur.mp4']).stdout.trim();
     check('no frame is lost or added', count === '30' && Math.abs(probe(at('blur.mp4')).duration - 1) < 0.05, count);
+  },
+
+  // a launch film's shots switch on and off, and hold nothing once they're over. What looks at a page out of
+  // order (the open shutter, the contrast check, the contact sheet) has to find them again
+  async cuts() {
+    page('shots.html', `
+      <section style="--in:0s;--len:.51s;background:#c03020"><b>One</b><i></i></section>
+      <section style="--in:.51s;--len:.6s;background:#2050c0"><b style="color:#2a58c4">Two</b><i></i></section>
+      ${[0.1, 0.3, 0.5, 0.7].map((t) => `<u style="animation:camGlitch .05s linear ${t}s"></u>`).join('')}`, 'data-duration="1" data-music="none" data-slides="0.3,0.9"', `
+      section { position: absolute; inset: 0; visibility: hidden; animation: on var(--len) linear var(--in); }
+      b { position: absolute; left: 40px; top: 120px; }
+      i { position: absolute; top: 300px; width: 100px; height: 100px; background: #fff; animation: go .5s linear var(--in) both; }
+      @keyframes on { from, to { visibility: visible; } }
+      @keyframes go { from { transform: translateX(-100px); } to { transform: translateX(360px); } }
+      @keyframes camGlitch { from, to { transform: none; } }`);
+    for (const fps of [30, 24]) {
+      const r = render('shots.html', `shots-${fps}.mp4`, '--silent', '--workers', '1', '--fps', String(fps));
+      const looks = Array.from({ length: fps }, (_, n) => pixel(frame(`shots-${fps}.mp4`, n), 340, 20));
+      const blank = looks.flatMap((p, n) => (far(p, [0x11, 0x11, 0x11]) < 40 ? [n] : []));
+      check(`a cut inside a frame leaves no blank one, at ${fps} frames a second`, r.status === 0 && /motion blur/.test(r.stdout) && !blank.length, `blank: ${blank.join(', ')}; ${r.stdout}${r.stderr}`);
+    }
+    const browser = await R.launchBrowser(R.loadPlaywright().chromium);
+    try {
+      const { page: tab } = await R.openPage(browser, at('shots.html'));
+      const look = async (t) => { await R.seek(tab, t); return tab.screenshot(); };
+      const before = await look(0.2);
+      await look(1);
+      check('a shot that has ended comes back when the page goes back to it', before.equals(await look(0.2)));
+      await R.lintTimeline(tab, 1);
+      const found = await R.visualProblems(tab, 1);
+      check('words too faint for their shot are caught', found.some((p) => p.label === 'Contrast' && !p.advice && p.text === 'Two'), JSON.stringify(found));
+      check('and so are four glitches in a second', found.some((p) => /^4 flashes, glitches/.test(p.kind)), JSON.stringify(found));
+    } finally {
+      await browser.close();
+    }
   },
 
   music() {
@@ -232,10 +269,12 @@ if (unknown.length) {
   console.error(`No part called ${unknown.join(', ')}; there's ${Object.keys(parts).join(', ')}`);
   process.exit(2);
 }
-try {
-  for (const [name, part] of Object.entries(parts)) if (!wanted.length || wanted.includes(name)) part();
-} finally {
-  fs.rmSync(tmp, { recursive: true, force: true });
-}
-console.log(failed ? `${failed} failed` : 'all ok');
-process.exit(failed ? 1 : 0);
+(async () => {
+  try {
+    for (const [name, part] of Object.entries(parts)) if (!wanted.length || wanted.includes(name)) await part();
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+  console.log(failed ? `${failed} failed` : 'all ok');
+  process.exit(failed ? 1 : 0);
+})();

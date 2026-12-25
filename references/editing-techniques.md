@@ -209,7 +209,7 @@ sound would drift. The renderer plays it at normal speed and says so.
 | Risers | `riser`, cued on the reveal: it builds for 1.4s before it (in `fast` and `cinematic`, into the drop); `swell`, `reverse`, and `rumble` do the same; `drumroll` starts on its cue |
 | Bass drop | `bass` (a sliding bass string over a big drum); the generated music's beat drops at `data-drop` |
 | Foley and UI sounds | `click`, `tap`, `key`, `typing`, `tick`, `ticks`, `pop`, `shutter`, `paper`, `cloth`, `pencil`, `ping`: recordings, in several takes each; in a script, `[sfx: click]` on the line |
-| Silence / sound drop | `data-hush="20-22"` stops the music dead for that stretch; in a script, `hook-audio: silence` plays the first line alone, then the music lands on the drop |
+| Silence / sound drop | `[hush]` on a script's line or a montage's shot stops the music dead until the next cut, and `[quiet]` thins it out; `hook-audio: silence` plays the first line alone, then the music lands on the drop. On a page, `data-hush="20-22"` and `data-break="8-14"` |
 | Sound layering | Each effect is already built from the recordings it needs, so one cue is one sound; music, effects, and voice are balanced against each other in the mix (`sound-guide.md`, "How many, and where") |
 | Audio ducking | Automatic: the music and effects step back under every voice line, most in the range where words are understood, and the music gives way to a big hit |
 | Voiceover processing | Silence trimmed, rumble filtered, tone corrected toward clear speech, sharp "s" sounds softened, gently compressed, and every line leveled to match; the mix lands at -14 LUFS |

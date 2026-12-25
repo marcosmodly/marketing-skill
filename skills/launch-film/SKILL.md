@@ -61,8 +61,9 @@ command below. `VIDEO` below means `${CLAUDE_PLUGIN_ROOT}/scripts/video`.
    - where it goes: 16:9 (a site, YouTube, X, a README), 9:16 (TikTok,
      Reels, Shorts), or both;
    - a film whose editing they like, if any. Read it with `node
-     VIDEO/reference.js <video>` and match its pace and framing, never its
-     footage, music, or words.
+     VIDEO/reference.js <video>`: its `reference.md` ends with the same
+     rhythm as a shot list for `film.js`, which step 4 can start from. Match
+     its pace and framing, never its footage, music, or words.
 
    Skip the wait only when the request already says all this, or the user
    said to use defaults: then state your understanding in a line and carry

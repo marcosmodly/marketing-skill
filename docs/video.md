@@ -287,9 +287,9 @@ styles and how they map to audiences, and has a library of hooks.
 How a video's soundtrack is put together:
 - **Written to the picture:** the recorded styles take the tempo that lands
   your cuts on a beat, build under the hook, hold their breath, and come in
-  as it ends. They can thin out under a quiet stretch or stop dead before
-  the line that matters (`data-break`, `data-hush`), and hit with a word or
-  a cut you mark (`data-accent`).
+  as it ends. They can thin out under one line or stop dead for the one that
+  matters (`[quiet]` or `[hush]` on a script's line or a montage's shot),
+  and hit with a word or a cut you mark (`data-accent`).
 - **The hook:** your signature melody comes in once the beat has dropped,
   with chords chosen to fit it.
 - **The ending:** a **sonic logo**, the hook's first notes, leads into the
@@ -429,8 +429,9 @@ every late invoice`): they stay lit, pop bigger, and the camera punches in
 on them. `hook-fx:` sets the visual hook, what moves in the first half
 second (`zoom`, `shake`, `glitch`, `flash`, `bounce`, or `montage`),
 `hook-audio: silence` lets your first line be heard alone before the music
-lands on the cut, `[sfx: ping]` on a line plays a sound with it, and
-`[cut: glitch]` on a line sets how that one comes in. Your filmed takes get
+lands on the cut, `[hush]` on a line stops the music dead while it's said
+(`[quiet]` thins it out), `[sfx: ping]` plays a sound with it, and
+`[cut: glitch]` sets how that one comes in. Your filmed takes get
 the same treatment from `cut.js`: every jump cut changes the framing, the
 keywords punch in, and `--broll` cuts away to your screen recording while
 you keep talking.
@@ -755,11 +756,15 @@ node reference.js their-launch.mp4
 
 It finds every cut and every transition, how long scenes hold and where
 the quick montage bursts are, whether it's one moving camera or cut after
-cut, how dark it is and its main colors, its tempo and whether it cuts on
-the beat, and writes a sheet with one labeled frame per scene, so Claude
-can read the captions and framing too. Then it writes a plan in the
-renderer's own settings to match. It copies how the video is edited, never
-what's in it: none of its footage, music, characters, or words.
+cut, how dark it is and its main colors, and how its sound is built: the
+tempo, whether it cuts on the beat, where the music stops dead or thins out,
+and how it ends. It writes a sheet with one labeled frame per scene, so
+Claude can read the captions and framing too. Then it writes a plan to
+match: the renderer's own settings for a narrated video, and for one nobody
+speaks in, the same rhythm as a shot list for a launch film, shot for shot,
+with blanks for your own words and screens. It copies how the video is
+edited, never what's in it: none of its footage, music, characters, or
+words.
 
 ### The bold look (a cover that stops the scroll)
 
@@ -818,7 +823,8 @@ node montage.js state/videos/2026-10-23-taco-night.md
 - **The script** gives each shot its stretch, `[from: 3.5] [to: 6.5]`,
   fitted to the beat. A long clip can give several shots. `[sound]` keeps
   a clip's own sound in sync (someone talking, the sizzle) with the music
-  ducked under it, and a `[say: ...]` on it captions the exact words.
+  ducked under it (`[hush]` stops it altogether), and a `[say: ...]` on it
+  captions the exact words.
   `[focus: 30%,50%]` keeps that point in frame when a landscape clip is
   cut to 9:16. A slow `push-in` on top of a clip works too.
 - **Your music:** `music: assets/track.mp3` (its beat is read and the

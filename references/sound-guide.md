@@ -39,9 +39,13 @@ cut:
   cuts on a beat (set `data-bpm` to choose it yourself).
 - **The drop** (`data-drop`): an intro and a build lead to it, everything
   holds its breath just before, and the beat comes in on the cut.
-- **`data-break="8-14"`** thins the music out under a quieter stretch.
-  **`data-hush="20-22"`** stops it dead, hands on the strings, and brings it
-  all back after.
+- **`data-break="8-14"`** thins the music out under a quieter stretch, from
+  the beat nearest its start to the beat nearest its end, wherever in a bar
+  those fall. **`data-hush="20-22"`** stops it dead, hands on the strings,
+  and brings it all back after. In a script or a montage, put `[quiet]` or
+  `[hush]` on the line or the shot. Both work on a licensed track as well: a
+  thinner stretch of one loses its highs and its weight, as if the music had
+  gone into the next room.
 - **`data-accent="hard"`** on an element has the players hit with it, at the
   element's `--in` (`soft`, `hard`, or `big`; `hard:go` for another of its
   times), while the groove makes way.
@@ -327,7 +331,9 @@ node scripts/video/beats.js assets/track.mp3 --align 2.2 --duration 24
 It prints the tempo, a confidence from 0 to 1, the biggest lifts (a
 drop, a chorus, the beat coming in), the `data-music-start` that lands the
 biggest lift at `--align` seconds into the video, and every beat and bar in
-video time. Use it like this:
+video time. A song's last chorus is often its loudest, with nothing left to
+play after it, so it takes the biggest lift that leaves `--duration` seconds
+of the track, and when none does, a bar. Use it like this:
 
 - **Confidence 0.5 or more:** set `data-music-start` from it, align the
   lift with the end of the hook, and put scene changes (`--out`) and key

@@ -93,7 +93,7 @@ shape:
 
 | Tell | Instead |
 |---|---|
-| A loop: the same bars at the same level from start to end | Music that follows the cut: an intro, a drop on the turn, a stretch thinned out (`data-break`) or stopped dead (`data-hush`) before the line that matters |
+| A loop: the same bars at the same level from start to end | Music that follows the cut: an intro, a drop on the turn, a stretch thinned out (`[quiet]` on a script's line or a montage's shot, `data-break` on a page) or stopped dead (`[hush]`, `data-hush`) for the line that matters |
 | The same whoosh on every cut | A sound on the one or two moves that are fast. The music marks the rest |
 | A sound on everything that appears | What moves fast, what lands, and what gets pressed. A thing that only appears needs none |
 | Everything in the middle, as if from one small speaker | Players spread left to right, and movement that crosses with the picture. The recorded styles and effects do both |

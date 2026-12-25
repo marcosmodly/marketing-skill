@@ -408,9 +408,10 @@ times for TikTok, Reels, and Shorts, and, if you want, makes the video:
   without a cut, under small subtitles (`captions: subtitle`).
 - **Copy a video you like:** send a reference video and say "make ours
   like this". `reference.js` reads how it's edited (every cut and
-  transition, how long scenes hold, the montage bursts, one moving camera
-  or cut after cut, its palette, its tempo, whether it cuts on the beat)
-  and plans yours to match, copying the editing, never the content.
+  transition, how long scenes hold, the montage bursts, its palette, its
+  tempo, whether it cuts on the beat, where the music stops) and plans
+  yours to match, as script settings or as a shot list, copying the
+  editing, never the content.
 - **Your own footage:** a talking-head take from your phone gets its
   pauses cut and captions added (`cut.js`); screen recordings play in a
   phone frame.
@@ -708,7 +709,7 @@ scripts/
     footage.js           # reads a finished video as numbers: cuts, stills, flashes, detail, and sound
     card.js              # a widescreen video as a vertical short: a card cut into zoomed beats, lines, graphics, an end card
     beats.js             # a music track's tempo, beats, bars, and drops, to cut a video on its beat
-    reference.js         # how a reference video is edited (cuts, transitions, pacing, palette, tempo), and a plan to match it
+    reference.js         # how a reference video is edited (cuts, pacing, palette, tempo, stops), and a plan or a shot list to match it
     gallery.js           # rebuilds the template gallery in docs/gallery
     templates/           # 8 marketing + 22 everyday + 3D (the mascot: templates/mascot.py; the product demo's screens: templates/demo.py) and pixel-art starting pages, built by templates/build.py
 ```

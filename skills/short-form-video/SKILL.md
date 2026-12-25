@@ -479,9 +479,10 @@ command below.
    `fast`, `cinematic`, `meme`, or `clean`, with `motion:` for how much
    moves, the hook's visual layer as `hook-fx:` and its sound as
    `hook-audio:` or a `[sfx: ...]` on line 1, and one or two `*keywords*`
-   a line for the camera to punch in on), with `[card: ...]` for the key
-   phrase and `[source: ...]` under every number, and run `hook.js --script`
-   on it and act on `compose.js`'s picture notes;
+   a line for the camera to punch in on), with `[hush]` on the one short
+   line that matters most, `[card: ...]` for the key phrase, and
+   `[source: ...]` under every number, and run `hook.js --script` on it and
+   act on `compose.js`'s picture notes;
    for anything else,
    copy the template the type or format names to
    `state/videos/<date>-<slug>.html` and rewrite its scenes to the step 4

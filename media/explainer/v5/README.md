@@ -24,8 +24,8 @@ at 1920x1080 and again at 1080x1920.
 ## How it's edited
 
 The cut lengths, the levels, and the use of silence follow eight published
-launch films, measured with `reference.js` and a loudness meter. Nothing
-from them is in it.
+videos, launch films and TikToks from companies and motion designers,
+measured with `reference.js`. Nothing from them is in it.
 
 - **One idea a shot,** in a few words, then the thing itself.
 - **The size changes on nearly every cut:** a word that fills the frame, a

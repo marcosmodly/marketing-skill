@@ -150,6 +150,12 @@ the user, and offer another when they describe a feel ("more energy",
   hook. `[sfx: ping]` on a line plays a sound as it starts, for when the
   sound is the picture: a notification, a tap, a sale (`hooks.md`, "Audio
   hooks").
+- **Room for the line that matters.** `[hush]` on a line stops the music
+  dead while it's said, and `[quiet]` thins it out; either way it comes back
+  whole on the cut to the next line, which is what makes that cut land. One
+  line per video, two at most, and a short one: past about four seconds a
+  stop starts to read as a mistake. The line before the turn, the price, the
+  promise. Works over a licensed track too.
 - **B-roll.** A line held longer than the style's `max-hold` gets more than
   one picture: a search query fetches as many as it needs, `[bg: a | b |
   c]` lists them, and a single file is reframed (tighter, then wider) so
@@ -529,7 +535,8 @@ Set the `<body>` music attributes from the Sonic Identity in
 - Add `data-break="<start>-<end>"` to thin the music out under a quote or
   any moment the words should carry, and `data-hush="<start>-<end>"` to stop
   it dead before the one line that matters most. What comes back after a
-  silence lands harder than anything louder would.
+  silence lands harder than anything louder would. (In a script or a
+  montage, `[quiet]` or `[hush]` on the line or the shot does it.)
 - `data-accent="hard"` on an element has the band hit with it (`soft` or
   `big` too), for a cut or a word that should land.
 - **The ending takes care of itself:** the last hit lands on the cut to the
@@ -737,16 +744,29 @@ scene that arrives by a transition rather than a cut) in
 - the camera: one moving camera from scene to scene, fast cutting, or
   cuts between moving or steady shots;
 - the look: dark, mid, or light, and its main colors;
-- the sound: the tempo, whether the cuts land on the beat more often than
-  chance, and the loudness.
+- the sound: the tempo, how many cuts land on the beat and how many have a
+  hit on them (each against chance), where it stops dead, thins out, and
+  lifts, whether it opens at full level, how much it rises and falls, how
+  wide it is, and whether it ends by ringing out or just stops.
 
 Then look at the sheets for what numbers can't show: the captions (size,
 case, boxed or plain, where they sit, a phrase or a word at a time), the
-framing, what's on screen, and the transitions. `reference.md` ends with
-a plan in compose.js's own settings (format, line count and length, the
-shots that move the same way, the sets for its palette, the music tempo,
-the caption style); follow it, adjusting for the user's own content and
-brand. Tell the user what you're matching in a line or two.
+framing, what's on screen, and the transitions. It can't tell whether anyone
+speaks: look for captions, or ask. `reference.md` ends with two plans, and
+you follow the one that fits:
+
+- **someone speaks:** compose.js's own settings (format, line count and
+  length, the shots that move the same way, the sets for its palette, the
+  music tempo, the caption style, and where to put a `[hush]` or `[quiet]`);
+- **nobody does:** its rhythm as a shot list for `film.js` (the
+  `launch-film` skill): one numbered shot for each of its own, with how many
+  beats it holds, whether it's light, dark, or in the brand's color, and
+  where the music stops and comes back in. Every shot's words are `...`, and
+  `film.js` won't build it until each one has your own words or something of
+  the product in it.
+
+Adjust it for the user's own content and brand, and tell them what you're
+matching in a line or two.
 
 Copy how it's edited, never what's in it: none of its footage, music,
 characters, logos, or words go into the new video. Where the reference

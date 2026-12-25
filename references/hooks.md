@@ -201,7 +201,7 @@ feeling, never fill a gap because an edit feels empty.
 |---|---|---|
 | Direct voice | Line 1, which starts at once (0.15s) on the most interesting sentence | Always: no greeting, no "in this video" (`hook.js` fails one) |
 | Music build | `hook-audio: build` (the default): the intro chord builds under the hook and the beat drops on the cut out of it | Most videos |
-| Sound drop | `hook-audio: silence`: line 1 is heard alone, then the music lands all at once on the drop (a licensed track is held back too, its lift still on the drop) | A confession, a serious line, a reveal: the contrast makes it matter |
+| Sound drop | `hook-audio: silence` (or `[hush]` on line 1): line 1 is heard alone, then the music lands all at once on the drop (a licensed track is held back too, its lift still on the drop) | A confession, a serious line, a reveal: the contrast makes it matter |
 | Sound effect | `[sfx: ping]` on line 1 (a `click`, `ping`, `cash`, `typing`...); `hook-fx:` brings its own (a glitch, an impact, a whoosh in styles with cut sounds) | When the sound is the picture: a notification, a tap, a sale |
 | Natural sound | The clip's own sound: `[sound]` in a montage, `cut.js` on a take | Real footage: a pour, keys, a door, a room |
 | Voice over action | Line 1's picture is already moving (a clip, a screen recording) while the voice explains it | Demos, processes |

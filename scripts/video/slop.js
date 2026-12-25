@@ -218,7 +218,7 @@ function snapshot() {
 function facts() {
   const sec = (v) => { v = String(v || '').trim(); return v.endsWith('ms') ? parseFloat(v) / 1000 : parseFloat(v); };
   const entrances = {};
-  for (const a of document.getAnimations()) {
+  for (const a of window.everyAnimation()) {
     const el = a.effect && a.effect.target;
     if (!el || a.effect.pseudoElement || el.closest('.bg, .field, .say, .cam, .gx-layer')) continue;
     if (!/In$/.test(a.animationName || '') || /^(nowIn|fadeIn)$/.test(a.animationName)) continue;

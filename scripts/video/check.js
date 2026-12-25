@@ -34,14 +34,16 @@ function parseArgs(argv) {
   return args;
 }
 
-function contactSheet(files, out) {
-  const cols = Math.min(6, files.length);
+// Each scene's frame in the page's own shape: six to a row for a vertical page, four for a wide one.
+function contactSheet(files, out, { width, height }) {
+  const k = 480 / Math.max(width, height);
+  const [w, h] = [width, height].map((v) => 2 * Math.round((v * k) / 2));
+  const cols = Math.min(w > h ? 4 : 6, files.length);
   const inputs = files.flatMap((f) => ['-i', f]);
-  const scaled = files.map((_, i) => `[${i}:v]scale=270:480[s${i}]`).join(';');
-  // pad the grid with black cells so xstack always has a full layout
-  const layout = files.map((_, i) => `${(i % cols) * 278}_${Math.floor(i / cols) * 488}`).join('|');
+  const scaled = files.map((_, i) => `[${i}:v]scale=${w}:${h}[s${i}]`).join(';');
+  const layout = files.map((_, i) => `${(i % cols) * (w + 8)}_${Math.floor(i / cols) * (h + 8)}`).join('|');
   const filter = files.length === 1
-    ? '[0:v]scale=270:480[out]'
+    ? `[0:v]scale=${w}:${h}[out]`
     : `${scaled};${files.map((_, i) => `[s${i}]`).join('')}xstack=inputs=${files.length}:layout=${layout}:fill=white[out]`;
   const run = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', ...inputs, '-filter_complex', filter, '-map', '[out]', '-frames:v', '1', out], { encoding: 'utf8' });
   return run.status === 0 ? out : null;
@@ -82,7 +84,7 @@ async function checkPage(browser, pagePath, outDir, withAudio, variant) {
       shots.push(file);
     }
     result.slides = shots.length;
-    result.sheet = contactSheet(shots, path.join(outDir, `${name}.png`));
+    result.sheet = contactSheet(shots, path.join(outDir, `${name}.png`), page.viewportSize());
 
     if (withAudio) {
       const m4a = path.join(outDir, `${name}.m4a`);

@@ -266,6 +266,7 @@ command below. `VIDEO` below means `${CLAUDE_PLUGIN_ROOT}/scripts/video`.
    | "drop the garage" | delete that line |
    | "hold on the view" | `[hold: 2 bars]` on that shot |
    | "more upbeat" / "calmer" | `energy:` up or down, `bpm:`, or `music:` another genre |
+   | "let that shot breathe", "stop the music there" | `[quiet]` / `[hush]` on that shot |
    | "different song" | another licensed track in `music:` (send it to listen first) |
    | "add a voiceover" | `[say: ...]` lines and `voice:` (audition first) or `recordings:` |
    | "a man's voice" / "slower voice" | `voice:` another voice, `speed: 0.9` |

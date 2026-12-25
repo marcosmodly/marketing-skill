@@ -91,7 +91,8 @@ Send these when the user hasn't filmed yet:
   stay in frame.
 - Keep a clip's own sound (`[sound]`) where it adds something: someone
   talking, a laugh, the sizzle, the crowd. Everywhere else, the music.
-  Captions on it are the exact words, from the user.
+  Captions on it are the exact words, from the user. `[sound] [hush]` stops
+  the music for that clip, so whoever's talking has the room to themselves.
 - Use `pace:` in beats for clips (`pace: 4 beats`). A shot is fitted up
   to the next beat, and a bar can stretch a 3-second stretch to 5.
 
@@ -253,6 +254,10 @@ whose sound is electronic. Past about 100 seconds a recorded style repeats
 itself, and past about 45 a synthesized one does, so use a licensed track
 (`media.js search --type music`) for anything longer. A track's beat is
 read with `beats.js`, so the cuts land on it.
+
+One shot can do without it: `[hush]` stops the music dead for the shot that
+matters most (the view, the finished dish, the price), and it lands again on
+the next cut; `[quiet]` only thins it out. Once in a montage is enough.
 
 ## Voiceover
 

@@ -238,10 +238,43 @@ async function openPage(browser, pagePath) {
   page.on('requestfailed', (req) => { if (req.resourceType() === 'script') scriptFailed(req.url()); });
   page.on('response', (res) => { if (res.request().resourceType() === 'script' && res.status() >= 400) scriptFailed(res.url()); });
   await routeCached(page);
-  // Freeze the page's animation clock before it loads. seek() reaches animations through
-  // document.getAnimations(), which drops one that has finished, so on a running clock the
-  // visual hook (a half-second shake or glitch on the camera, no fill) ended in real time while
-  // the page loaded and never appeared in the video. Frozen, every animation waits at 0 for seek.
+  await page.addInitScript(() => {
+    // Every animation on the page, for anything that moves it through time. document.getAnimations()
+    // leaves out one that has ended without holding its last frame (a launch film's shots, a shake),
+    // so going back couldn't bring it back and a shot stayed blank. Each one is remembered from the
+    // first time it's seen, until it's cancelled (its element removed, or its style changed).
+    const known = new Set();
+    window.everyAnimation = () => {
+      for (const a of document.getAnimations()) known.add(a);
+      for (const a of known) if (a.playState === 'idle') known.delete(a);
+      return [...known].filter((a) => a.effect && a.effect.target && a.effect.target.isConnected);
+    };
+    // Whether an animation is partway through moving something, for the checks that wait until a page
+    // has settled. One that only switches an element on and off (a launch film's shots) moves nothing,
+    // and one that drifts for the whole shot (a slow push-in) would keep its words from ever being
+    // checked, so a page names those: <body data-drift="creep">
+    const switches = new WeakMap();
+    const onlySwitches = (effect) => {
+      if (!switches.has(effect)) {
+        const other = ['offset', 'computedOffset', 'easing', 'composite', 'visibility'];
+        switches.set(effect, !!effect.getKeyframes && effect.getKeyframes().every((k) => Object.keys(k).every((p) => other.includes(p))));
+      }
+      return switches.get(effect);
+    };
+    window.midway = (a) => {
+      const c = a.effect.getComputedTiming();
+      if (c.activeDuration === Infinity || c.localTime === null) return false;
+      if (c.localTime <= c.delay || c.localTime >= c.delay + c.activeDuration) return false;
+      return !(document.body.dataset.drift || '').split(/\s+/).includes(a.animationName) && !onlySwitches(a.effect);
+    };
+    window.isMoving = (el) => {
+      for (let e = el; e; e = e.parentElement) if (e.getAnimations().some(window.midway)) return true;
+      return false;
+    };
+  });
+  // Freeze the page's animation clock before it loads: on a running clock the visual hook (a
+  // half-second shake or glitch on the camera, no fill) ended in real time while the page loaded,
+  // before anything had seen it. Frozen, every animation waits at 0 for seek.
   try {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Animation.setPlaybackRate', { playbackRate: 0 });
@@ -335,7 +368,7 @@ function clipTime(local, speed, ramp) {
 // draws its own frames draws the one for `seconds` (window.renderFrame).
 async function seek(page, seconds) {
   await page.evaluate(async (t) => {
-    for (const a of document.getAnimations()) {
+    for (const a of window.everyAnimation()) {
       a.pause();
       a.currentTime = t * 1000;
     }
@@ -548,22 +581,7 @@ const rendersVideo = (args) => !args.stills && !args.check && !args.slides && !a
 async function lintLayout(page, seconds) {
   return page.evaluate(([t, safe]) => {
     const problems = [];
-    // text on its way in or out isn't checked. One that drifts for the whole shot (a slow push-in) would then
-    // never be, so a page names those: <body data-drift="creep">
-    const drift = (document.body.dataset.drift || '').split(/\s+/);
-    // and one that only switches an element on and off doesn't move it
-    const still = (a) => a.effect.getKeyframes?.().every((k) => Object.keys(k).every((p) => ['offset', 'computedOffset', 'easing', 'composite', 'visibility'].includes(p)));
-    const moving = (el) => {
-      for (let e = el; e; e = e.parentElement) {
-        for (const a of e.getAnimations()) {
-          if (drift.includes(a.animationName) || still(a)) continue;
-          const c = a.effect.getComputedTiming();
-          if (c.activeDuration === Infinity || c.localTime === null) continue;
-          if (c.localTime > c.delay && c.localTime < c.delay + c.activeDuration) return true;
-        }
-      }
-      return false;
-    };
+    const moving = window.isMoving; // text on its way in or out isn't checked
     // a line waiting behind its mask for its turn to slide in isn't on screen yet
     const waiting = (el, box, slack) => {
       let due = false;
@@ -681,16 +699,7 @@ async function textSnapshot(page) {
       const text = el.textContent.trim().replace(/\s+/g, ' ');
       out.texts.push({ id: el.dataset.lintId, words: text.split(' ').length, text: text.slice(0, 48), synced: !!el.closest('.say') });
     }
-    for (const a of document.getAnimations()) {
-      const target = a.effect && a.effect.target;
-      if (!target || target.closest('.bg, .field')) continue;
-      const c = a.effect.getComputedTiming();
-      if (c.activeDuration === Infinity || c.localTime === null) continue;
-      if (c.localTime > c.delay && c.localTime < c.delay + c.activeDuration) {
-        out.active = true;
-        break;
-      }
-    }
+    out.active = window.everyAnimation().some((a) => !a.effect.target.closest('.bg, .field') && window.midway(a));
     return out;
   });
 }
@@ -788,16 +797,6 @@ async function contrastProblems(page, times) {
         const [r, g, b, a] = swatch.getImageData(0, 0, 1, 1).data;
         return [r, g, b, a / 255];
       };
-      const settled = (el) => {
-        for (let e = el; e; e = e.parentElement) {
-          for (const a of e.getAnimations()) {
-            const c = a.effect.getComputedTiming();
-            if (c.activeDuration === Infinity || c.localTime === null) continue;
-            if (c.localTime > c.delay && c.localTime < c.delay + c.activeDuration) return false;
-          }
-        }
-        return true;
-      };
       for (const el of document.body.querySelectorAll('*')) {
         if (el.closest('[data-lint="off"], script, style, svg')) continue;
         const own = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim());
@@ -810,7 +809,7 @@ async function contrastProblems(page, times) {
           if (c.display === 'none' || c.visibility === 'hidden') { o = 0; break; }
           o *= parseFloat(c.opacity);
         }
-        if (o < 0.9 || !settled(el)) continue;
+        if (o < 0.9 || window.isMoving(el)) continue;
         // the element's own words only (not a child's icon or checkbox), the middle of each line
         const rects = own.flatMap((n) => {
           const range = document.createRange();
@@ -906,7 +905,7 @@ async function motionProblems(page, duration) {
     const at = (el) => sec(getComputedStyle(el).getPropertyValue('--in'));
     const flashes = [
       ...[...document.querySelectorAll('.flash, .burn, .bg.t-glitch')].map(at),
-      ...document.getAnimations().filter((a) => /^(camGlitch|hkGlitch|glitchBg)$/.test(a.animationName) && !a.effect.target.matches('.bg.t-glitch'))
+      ...window.everyAnimation().filter((a) => /^(camGlitch|hkGlitch|glitchBg)$/.test(a.animationName) && !a.effect.target.matches('.bg.t-glitch'))
         .map((a) => a.effect.getComputedTiming().delay / 1000),
     ].filter(Number.isFinite).sort((a, b) => a - b);
     // a launch film's shots are whole frames of one color, so cutting quickly between light and dark ones is
@@ -925,7 +924,7 @@ async function motionProblems(page, duration) {
       if (++turns % 2 === 0) flashes.push(g.t);
     });
     flashes.sort((a, b) => a - b);
-    const shakes = document.getAnimations().filter((a) => /^(camShake|camShakePx|hkJolt|hit)$/.test(a.animationName)).length;
+    const shakes = window.everyAnimation().filter((a) => /^(camShake|camShakePx|hkJolt|hit)$/.test(a.animationName)).length;
     const slots = [...document.querySelectorAll('.bg')].filter((b) => b.querySelector('.bg-media'))
       .map((b) => ({ t: sec(b.style.getPropertyValue('--in')) || 0, move: (b.style.getPropertyValue('--kb') || 'kbIn').trim(), tr: [...b.classList].find((c) => c.startsWith('t-')) || '' }))
       .sort((a, b) => a.t - b.t);
@@ -1539,7 +1538,7 @@ async function trackCues(page, settings, duration) {
   if (!cues.length) return;
   const found = await page.evaluate(({ list, moves, end, edges }) => {
     const edgesOf = (0, eval)(`(${edges})`);
-    const anims = document.getAnimations();
+    const anims = window.everyAnimation();
     for (const a of anims) a.pause();
     const runs = anims.filter((a) => a.effect && a.effect.target).map((a) => {
       const { delay, activeDuration } = a.effect.getComputedTiming();

@@ -57,7 +57,7 @@ async function exposures(page, t, fps) {
   const open = OPEN / fps;
   const far = await page.evaluate(({ t, open, edges }) => {
     const edgesOf = (0, eval)(`(${edges})`);
-    const anims = document.getAnimations();
+    const anims = window.everyAnimation();
     const els = [...new Set(anims.map((a) => a.effect && a.effect.target).filter(Boolean))];
     const look = (s) => {
       for (const a of anims) a.currentTime = s * 1000;
@@ -82,7 +82,7 @@ async function exposures(page, t, fps) {
   const times = Array.from({ length: n }, (_, i) => t + open * i / n);
   // which of the big things are in view at each exposure; if that changes, there's a cut in here
   const shots = await page.evaluate((times) => {
-    const anims = document.getAnimations();
+    const anims = window.everyAnimation();
     const els = [...new Set(anims.map((a) => a.effect && a.effect.target).filter(Boolean))]
       .filter((e) => { const r = e.getBoundingClientRect(); return r.width * r.height > 0.2 * innerWidth * innerHeight; });
     return times.map((s) => {
