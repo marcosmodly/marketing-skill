@@ -302,6 +302,13 @@ function overlayAt(name, t) {
   return `  <div class="${o}" style="--in:${r2(Math.max(0, t - pre))}s" data-lint="off">${OVERLAY_INNER[o] ? OVERLAY_INNER[o]() : ''}</div>`;
 }
 
+// The closing line on screen, already escaped: "book a table · link in bio" breaks at its dot when it's too long
+// for one line, instead of starting the second line with it. `width` is the frame's.
+function closingLine(html, width = 1080) {
+  const letters = html.replace(/&[^;\s]+;/g, '-').length;
+  return letters > width / 48 ? html.replace(/\s+[·•|]\s+/g, '<br>') : html;
+}
+
 const r2 = (t) => Math.round(t * 100) / 100;
 
-module.exports = { TRANSITIONS, EXITS, SEEN_AFTER, MOVES, HOOK_FX, DROP_FX, CAPTION_FX, EDIT_STYLES, MOTION, applyMotion, transitionFor, autoStyle, resolveStyle, parsePunch, pixelPunch, cameraAnimation, slotTimes, leaving, transitionClass, overlayAt };
+module.exports = { TRANSITIONS, EXITS, SEEN_AFTER, MOVES, HOOK_FX, DROP_FX, CAPTION_FX, EDIT_STYLES, MOTION, applyMotion, transitionFor, autoStyle, resolveStyle, parsePunch, pixelPunch, cameraAnimation, slotTimes, leaving, transitionClass, overlayAt, closingLine };

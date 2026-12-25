@@ -823,7 +823,7 @@ async function main() {
     const parts = [];
     if (i === 0 && meta.hook && !hookIsLine) parts.push(`    <div class="cap hook${hookFx ? ` ${hookFx}` : ''}"><span>${hookHtml()}</span></div>`);
     if (s.source) parts.push(`    <div class="source">${esc(s.source)}</div>`);
-    if (last && meta.cta) parts.push(`    <div class="end${shots.some((x) => x.card && x.scene === i) ? ' top' : ''}"><div class="cap hl pop" style="--in:${s.start}s" data-sfx="chime"><span>${esc(plainText(meta.cta))}</span></div></div>`);
+    if (last && meta.cta) parts.push(`    <div class="end${shots.some((x) => x.card && x.scene === i) ? ' top' : ''}"><div class="cap hl pop" style="--in:${s.start}s" data-sfx="chime"><span>${EDIT.closingLine(esc(plainText(meta.cta)), landscape ? 1920 : 1080)}</span></div></div>`);
     // bold: a short line shows whole; a long one a few words at a time, so it doesn't bury the picture.
     // The first line is always whole: it's the cover.
     const whole = i === 0 || s.text.split(/\s+/).length <= BOLD_WHOLE;

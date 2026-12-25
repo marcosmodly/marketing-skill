@@ -607,5 +607,5 @@ SCENE3D_TEMPLATES["3d.html"] = dict(
          (6.4, "mascot", ' data-do="present" data-prop="screen"'),
          (9.9, "title", ' data-text="Posted" data-sfx="pop:letter-1 pop:done"'),
          (13.9, "mascot", ' data-do="cheer" data-sfx="pop:land"')],
-        LINES, "your whole week of marketing, done", "free on GitHub · link in bio"),
+        LINES, "your whole week of marketing, done", "free on GitHub<br>link in bio"),
 )

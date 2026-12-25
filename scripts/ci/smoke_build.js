@@ -22,6 +22,7 @@ const { spawnSync } = require('child_process');
 
 const VIDEO = path.join(__dirname, '..', 'video');
 const { snapTempo, typeTimes } = require(path.join(VIDEO, 'film'));
+const { closingLine } = require(path.join(VIDEO, 'edit'));
 const { buildSoundtrack } = require(path.join(VIDEO, 'soundtrack'));
 const { sizeOf } = require(path.join(VIDEO, 'footage'));
 const { alignTrack } = require(path.join(VIDEO, 'beats'));
@@ -279,9 +280,14 @@ edit: ${edit}
     const seen = tool('montage.js', 'inspect', 'shoot', '--slug', 'maple', '--out', '.');
     const list = fs.readdirSync(tmp).find((f) => /-maple\.md$/.test(f));
     if (!check('montage.js: inspect brings the files in and starts a script', seen.status === 0 && !!list && fs.existsSync(at('assets/maple-04.mp4')), said(seen))) return;
-    write('maple.md', `---\ntitle: 42 maple st\nkind: property\nhook: just listed\nprice: $1\nspecs: 4 bd\ncta: book a showing\nmusic: acoustic\nvoice: none\ndepth: off\npace: 2 beats\n---\n1. assets/maple-01.jpg  The front  [move: pull-out]\n2. assets/maple-02.jpg  The hall  [move: pan-up] [transition: whip]\n3. assets/maple-04.mp4  The yard  [from: 1]\n4. assets/maple-03.jpg  The kitchen  [facts]\n`);
+    write('maple.md', `---\ntitle: 42 maple st\nkind: property\nhook: just listed\nprice: $1\nspecs: 4 bd\ncta: book a showing · link in bio\nmusic: acoustic\nvoice: none\ndepth: off\npace: 2 beats\n---\n1. assets/maple-01.jpg  The front  [move: pull-out]\n2. assets/maple-02.jpg  The hall  [move: pan-up] [transition: whip]\n3. assets/maple-04.mp4  The yard  [from: 1]\n4. assets/maple-03.jpg  The kitchen  [facts]\n`);
     const r = tool('montage.js', 'maple.md', '--no-check');
-    if (check('montage.js: the page builds', r.status === 0 && fs.existsSync(at('maple.html')), said(r))) works('montage.js', 'maple.html', [0.8, 2], 4);
+    if (check('montage.js: the page builds', r.status === 0 && fs.existsSync(at('maple.html')), said(r))) {
+      works('montage.js', 'maple.html', [0.8, 2], 4);
+      check('montage.js: a closing line too long for one line breaks at its dot', fs.readFileSync(at('maple.html'), 'utf8').includes('<span>book a showing<br>link in bio</span>'));
+    }
+    const short = closingLine('new · link in bio') === 'new · link in bio' && closingLine('free on GitHub · link in bio', 1920) === 'free on GitHub · link in bio';
+    check('and one that fits keeps it', short);
   },
 
   cut() {

@@ -10,17 +10,25 @@ synced to a voice, sound cues, and the layout lint all work the same as on any o
 
 
 def chunked(text, start, step=0.24, max_words=4, max_chars=22):
-    """Caption chunks the way captions.js builds them from a voice clip, at a steady reading pace,
-    so the template shows what a narrated render looks like before any voice is recorded."""
+    """Caption chunks the way captions.js builds them from a voice clip (chunkWords), at a steady
+    reading pace, so the template shows what a narrated render looks like before any voice is
+    recorded: a long phrase is split evenly, so no word is left on its own."""
     words = text.split()
-    chunks, cur = [], []
+    phrases, cur = [], []
     for i, w in enumerate(words):
         cur.append(i)
-        nxt = words[i + 1] if i + 1 < len(words) else None
-        joined = " ".join(words[j] for j in cur)
-        if nxt is None or w[-1] in ".,!?;:" or len(cur) >= max_words or len(joined) + 1 + len(nxt) > max_chars:
-            chunks.append(cur)
+        if i + 1 == len(words) or w[-1] in ".,!?;:":
+            phrases.append(cur)
             cur = []
+    chunks = []
+    for phrase in phrases:
+        n = len(phrase)
+        for k in range(-(-n // max_words), n + 1):
+            cuts = [int(j * n / k + 0.5) for j in range(k + 1)]
+            parts = [phrase[a:b] for a, b in zip(cuts, cuts[1:])]
+            if all(len(p) == 1 or len(p) <= max_words and len(" ".join(words[j] for j in p)) <= max_chars for p in parts):
+                break
+        chunks += parts
     out = []
     for k, c in enumerate(chunks):
         t_in = start + c[0] * step

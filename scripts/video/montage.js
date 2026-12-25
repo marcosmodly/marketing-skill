@@ -968,11 +968,11 @@ async function build(args) {
       const f = [];
       if (meta.price) f.push(`      <div class="price pop" style="--in:${r2(s.start + 0.2)}s" data-sfx="chime">${esc(meta.price)}</div>`);
       if (meta.specs) f.push(`      <div class="specs rise" style="--in:${r2(s.start + 0.5)}s">${meta.specs.split(/\s*[·|•]\s*/).filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join('')}</div>`);
-      if (last && meta.cta) f.push(`      <div class="cap hl pop" style="--in:${r2(s.start + 0.9)}s"><span>${esc(meta.cta)}</span></div>`);
+      if (last && meta.cta) f.push(`      <div class="cap hl pop" style="--in:${r2(s.start + 0.9)}s"><span>${EDIT.closingLine(esc(meta.cta))}</span></div>`);
       // on a packshot, below the product rather than over it
       parts.push(`    <div class="facts${s.fit === 'card' ? ' low' : ''}">\n${f.join('\n')}\n    </div>`);
     } else if (last && meta.cta) {
-      parts.push(`    <div class="facts">\n      <div class="cap hl pop" style="--in:${r2(s.start + 0.4)}s" data-sfx="chime"><span>${esc(meta.cta)}</span></div>\n    </div>`);
+      parts.push(`    <div class="facts">\n      <div class="cap hl pop" style="--in:${r2(s.start + 0.4)}s" data-sfx="chime"><span>${EDIT.closingLine(esc(meta.cta))}</span></div>\n    </div>`);
     }
     if (s.tags.before) {
       const at = r2(s.start + Math.max(0.8, 0.4 * (s.end - s.start)));

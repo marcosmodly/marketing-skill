@@ -7,9 +7,10 @@
  * cut, every template is on its music's beat and onbeat.py puts a page back on it, the recorded music
  * and effects play and land where the picture does, every style of music thins out on the beat it's
  * told to and ends on its beat or on the brand's end card, the mix keeps its level with a voice, with a
- * licensed track, and with neither, the stems add up, and a render that's told to stop does, with the video
- * that was there before still whole.
- *   node scripts/ci/smoke_render.js [part ...]     # picture, cuts, seen, beat, music, endings, effects, mix, stopped (default: all)
+ * licensed track, and with neither, the stems add up, the templates' captions split the way a voiced video's
+ * do and the pixel dialog box is never left empty, and a render that's told to stop does, with the video that
+ * was there before still whole.
+ *   node scripts/ci/smoke_render.js [part ...]     # picture, cuts, seen, beat, captions, music, endings, effects, mix, stopped (default: all)
  * The parts don't share anything, so several can run at once.
  */
 const fs = require('fs');
@@ -23,6 +24,7 @@ const { GENRES, buildSoundtrack, tempoFor } = require(path.join(VIDEO, 'soundtra
 const { playFoley, RECORDED, strikes } = require(path.join(VIDEO, 'foley'));
 const { tempoOn } = require(path.join(VIDEO, 'brand'));
 const EDIT = require(path.join(VIDEO, 'edit'));
+const { chunkWords } = require(path.join(VIDEO, 'captions'));
 const { index, takes, ready } = require(path.join(VIDEO, 'kit'));
 const { probe, colorOf } = require(path.join(VIDEO, 'footage'));
 const desk = require(path.join(VIDEO, 'mix'));
@@ -267,6 +269,41 @@ const parts = {
     }
   },
 
+
+  // the templates show the captions a voiced line gets, and a dialog box that stays keeps its words
+  async captions() {
+    const folder = path.join(VIDEO, 'templates');
+    const [lines, off] = [[], []];
+    for (const f of fs.readdirSync(folder).filter((x) => x.endsWith('.html'))) {
+      for (const [, line] of fs.readFileSync(path.join(folder, f), 'utf8').matchAll(/<div class="say auto[^"]*"[^>]*>(<span class="cc".*?)<\/div>/g)) {
+        const shown = [...line.matchAll(/<span class="cc"[^>]*>(.*?)<\/span>/g)].map((m) => m[1].replace(/<[^>]+>/g, ''));
+        const words = shown.join(' ').split(' ').map((text, i) => ({ text, start: i * 0.24, end: (i + 1) * 0.24 }));
+        const voiced = chunkWords(words).map((c) => c.words.map((w) => w.text).join(' '));
+        lines.push(shown);
+        if (shown.join(' / ') !== voiced.join(' / ')) off.push(`${f}: ${shown.join(' / ')}, not ${voiced.join(' / ')}`);
+      }
+    }
+    check(`the templates' ${lines.length} narrated lines split the way captions.js splits a voiced one`, lines.length > 12 && !off.length, off.join('; '));
+    const browser = await R.launchBrowser(R.loadPlaywright().chromium);
+    try {
+      const { page: tab } = await R.openPage(browser, path.join(folder, 'pixel.html'));
+      const settings = await R.readPage(tab);
+      await R.prepareVoices(tab, settings); // (this is what makes the words come and go)
+      const bare = [];
+      for (let t = 0.5; t < settings.duration; t += 0.25) {
+        await R.seek(tab, t);
+        const empty = await tab.evaluate(() => {
+          const seen = (el, top) => { for (let e = el; e !== top; e = e.parentElement) { const c = getComputedStyle(e); if (c.visibility === 'hidden' || Number(c.opacity) < 0.1) return false; } return true; };
+          const boxes = [...document.querySelectorAll('.say')].filter((b) => seen(b, document.documentElement));
+          return boxes.some((b) => ![...b.querySelectorAll('.cc')].some((c) => seen(c, b)));
+        });
+        if (empty) bare.push(t);
+      }
+      check('and the pixel dialog box is never on screen without words', !bare.length, `empty at ${bare.join(', ')} s`);
+    } finally {
+      await browser.close();
+    }
+  },
 
   // `kill` and `timeout` end a render at once, even while ffmpeg is writing the finished file
   async stopped() {

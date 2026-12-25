@@ -55,7 +55,7 @@ npx playwright install chromium
 node check.js --out check-report       # every template: layout, contrast, pace, sound, and a sheet of each to look at
 cd ../..
 node scripts/ci/smoke_slop.js          # slop.js and realism.js: each AI tell found where it's planted, and nowhere else
-node scripts/ci/smoke_render.js        # render.js: color, motion blur, music on the beat, endings, effects, and the mix, measured
+node scripts/ci/smoke_render.js        # render.js: color, motion blur, music on the beat, captions, endings, effects, and the mix, measured
 node scripts/ci/smoke_build.js         # film.js, compose.js, montage.js, cut.js, and card.js on made-up material
 node scripts/ci/smoke_media.js         # stock pictures, and building a script again, against stand-ins for the sites and the voice
 ```

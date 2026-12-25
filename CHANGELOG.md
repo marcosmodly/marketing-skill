@@ -100,6 +100,10 @@ Skills that read "our changelog" for source material read this file too.
   each was in the code twice, and the second one won.
 - In the pixel style, "first" no longer reads "Arst". The font joins an "f"
   and an "i" into a shape that looks like an A, so that's now switched off.
+  The dialog box keeps a line's last words until the next line, instead of
+  standing there empty.
+- A closing line like "book a table · link in bio" that needs two lines
+  breaks at its dot, which used to start the second line.
 - The robot in the 3D videos has a clean, round dial on its chest. Its belly
   used to show through the panel. The plugin has an icon now too, the same
   robot, for plugin directories.

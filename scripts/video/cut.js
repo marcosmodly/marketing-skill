@@ -223,7 +223,7 @@ function writePage(page, clipSrc, length, args, { bounds = [], words = [] } = {}
       : lit(args.hook);
     parts.push(`    <div class="cap hook${hookFx ? ` ${hookFx}` : ''}"><span>${inner}</span></div>`);
   }
-  if (args.cta) parts.push(`    <div class="end"><div class="cap hl pop" style="--in:${r2(Math.max(0, length - 2.5))}s" data-sfx="chime"><span>${esc(plainText(args.cta))}</span></div></div>`);
+  if (args.cta) parts.push(`    <div class="end"><div class="cap hl pop" style="--in:${r2(Math.max(0, length - 2.5))}s" data-sfx="chime"><span>${EDIT.closingLine(esc(plainText(args.cta)))}</span></div></div>`);
   if (args.text) {
     const kw = keywords(args.text);
     const no = cautions(args.text);

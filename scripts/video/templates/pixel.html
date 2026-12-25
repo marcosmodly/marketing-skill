@@ -933,6 +933,8 @@
   /* captions in a game dialog box */
   .pixel .say { font-size: 64px; font-weight: 700; line-height: 1.25; -webkit-text-stroke: 0; paint-order: normal;
                 text-shadow: 5px 5px 0 #1a1c2c; --hi: #ffcd75; }
+  /* the box keeps the line's last words until the next one: it would stand there empty */
+  .pixel .narr .say.auto > .cc:last-child { --out: 999s !important; }
   .pixel .narr .say { background: rgba(26, 28, 44, .92); border: 6px solid #f4f4f4; box-shadow: 0 0 0 6px #1a1c2c, 0 14px 0 6px rgba(26, 28, 44, .5);
                       align-self: stretch; padding: 20px 28px; min-height: 220px; animation: fadeIn .15s steps(3) var(--voice, 0s) both; }
 
@@ -1475,7 +1477,7 @@ if (!navigator.webdriver) {
   <!-- line 1, 0.2–3.0s -->
   <div class="scene narr center" style="--out:2.85s">
     <div class="cap hook"><span>freelancing is basically a video game</span></div>
-    <div class="say auto" style="--voice:0.2s"><span class="cc" style="--in:0.20s; --out:0.68s"><i style="--in:0.20s; --done:0.44s">Every</i> <i style="--in:0.44s; --done:0.68s">freelancer</i></span> <span class="cc" style="--in:0.68s; --out:2.14s"><i style="--in:0.68s; --done:0.92s">starts</i> <i style="--in:0.92s; --done:1.16s">at</i> <i style="--in:1.16s; --done:1.40s">level</i> <i style="--in:1.40s; --done:1.64s">one.</i></span></div>
+    <div class="say auto" style="--voice:0.2s"><span class="cc" style="--in:0.20s; --out:0.68s"><i style="--in:0.20s; --done:0.44s">Every</i> <i style="--in:0.44s; --done:0.68s">freelancer</i></span> <span class="cc" style="--in:0.68s; --out:1.16s"><i style="--in:0.68s; --done:0.92s">starts</i> <i style="--in:0.92s; --done:1.16s">at</i></span> <span class="cc" style="--in:1.16s; --out:2.14s"><i style="--in:1.16s; --done:1.40s">level</i> <i style="--in:1.40s; --done:1.64s">one.</i></span></div>
   </div>
 
   <!-- line 2, 3.0–6.2s -->
@@ -1485,7 +1487,7 @@ if (!navigator.webdriver) {
 
   <!-- line 3, 6.2–9.8s -->
   <div class="scene narr center" style="--out:9.65s">
-    <div class="say auto" style="--voice:6.2s"><span class="cc" style="--in:6.20s; --out:7.16s"><i style="--in:6.20s; --done:6.44s">Send</i> <i style="--in:6.44s; --done:6.68s">yours</i> <i style="--in:6.68s; --done:6.92s">the</i> <i style="--in:6.92s; --done:7.16s">day</i></span> <span class="cc" style="--in:7.16s; --out:7.88s"><i style="--in:7.16s; --done:7.40s">the</i> <i style="--in:7.40s; --done:7.64s">work</i> <i style="--in:7.64s; --done:7.88s">ends,</i></span> <span class="cc" style="--in:7.88s; --out:8.84s"><i style="--in:7.88s; --done:8.12s">and</i> <i style="--in:8.12s; --done:8.36s">the</i> <i style="--in:8.36s; --done:8.60s">coins</i> <i style="--in:8.60s; --done:8.84s">roll</i></span> <span class="cc" style="--in:8.84s; --out:9.58s"><i style="--in:8.84s; --done:9.08s">in.</i></span></div>
+    <div class="say auto" style="--voice:6.2s"><span class="cc" style="--in:6.20s; --out:7.16s"><i style="--in:6.20s; --done:6.44s">Send</i> <i style="--in:6.44s; --done:6.68s">yours</i> <i style="--in:6.68s; --done:6.92s">the</i> <i style="--in:6.92s; --done:7.16s">day</i></span> <span class="cc" style="--in:7.16s; --out:7.88s"><i style="--in:7.16s; --done:7.40s">the</i> <i style="--in:7.40s; --done:7.64s">work</i> <i style="--in:7.64s; --done:7.88s">ends,</i></span> <span class="cc" style="--in:7.88s; --out:8.60s"><i style="--in:7.88s; --done:8.12s">and</i> <i style="--in:8.12s; --done:8.36s">the</i> <i style="--in:8.36s; --done:8.60s">coins</i></span> <span class="cc" style="--in:8.60s; --out:9.58s"><i style="--in:8.60s; --done:8.84s">roll</i> <i style="--in:8.84s; --done:9.08s">in.</i></span></div>
   </div>
 
   <!-- line 4, 9.8–12.2s -->

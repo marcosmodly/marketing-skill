@@ -545,6 +545,8 @@ PIXEL_TEMPLATES["pixel.html"] = dict(
   /* captions in a game dialog box */
   .pixel .say { font-size: 64px; font-weight: 700; line-height: 1.25; -webkit-text-stroke: 0; paint-order: normal;
                 text-shadow: 5px 5px 0 #1a1c2c; --hi: #ffcd75; }
+  /* the box keeps the line's last words until the next one: it would stand there empty */
+  .pixel .narr .say.auto > .cc:last-child { --out: 999s !important; }
   .pixel .narr .say { background: rgba(26, 28, 44, .92); border: 6px solid #f4f4f4; box-shadow: 0 0 0 6px #1a1c2c, 0 14px 0 6px rgba(26, 28, 44, .5);
                       align-self: stretch; padding: 20px 28px; min-height: 220px; animation: fadeIn .15s steps(3) var(--voice, 0s) both; }
 """,
