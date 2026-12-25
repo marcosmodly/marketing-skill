@@ -16,28 +16,28 @@ before/after with a real result (real photos).
 
 | Group | Format | Template | Why it gets engagement | Default sound | Lifespan |
 |---|---|---|---|---|---|
-| Meme captions | POV | `pov.html` | Viewers see themselves, so they share and tag | `hiphop`, scratch, boom | Evergreen |
-| | Nobody / me | `nobody-me.html` | An oddly specific habit people admit to in the comments | `phonk`, typing, boom | Evergreen |
-| | Expectation vs reality | `expectation-reality.html` | The gap is the joke, and it's honest | `pop`, scratch | Evergreen |
-| | Tell me without telling me | `tell-me-without.html` | Insider details signal belonging; viewers add their own | `jersey`, swish | Evergreen |
-| | Things that just make sense | `makes-sense.html` | Small truths people nod at, like, and save | `lofi`, ding | Evergreen |
-| | Starter pack | `starter-pack.html` | An affectionate stereotype people tag friends in | `funk`, pop, boom | Evergreen |
-| Comment bait | Tier list | `tier-list.html` | Everyone disagrees with one placement | `jersey`, ding, buzzer | Evergreen |
-| | This or that | `this-or-that.html` | A low-effort reply: "early bird, email, music" | `funk`, swish, tick | Evergreen |
-| | Hot take | `hot-take.html` | Agree or disagree, in the comments | `phonk`, horn, boom | Evergreen |
-| | Green flags / red flags | `flags.html` | People add their own flags | `pop`, ding, buzzer | Evergreen |
-| | Guess it in 3 seconds | `quiz.html` | Viewers wait for the answer and post their score | `house`, tick, ding | Evergreen |
-| | Rating things | `rating.html` | Scores invite counter-scores | `hiphop`, buzzer, boom | Evergreen |
-| UI skits | Text-message skit | `text-chat.html` | Reading along holds attention to the last bubble | `lofi`, ping, rimshot | Evergreen |
-| | Lock-screen notifications | `notifications.html` | Escalation viewers feel, then relief | `phonk`, ping, cash | Evergreen |
-| | Social post skit | `post-card.html` | A familiar layout with the punchline in the replies | `pop`, ping, rimshot | Evergreen |
-| | Loading bar | `loading.html` | A stall and an error everyone has lived | `tech`, glitch, ding | Evergreen |
-| Story & everyday | Storytime | `storytime.html` | A story with a "part 2" earns the follow | `lofi`, one cue on the twist | Evergreen |
-| | Top-5 countdown | `countdown.html` | Useful, so it's saved; viewers stay for #1 | `house`, drumroll, boom | Evergreen |
-| | Day in the life | `day-in-life.html` | Real people behind the brand | `acoustic`, shutter | Evergreen |
-| | Wait for it (reveal) | `reveal.html` | Suspense holds viewers to the reveal | `cinematic`, drumroll, boom | Evergreen |
-| | Before / after | `before-after.html` | The transformation is the payoff | `house`, whoosh | Evergreen |
-| | Slideshow / carousel | `slideshow.html` | Saves, and it doubles as a photo carousel | `acoustic`, swish | Evergreen |
+| Meme captions | POV | `pov.html` | Viewers see themselves, so they share and tag | `jazz`, scratch, boom | Evergreen |
+| | Nobody / me | `nobody-me.html` | An oddly specific habit people admit to in the comments | `jazz`, typing, boom | Evergreen |
+| | Expectation vs reality | `expectation-reality.html` | The gap is the joke, and it's honest | `jazz`, scratch | Evergreen |
+| | Tell me without telling me | `tell-me-without.html` | Insider details signal belonging; viewers add their own | `percussion`, swish | Evergreen |
+| | Things that just make sense | `makes-sense.html` | Small truths people nod at, like, and save | `jazz`, ding | Evergreen |
+| | Starter pack | `starter-pack.html` | An affectionate stereotype people tag friends in | `jazz`, pop, boom | Evergreen |
+| Comment bait | Tier list | `tier-list.html` | Everyone disagrees with one placement | `percussion`, ding, buzzer | Evergreen |
+| | This or that | `this-or-that.html` | A low-effort reply: "early bird, email, music" | `mallets`, swish, tick | Evergreen |
+| | Hot take | `hot-take.html` | Agree or disagree, in the comments | `percussion`, horn, boom | Evergreen |
+| | Green flags / red flags | `flags.html` | People add their own flags | `soul`, ding, buzzer | Evergreen |
+| | Guess it in 3 seconds | `quiz.html` | Viewers wait for the answer and post their score | `mallets`, tick, ding | Evergreen |
+| | Rating things | `rating.html` | Scores invite counter-scores | `soul`, buzzer, boom | Evergreen |
+| UI skits | Text-message skit | `text-chat.html` | Reading along holds attention to the last bubble | `jazz`, ping, rimshot | Evergreen |
+| | Lock-screen notifications | `notifications.html` | Escalation viewers feel, then relief | `percussion`, ping, cash | Evergreen |
+| | Social post skit | `post-card.html` | A familiar layout with the punchline in the replies | `soul`, ping, rimshot | Evergreen |
+| | Loading bar | `loading.html` | A stall and an error everyone has lived | `mallets`, glitch, ding | Evergreen |
+| Story & everyday | Storytime | `storytime.html` | A story with a "part 2" earns the follow | `piano`, one cue on the twist | Evergreen |
+| | Top-5 countdown | `countdown.html` | Useful, so it's saved; viewers stay for #1 | `percussion`, drumroll, boom | Evergreen |
+| | Day in the life | `day-in-life.html` | Real people behind the brand | `soul`, shutter | Evergreen |
+| | Wait for it (reveal) | `reveal.html` | Suspense holds viewers to the reveal | `strings`, drumroll, boom | Evergreen |
+| | Before / after | `before-after.html` | The transformation is the payoff | `soul`, whoosh | Evergreen |
+| | Slideshow / carousel | `slideshow.html` | Saves, and it doubles as a photo carousel | `soul`, swish | Evergreen |
 
 All 22 are evergreen: they've outlived the trends that started them, so
 they work any week. Trend-dependent posts (a specific sound, a dance, a

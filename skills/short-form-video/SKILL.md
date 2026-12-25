@@ -1,6 +1,6 @@
 ---
 name: short-form-video
-description: "Writes and makes short videos for TikTok, Reels, and Shorts (or 16:9 for YouTube, Reddit, LinkedIn): a hook-first script, captions, hashtags, a posting time, and, if wanted, the rendered video. Use whenever someone wants a TikTok, Reel, Short, launch or demo video, video script, or graphics on their video (lower thirds, callouts, kinetic text), even a quick 15-second one."
+description: "Writes and makes short videos for TikTok, Reels, and Shorts (or 16:9 for YouTube, Reddit, LinkedIn): a hook-first script, captions, hashtags, a posting time, and, if wanted, the rendered video. Use whenever someone wants a TikTok, Reel, Short, narrated launch or demo video, video script, or graphics on their video (lower thirds, callouts, kinetic text), even a quick 15-second one."
 allowed-tools: Read, Grep, Glob, WebSearch, WebFetch, Write, Bash
 ---
 

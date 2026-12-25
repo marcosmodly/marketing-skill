@@ -1,0 +1,18 @@
+<!-- the campaign's carousel: film.js wrote it from carousel.md, render.js --slides made the images.
+     side by side for a wide frame (3300x760); one under the other for a tall one (760x3370) -->
+<style>
+  :scope { background: none; border-radius: 0; overflow: visible; }
+  img { position: absolute; left: calc(var(--n) * 660px); top: 60px; width: 620px; height: 620px; border-radius: 10px; box-shadow: 0 26px 60px rgba(0,0,0,.3);
+        --from: 900px 60px; animation: deal .5s cubic-bezier(.16,1,.3,1) calc(var(--in) + (var(--n) - 2) * var(--beat) / 2 - .3s) both; }
+  @media (orientation: portrait) { img { left: 70px; top: calc(70px + var(--n) * 660px); --from: 60px 900px; } }
+  @keyframes deal { from { translate: var(--from); rotate: 9deg; } }
+</style>
+<img src="../assets/slides/slide_01.png" alt="" style="--n:0">
+<img src="../assets/slides/slide_02.png" alt="" style="--n:1">
+<img src="../assets/slides/slide_03.png" alt="" style="--n:2">
+<img src="../assets/slides/slide_04.png" alt="" style="--n:3">
+<img src="../assets/slides/slide_05.png" alt="" style="--n:4">
+<!-- a flick as each slide passes the middle of the swipe -->
+<i class="mark" style="--at:calc(var(--in) + .78 * var(--beat))" data-sfx="paper:at"></i>
+<i class="mark" style="--at:calc(var(--in) + 1.07 * var(--beat))" data-sfx="paper:at"></i>
+<i class="mark" style="--at:calc(var(--in) + 1.55 * var(--beat))" data-sfx="paper:at"></i>

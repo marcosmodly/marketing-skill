@@ -1,15 +1,62 @@
 # Sound guide
 
 How a project gets its sound in videos rendered by `scripts/video/render.js`.
-`short-form-video` and `/marketing-skill:marketing-setup` read this file to
-propose a **sonic identity**: one genre, tempo, key, energy, and signature
-hook, saved in `references/brand-voice.md` and used for every video. Hearing
-the same hook and sound video after video is what makes it recognizable,
-the way a jingle works.
+`short-form-video`, `launch-film`, the montage skills, and
+`/marketing-skill:marketing-setup` read this file to propose a **sonic
+identity**: one style, tempo, key, energy, and signature hook, saved in
+`references/brand-voice.md` and used for every video. Hearing the same hook
+and sound video after video is what makes it recognizable, the way a jingle
+works.
 
-## The genres
+## The styles
 
-The renderer composes original music in twelve genres (`<body data-music>`).
+The renderer writes original music for each video in one of eighteen styles
+(`<body data-music>`). None of it is a loop from a library, and there's
+nothing to license.
+
+### Played on recorded instruments
+
+Start with these six. They're played on real instruments, recorded note by
+note in several takes each (`scripts/video/sounds/`, all released as CC0):
+a drum kit, stomps and claps, an upright and an electric bass, an old
+upright piano, a string section, marimba and vibraphone. No two hits are
+the same take, players come in slightly early or late the way people do,
+and every template but the pixel-art one uses one of them.
+
+| Style | What plays | Tempo (default) | Mode | Fits |
+|---|---|---|---|---|
+| `percussion` | Stomps, group claps, sticks and toms over a bass riff | 96–124 (108) | minor | Launches, hype, type-led films, bold offers |
+| `jazz` | Walking upright bass, ride cymbal, finger snaps, piano | 112–144 (126) | minor | Wit, food and drink, confident brands, comedy that isn't loud |
+| `soul` | Electric bass, a tight kit, tambourine, piano chops | 94–116 (104) | major | Upbeat, friendly, retail, apps for everyone |
+| `piano` | A soft upright piano, cello and violins | 66–88 (76) | major | Founder stories, testimonials, health, care |
+| `strings` | Short bows over concert drums | 112–140 (126) | minor | Reveals, big claims, drama |
+| `mallets` | Marimba, plucked strings, snaps and a shaker | 98–122 (108) | major | How-tos, explainers, playful products |
+
+They're written to the picture, the way a composer works from a finished
+cut:
+
+- **The tempo** is the one, within the style's range, that lands the most
+  cuts on a beat (set `data-bpm` to choose it yourself).
+- **The drop** (`data-drop`): an intro and a build lead to it, everything
+  holds its breath just before, and the beat comes in on the cut.
+- **`data-break="8-14"`** thins the music out under a quieter stretch.
+  **`data-hush="20-22"`** stops it dead, hands on the strings, and brings it
+  all back after.
+- **`data-accent="hard"`** on an element has the players hit with it, at the
+  element's `--in` (`soft`, `hard`, or `big`; `hard:go` for another of its
+  times), while the groove makes way.
+- **The end:** the last hit lands on `data-end`, or on the best beat near
+  the end, and rings out.
+
+One piece holds up for about 100 seconds. Past that the renderer suggests a
+licensed track.
+
+### Synthesized
+
+Twelve are made from scratch in code. They're right where the genre is
+electronic to begin with; for a band, a piano, or strings, use a recorded
+style instead of `acoustic`, `calm`, or `cinematic`. They repeat the same
+few bars, so keep them to videos under about 45 seconds.
 
 | Genre | What it sounds like | Tempo (default) | Mode | Fits |
 |---|---|---|---|---|
@@ -35,34 +82,36 @@ the project's README) and match them:
 
 | Signal in the project | Leans toward |
 |---|---|
+| Broad consumer audience, playful or upbeat tone | `soul` or `mallets`, energy 3; `pop` for a brighter, synth sound |
+| Professional or technical buyers, "confident, plain-spoken" tone | `percussion` or `jazz`, energy 3; `tech` for a software sound |
+| Warm, human, local, or handmade | `soul` or `mallets`, energy 2–3 |
+| Trust-first (health, money, care) or a reassuring tone | `piano`, energy 2 |
+| Food, drink, hospitality, or a dry sense of humor | `jazz`, energy 2–3 |
+| Bold, sporty, or launch-driven | `percussion`, energy 4 |
+| Mission-driven, or a big moment | `strings`, energy 3 |
 | Young, trend-driven audience (Gen Z, gaming, streetwear) | `hiphop` or `house`, energy 4 |
 | Very online Gen Z or Gen Alpha audience, memes welcome in the voice | `phonk`, `jersey`, or `funk`, energy 4 |
-| Broad consumer audience, playful or upbeat tone | `pop`, energy 3–4 |
-| Professional or technical buyers, "confident, plain-spoken" tone | `tech`, energy 3 |
-| Warm, human, local, or handmade | `acoustic`, energy 2–3 |
-| Trust-first (health, money, care) or a reassuring tone | `calm`, energy 2 |
-| Relaxed, cozy, or creator-focused | `lofi`, energy 2 |
-| Mission-driven, or a big moment | `cinematic`, energy 3 |
+| Relaxed, cozy, or creator-focused | `lofi`, energy 2, or `jazz`, energy 1 |
 | Gaming, retro, or a playful product whose look is already pixel art | `chiptune`, energy 3 |
 
 - **Mode:** major reads upbeat and warm; minor reads serious, driven, or
-  edgy. Use the genre's default unless the tone clearly says otherwise.
-- **Energy (1–5):** 1–2 is sparse, sitting under talking-head-style text;
-  3 is the default; 4–5 adds hats, open hats, fills, and doubles the hook
-  for hype. A single video can move energy up or down one step for its
+  edgy. Use the style's default unless the tone clearly says otherwise.
+- **Energy (1–5):** how much plays. 1–2 is sparse, sitting under
+  talking-head-style text; 3 is the default; 4–5 brings in every player,
+  with more fills and crashes. A single video can move energy up or down one step for its
   type, e.g. +1 for an announcement. The rest of the identity stays fixed.
 - **Key:** any; pick one and keep it. Changing key between videos weakens
   recognition more than any other setting.
-- **Testimonials and sensitive topics** use `calm` whatever the identity
-  says, so the music never undercuts what someone said. Keep the
-  project's key and hook.
+- **Testimonials and sensitive topics** use `piano` (or `calm`) whatever
+  the identity says, so the music never undercuts what someone said. Keep
+  the project's key and hook.
 
 Propose two identities, each with one line on why it fits. Render a
 preview of each so the user can listen before choosing:
 
 ```
-node scripts/video/render.js --sample tech preview-a.m4a --motif "1 5 3 5 | 6 5 3 2" --key C --mode major --energy 3
-node scripts/video/render.js --sample acoustic preview-b.m4a --motif "1 2 3 5 | 3 2 1 -" --key A --energy 2
+node scripts/video/render.js --sample soul preview-a.m4a --motif "1 3 5 3 | 6 5 3 -" --key C --energy 3
+node scripts/video/render.js --sample mallets preview-b.m4a --motif "1 2 3 5 | 3 2 1 -" --key G --energy 2
 ```
 
 Each preview takes a few seconds. Claude can't hear audio, so the user's
@@ -75,16 +124,19 @@ notes are quarter notes and eight are eighths. `'` raises a note an octave,
 `,` lowers it, `-` holds the previous note, and `.` is a rest. Bars are
 separated by `|`.
 
-The hook is the melody at the drop, answered by a variation every four
-bars. It closes every video as a sonic logo: its first three notes, then
-home on the final beat. What makes a hook stick:
+The hook is the melody after the drop, and it closes every video as a sonic
+logo: its first three notes, then home on the final beat. The synthesized
+genres play it on their lead sound; the recorded styles play it on the
+vibraphone, the piano, or the violins, once the groove has settled
+(`percussion` has no tune, so it plays the sonic logo alone). What makes a
+hook stick:
 - Short (two bars), and heard more than once.
 - Mostly steps, with one leap for character.
 - A rhythm you could clap: a rest or held note helps.
 - It ends on a stable note (1, 3, or 5), or on 2 if it should feel
   unresolved until the logo.
 
-A library to start from (each genre's default is marked):
+A library to start from (each synthesized genre's default is marked):
 
 | Hook | Character |
 |---|---|
@@ -105,19 +157,19 @@ A library to start from (each genre's default is marked):
 | `3 5 6 1' \| 6 5 3 -` | Soaring, aspirational (education, travel) |
 | `1 3 2 4 \| 3 5 4 -` | Curious, stepwise (explainers, science) |
 
-Write your own if none fits. The renderer warns and falls back to the
-genre's default if a hook can't be read.
+Write your own if none fits. The renderer warns, and carries on without it,
+if a hook can't be read.
 
 ## Everyday and FYP posts
 
 The everyday formats in `fyp-formats.md` (POV, tier lists, text skits) each
-suggest a genre that suits the format: `phonk` under a "nobody: / me:"
-reveal, `lofi` under a text-message skit. They can borrow that genre, but
-keep the identity's **key and hook**, so the sonic logo at the end still
-sounds like the brand. Stay inside what the brand voice allows: a
-trust-first brand keeps `calm`, `lofi`, or `acoustic` even on a meme
-format, and `phonk`, `jersey`, and `funk` only suit a voice that already
-welcomes memes.
+suggest a style that suits the format: `jazz` under a "nobody: / me:"
+reveal or a text-message skit, `percussion` under a tier list. They can
+borrow that style, but keep the identity's **key and hook**, so the sonic
+logo at the end still sounds like the brand. Stay inside what the brand
+voice allows: a trust-first brand keeps `piano`, `mallets`, or `lofi` even
+on a meme format, and `phonk`, `jersey`, and `funk` only suit a voice that
+already welcomes memes.
 
 Pixel-art videos (`pixel.html`, or `compose.js` with `style: pixel`) take
 `chiptune` the same way, in the identity's key and hook, so even an
@@ -127,8 +179,8 @@ as it is.
 ### Under the hook
 
 The music's beat drops on the cut out of the hook (`data-drop`), and by
-default its intro builds under the hook into it: the home chord, a riser in
-the genres that have one, and a hit on the drop. `hook-audio: silence` in a
+default its intro builds under the hook into it: a few players, a swell or
+a riser, and a hit on the drop. `hook-audio: silence` in a
 script plays the hook over nothing but the voice and lands the music all at
 once on the drop, which makes a serious line, a confession, or a reveal
 feel like it matters. Use it for one video in a few, not every one: silence

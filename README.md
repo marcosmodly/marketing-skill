@@ -7,7 +7,7 @@
 <p align="center">
   <b>The open-source AI marketing studio for Claude Code.</b><br>
   Research rivals. Write the posts, ads, and emails. Make the videos. Publish when you say so.<br>
-  14 skills in one plugin, and nothing posts or sends without your approval.
+  15 skills in one plugin, and nothing posts or sends without your approval.
 </p>
 
 <p align="center">
@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <a href="media/explainer/v4/marketing-skill-v4-landscape.mp4"><img src="media/brand/made-its-own-video.svg" width="340" alt="Made by this plugin: its own 78-second launch video"></a>
+  <a href="media/explainer/v5/marketing-skill-v5-landscape.mp4"><img src="media/brand/made-its-own-video.svg" width="340" alt="Made by this plugin: its own 42-second launch film"></a>
 </p>
 
 <p align="center">
@@ -34,14 +34,15 @@
 </p>
 
 <p align="center">
-  <a href="media/explainer/v4/marketing-skill-v4-landscape.mp4"><img src="media/explainer/v4/poster-landscape.jpg" width="820" alt="The plugin's 78-second launch video: a desk at night, the camera pushing into the monitor, Claude asking what you've got before a video, a realistic character in the mascot's place, and Claude reading how a reference video is edited"></a>
+  <a href="media/explainer/v5/marketing-skill-v5-landscape.mp4"><img src="media/explainer/v5/poster.jpg" width="820" alt="The plugin's 42-second launch film: the words 'You built it.' filling the frame, a wall of the plugin's video templates, a competitor brief with the line that matters highlighted, and the word 'Sent.' on orange"></a>
 </p>
 
 Competitor research, social media content calendars, LinkedIn and X posts,
 SEO content briefs, ad copy, email sequences, personalized cold email
 outreach, TikTok / Reels / YouTube Shorts scripts and rendered videos,
-montages edited from your own videos or photos, Reddit and Hacker News
-posts, and approval-gated publishing to n8n, Make, or platform APIs.
+launch films cut on the beat, montages edited from your own videos or
+photos, Reddit and Hacker News posts, and approval-gated publishing to
+n8n, Make, or platform APIs.
 
 ```
 claude plugin marketplace add marcosmodly/marketing-skill
@@ -57,20 +58,30 @@ Made something with it? [Share it in Show and tell](https://github.com/marcosmod
 
 ## See it
 
-**[▶ Watch the 78-second launch video](media/explainer/v4/marketing-skill-v4-landscape.mp4)**:
-the plugin installing and running its skills in Claude Code, the
+**[▶ Watch the 42-second launch film](media/explainer/v5/marketing-skill-v5-landscape.mp4)**
+([vertical](media/explainer/v5/marketing-skill-v5-portrait.mp4)), with the
+sound on: a few big words at a time, cut on the beat against what the
+skills really write. Nobody talks. The music is played on recorded
+instruments, written to fit these cuts, and it stops for the two things
+that get typed. The plugin made it from
+[one shot list](media/explainer/v5/shots.md), with its `launch-film` skill.
+
+[![The narrated launch video: a desk at night, the camera pushing into the monitor, Claude asking what you've got before a video, a realistic character in the mascot's place, and Claude reading how a reference video is edited](media/explainer/v4/poster-landscape.jpg)](media/explainer/v4/marketing-skill-v4-landscape.mp4)
+
+**[▶ Watch the narrated one](media/explainer/v4/marketing-skill-v4-landscape.mp4)**
+(78 seconds): the plugin installing and running its skills in Claude Code, the
 questions it asks before a video (where you post, who presents, a video
 you like, the tools you pay for), your own character in the mascot's
-place, and Claude copying how a video you like is edited, all cut like a
-product launch, with one camera moving from screen to screen. The plugin
-made it itself from [one script](media/explainer/v4/script.md), with a
-voiceover, subtitles synced to it, and music cut on the beat.
+place, and Claude copying how a video you like is edited, with one camera
+moving from screen to screen. Made from
+[one script](media/explainer/v4/script.md), with a voiceover and subtitles
+synced to it.
 
 [![The vertical cut for TikTok, Reels, and Shorts: the plugin's 3D mascot at a desk, on a stage, on a rooftop, in a living room, and in a park, under big bold captions](media/explainer/v3/poster.jpg)](media/explainer/v3/marketing-skill-v3.mp4)
 
 **[▶ Watch the vertical cut](media/explainer/v3/marketing-skill-v3.mp4)**
 (9:16, for TikTok, Reels, and Shorts): the plugin's 3D mascot presenting
-all fourteen skills under the bold captions, made from
+the skills under the bold captions, made from
 [its own script](media/explainer/v3/script.md) the same way.
 
 [![Your own character in the mascot's place: a Mixamo character waving in a living room, a mannequin presenting on a stage, an expressive robot giving a thumbs up in a park, and the first character pointing at a product screen](media/explainer/character/poster.jpg)](media/explainer/character/your-own-character.mp4)
@@ -81,9 +92,9 @@ and it takes the robot's place, playing its own animations or posed from
 its skeleton, holding your product, and talking with the voice. Three
 different rigs, [one script](media/explainer/character/script.md).
 
-<sub>Music from #Uppbeat (free for Creators!): https://uppbeat.io/music/tracks/21-on-the-block/funky-diesel License code: WKCBH1LMDV3AQDIE · Voiceover: AI voice (Kokoro)</sub>
+<sub>In the last three: music from #Uppbeat (free for Creators!): https://uppbeat.io/music/tracks/21-on-the-block/funky-diesel License code: WKCBH1LMDV3AQDIE · Voiceover: AI voice (Kokoro)</sub>
 
-32 video templates, rendered on your machine with music composed in your
+32 video templates, rendered on your machine with music written in your
 brand's own sound. Each frame below is one template, mid-video:
 
 **Marketing videos** (ads, demos, narrated explainers, testimonials, FAQs, launches, team)
@@ -150,6 +161,12 @@ was made with the same renderer.
   against the real picture. The bold look gives it a cover that stops the
   scroll: huge boxed captions with the selling words in yellow over your
   face (your app on the laptop in your photo) or the mascot.
+- **Launch films:** 15 to 45 seconds with no voiceover, cut the way an
+  editor cuts one: words as big as the frame, close-ups of your real
+  product, every cut on the beat, one hard stop before the line that
+  matters. The music is played on recorded instruments and written to the
+  cuts. One shot list makes it wide, vertical, and square, and an editor
+  can pick it up in Premiere or Resolve from there.
 - **Montages from your own videos:** hand over the phone clips you or a
   client filmed (a home, a product, a shop, an event), plus your own
   music or voiceover if you have them, and get a finished vertical reel
@@ -175,9 +192,10 @@ was made with the same renderer.
   it, graphics over it, and an end card with your call to action.
 - **An AI-slop check:** every script, page, and finished video is checked
   for what makes people scroll past (stock phrases, leftover template
-  copy, one entrance for everything, cuts like a metronome, flicker), with
-  a sheet of frames to go through by eye. The same check runs on posts,
-  ads, and emails.
+  copy, one entrance for everything, cuts like a metronome, a whoosh on
+  every cut, music that never changes level, near-mono sound, flashing),
+  with a sheet of frames to go through by eye. The same check runs on
+  posts, ads, and emails.
 - **Realistic shots and avatars:** prompts for a video model that ask for
   a camera instead of "cinematic 8K", with the same person and light in
   every shot; checks on each clip and avatar take before it's used; and a
@@ -211,6 +229,7 @@ anything actually publishes.
 | `email-outreach` | "cold outreach," "prospecting emails," "daily sales outreach," "personalized cold email to [name]" | Researches real prospects against a defined ICP (public-web research by default; a connected prospecting tool only if you ask for verified contact details), checks each one against a permanent contact log so nobody's contacted twice — or ever again once unsubscribed/replied — drafts a short, genuinely personalized email per prospect (one hook from their own research, one ask, follow-ups that say something new), checks every draft with `scripts/email_check.py`, never guesses an email address, re-confirms strategy monthly, and queues everything for approval (or drafts directly in Gmail if connected); sends nothing by default, or — if you choose a sending mode — the emails you approved, or all that pass the checks, at their send times |
 | `visual-brief-generator` | "visual brief," "video brief," "shot list," "image prompts for X" | A structured shot list, per-scene prompts, aspect ratios, and style guide; generates the actual asset only if a visual-gen tool is connected |
 | `short-form-video` | "TikTok video," "Instagram Reel script," "YouTube Short," "short-form/vertical video for..." | A hook-first script/shot list plus a ready-to-post package per platform (YouTube Shorts/Instagram Reels/TikTok) — title/caption, sized hashtags, and a best-time-to-post window, shaped to one of 23 marketing video types (testimonial, how-to, announcement, and so on) or 22 everyday FYP formats (POV, tier list, text-message skit, storytime, and so on); if you opt in, makes the actual video too, either with a connected tool (Higgsfield, Figma Weave, Canva, or similar) or by rendering it locally (`scripts/video/`): animated text over stock or AI backgrounds, or a narrated animation starring the brand's 3D mascot, or pixel art, with music in the project's own saved sound; otherwise points to current free tools |
+| `launch-film` | "make a launch film for our app," "a teaser, no voiceover, just text and music," "a sizzle reel for the site" | A 15 to 45 second film nobody speaks in, from a shot list you approve: huge type cut against close-ups of the real product, motion blur, cuts on the beat, and a score played on recorded instruments that stops before the line that has to land. Reads a reference film's editing if you have one, renders wide, vertical, and square, and hands the cut over to Premiere, Resolve, or Avid (EDL, stems, cue list) |
 | `clip-montage` | "make a montage of these videos," "edit these clips into a reel," "recap video from today," "make a montage" | The default for montages, and free: brings in the user's own clips (location data stripped), looks at each one frame by frame to pick its best moment, and renders a 9:16 montage cut on the beat of their own music (or a generated track, or none for an in-app sound), with a clip's own sound where someone talks, their voiceover with synced captions, labels, and the client's contact end card; then edits it on request, saving each version. With only photos it asks for clips first, then hands over to `montage-video` |
 | `montage-video` | "make a video from these listing photos," "turn these product photos into a reel," "property tour from these pictures" | Brings in the client's photos and clips (upright, sized, location data stripped), looks at each one to order the shots, and renders a 9:16 montage with moves, beat-synced cuts, labels, price and specs, music or a voiceover with synced captions, and the client's branded contact end card; then edits it on request, saving each version and what each client prefers |
 | `community-post-generator` | "post this to r/[subreddit]," "help me post on Product Hunt," "write a Show HN/Show IH for this," "post this on dev.to," "post this in our Discord/Slack/Telegram" | Live-researches that specific subreddit's, Product Hunt's, Hacker News's, Indie Hackers', dev.to's, or a public Telegram channel's/group's actual rules and typical post style first (verifying each source is actually about that target, not a similarly-named one); for Discord, Slack, and private Telegram targets, asks you for the rules instead, since it can't research those. Gives a plain Go/No-Go either way, and only drafts a post (shaped for that platform — title+body, title+URL+first comment for Show HN, dev.to's title+body+tags, or a single chat message in Discord's, Slack's, or Telegram's own formatting for the chat platforms) if it's actually welcome there, written to read like a person wrote it |
@@ -223,8 +242,8 @@ Plus one setup command: `/marketing-skill:marketing-setup`.
 
 `competitor-research`, `content-calendar`, `content-repurposer`,
 `seo-brief`, `ad-copy-generator`, `email-sequence`, `email-outreach`,
-`visual-brief-generator`, `short-form-video`, and `community-post-generator`
-can pull from the project they're installed in instead of requiring you to
+`visual-brief-generator`, `short-form-video`, `launch-film`, and
+`community-post-generator` can pull from the project they're installed in instead of requiring you to
 paste content every time. If you reference
 "our product," "our feature," "our changelog," etc. without providing the
 text, they'll check `README*`, `CHANGELOG*`, `docs/**/*.md`, and
@@ -242,15 +261,12 @@ claude plugin marketplace add marcosmodly/marketing-skill
 claude plugin install marketing-skill@marketing-skill
 ```
 
-This works once the plugin's branch is merged to the repo's default
-branch, since `marketplace add` tracks a repo's default branch. To try it
-before merging (e.g. against a feature branch), clone the repo locally and
-point at your checkout instead — this is verified to work regardless of
-which branch is checked out:
+To try a branch before it's merged, clone the repo and point at your copy
+instead:
 
 ```
 git clone https://github.com/marcosmodly/marketing-skill.git
-cd marketing-skill && git checkout <branch-name>   # if not already on it
+cd marketing-skill && git checkout <branch-name>
 claude plugin marketplace add ./
 claude plugin install marketing-skill@marketing-skill
 ```
@@ -285,7 +301,7 @@ codex plugin add marketing-skill@marketing-skill
 To try a branch, add `--ref <branch-name>` to the first command, or pass
 the path to a local clone instead of `marcosmodly/marketing-skill`.
 
-All 14 skills load as-is; Codex ignores the `allowed-tools` line. A few
+All 15 skills load as-is; Codex ignores the `allowed-tools` line. A few
 things differ from Claude Code:
 
 - **Setup command:** Codex turns `/marketing-skill:marketing-setup` into
@@ -317,7 +333,8 @@ things differ from Claude Code:
   ```
 - **Live research:** `competitor-research`, `seo-brief`,
   `community-post-generator`, `content-calendar`, `email-outreach`,
-  `short-form-video`, and `full-pipeline` research the web as they run.
+  `short-form-video`, `launch-film`, and `full-pipeline` research the web as
+  they run.
   Set `web_search = "live"` in `~/.codex/config.toml` so results are
   current rather than cached.
 - **Connected tools:** Gmail drafts, prospecting tools, and video tools
@@ -361,7 +378,7 @@ it.
 `short-form-video` writes the script, captions, hashtags, and posting
 times for TikTok, Reels, and Shorts, and, if you want, makes the video:
 
-- **From a template:** 7 marketing types and 22 everyday formats (above),
+- **From a template:** marketing videos and 22 everyday formats (above),
   rewritten for your product and brand voice, over stock or AI
   backgrounds.
 - **Narrated:** a script of numbered lines becomes a voiceover (a free
@@ -381,7 +398,10 @@ times for TikTok, Reels, and Shorts, and, if you want, makes the video:
   words in yellow, the first line on screen from frame 0, a series tag
   ("week 2") in the corner, and your screenshot on the laptop or phone in
   your own photo.
-- **The product demo:** a launch video's look for software: the camera
+- **A launch film** (`launch-film`): no voiceover, a few big words at a
+  time against close-ups of your product, on the beat, from a shot list of
+  numbered lines (`film.js`). It comes out wide, vertical, and square.
+- **The product demo:** a narrated launch video for software: the camera
   drifts into a dark room and pushes into the monitor, a terminal types
   your real install commands, an AI agent's session does the job, the
   things you made float past, and the camera moves from screen to screen
@@ -413,17 +433,21 @@ times for TikTok, Reels, and Shorts, and, if you want, makes the video:
   AI video model (Figma Weave, Higgsfield) and checked against each
   photo.
 
-Every video gets your **sonic identity** (one genre, key, and hook, so
+Every video gets your **sonic identity** (one style, key, and hook, so
 your sound becomes recognizable) and **visual identity** (colors, font,
 and a logo end card that lands with the sonic logo), the hook on screen
 from the first frame, and a QA pass for text the platforms' buttons
-would cover or that leaves too fast to read. Hook variants render
-several openings to test, and a video log steers the next videos by how
-yours actually did. Setup is free: Node, Playwright, and ffmpeg.
+would cover or that leaves too fast to read. The sound effects are
+recordings of real things, and six of the music styles are played on
+recorded instruments and arranged to the cuts, all of it free to use
+anywhere. Hook variants render several openings to test, and a video log
+steers the next videos by how yours actually did. Setup is free: Node,
+Playwright, and ffmpeg.
 
 ```
 cd scripts/video && npm install
 node compose.js script.md                    # a narrated video page from a script
+node film.js shots.md                        # a launch film's page from a shot list
 node montage.js inspect clips/ --slug maple  # bring in a client's clips or photos; then montage.js <script.md>
 node render.js page.html out.mp4 --cover 0   # the video, its captions (.srt), and its cover
 ```
@@ -455,8 +479,11 @@ prop, and scene the mascot has:
 [3D and pixel-art animation](docs/video.md#3d-and-pixel-art-animation).
 The bold look, and putting your app on the screen in a photo of you:
 [The bold look](docs/video.md#the-bold-look-a-cover-that-stops-the-scroll).
-A launch video of your app or tool, its screens instead of a presenter
-("make a launch video for my CLI, here are the install commands"):
+A launch film with no voiceover ("make a 30 second launch film for our
+app, here are three screenshots"):
+[The launch film](docs/video.md#the-launch-film-no-voiceover).
+A narrated launch video of your app or tool, its screens instead of a
+presenter ("make a launch video for my CLI, here are the install commands"):
 [The product demo](docs/video.md#the-product-demo-a-launch-videos-look).
 A video edited like one you like ("make ours like this one", with the
 video attached): [Copy a video you like](docs/video.md#copy-a-video-you-like).
@@ -591,14 +618,15 @@ plugin system, copy the skill folders in by hand (see [Install](#install)).
 
 Partly, and [docs/results.md](docs/results.md) has what there is.
 
-- **Plugin vs plain Claude:** seven checks in `evals/`, scored with and
+- **Plugin vs plain Claude:** the checks in `evals/`, scored with and
   without the plugin by `claude plugin eval`. They test the things a skill
   promises: a No-Go when a subreddit bans self-promotion, no made-up search
-  volumes, no invented facts about a competitor. In the latest run the
-  plugin clearly beat plain Claude on one (asking for a Discord server's
-  rules instead of drafting blind), led by a run on two, tied on three,
-  and lost one (its battlecard stated an absence the source didn't). All
-  of it is published, the loss included.
+  volumes, no invented facts about a competitor. In the latest run, of
+  seven checks, the plugin clearly beat plain Claude on one (asking for a
+  Discord server's rules instead of drafting blind), led by a run on two,
+  tied on three, and lost one (its battlecard stated an absence the source
+  didn't, which the skill now rules out). All of it is published, the loss
+  included. Two newer checks haven't had a run yet.
 - **Real results:** not yet beyond the launch posts. Each skill logs what
   went out, and `python3 scripts/results.py` turns your logs into
   removal rates, medians, and reply rates, with "too few to tell" until
@@ -612,21 +640,30 @@ Partly, and [docs/results.md](docs/results.md) has what there is.
 .claude-plugin/
   plugin.json         # plugin metadata
   marketplace.json     # lets this repo install itself via `marketplace add` (Claude Code and Codex)
-skills/                 # the 14 skills, one SKILL.md each
+skills/                 # the 15 skills, one SKILL.md each
 commands/
   marketing-setup.md    # the /marketing-skill:marketing-setup command
 references/
   brand-voice.md         # shared config every skill reads (hand-edited)
   outreach-strategy.md   # email-outreach's own config: ICP, angle, offer, proof, regions, cadence (hand-edited or guided setup)
   cold-email.md          # how a cold email is written: the four parts, length, subject lines, follow-ups, deliverability, opt-out
+  community-research.md  # how community-post-generator researches each platform's rules, and community-post-examples.md, its worked examples
+  ai-slop.md             # what makes copy or a video read as machine-made, and what to do instead (slop.js measures it)
+  video-setup.md         # what to ask before making videos: where they go, who's in them, which tools and voice
   video-types.md         # 23 marketing video types: goal, short-form beats, and how each gets made (hand-editable)
-  sound-guide.md         # music genres, sound effects, how to pick a project's sonic identity, a hook library, licensed tracks
+  sound-guide.md         # music styles, sound effects, how to pick a project's sonic identity, a hook library, licensed tracks
   hooks.md               # hook patterns by goal, written to work with the sound off, and how to test them
+  visual-design.md       # how a video's look is chosen: style, color, pictures, type, motion, and pace
+  editing-techniques.md  # every editing term by name (whip pan, J-cut, speed ramp) and the setting that makes it
   video-rendering.md     # the local render procedure short-form-video follows
+  realistic-video.md     # generated shots and avatars that sit next to real footage, and when not to use them
   fyp-formats.md         # 22 everyday / FYP formats: why each works, beats, copy at two tones, weekly mix and rotation
   montage-guide.md       # clip-montage's and montage-video's shot order, filming tips, moves, music by mood, and wording rules
+  short-form-video-example.md  # a worked example of short-form-video's output
 docs/                    # the longer guides: video, publishing, community posts, outreach, the template gallery, and results.md (the plugin's own numbers)
 evals/                   # claude plugin eval cases: each runs with and without the plugin, and the difference is scored
+trigger-evals/           # requests that should (and shouldn't) fire each skill
+media/explainer/         # the plugin's own videos, with the scripts that made them; v5 is the launch film
 state/
   content-calendar.md    # calendar/history index (generated + appended to, hand-editable)
   posts/                  # one file per queued post's full content, linked from the index above
@@ -640,20 +677,35 @@ scripts/
   publish_direct.py      # stdlib-only direct-to-platform scaffold (LinkedIn/X/Meta/Reddit/Discord/Slack/Telegram/dev.to/YouTube/Instagram/TikTok), needs your own API credentials (see --help); --metrics reads a post's numbers back
   email_check.py         # stdlib-only: checks drafted cold emails (length, subject, filler openers, placeholders, opt-out, address) and email sequences before they're queued
   outreach_queue.py      # stdlib-only: which queued cold emails may be sent now under your sending mode (drafts / approve / auto), and why the rest wait
+  project.py             # stdlib-only: reads a project's README, manifest, changelog, and commits, so a video starts from what's true
   results.py             # stdlib-only: what the logs add up to (removal rates, medians, reply rates, an A/B significance test), or an eval result's table
   video/
-    render.js            # animated HTML page -> vertical MP4 with an original soundtrack (needs Node, Playwright, ffmpeg)
-    soundtrack.js        # the music and sound-effects synthesizer render.js uses (no dependencies)
+    render.js            # animated HTML page -> MP4 with an original soundtrack (needs Node, Playwright, ffmpeg); --part, --handoff
+    shutter.js           # motion blur: a fast frame is several exposures averaged in linear light, as a camera's shutter does
+    soundtrack.js        # puts a video's music and effects together, and the synthesized styles and sounds
+    score.js             # music on recorded instruments, arranged to a video's own cuts (six styles)
+    foley.js             # recorded sound effects, each timed, placed, and leveled against the music
+    mix.js               # the mixing desk: compression, ducking under the voice, a limiter, -14 LUFS
+    kit.js               # plays the recordings in sounds/: several takes of everything, never the same one twice running
+    sounds/              # the recordings (all CC0), their credits, and build.py, which rebuilds them from the sources
     media.js             # finds stock photos and clips (Pexels, Pixabay, Openverse) and writes their credits
-    check.js             # QA pass over templates: layout lint, cues, fonts, loudness, contact sheets
+    check.js             # QA pass over templates or your pages: layout lint, cues, fonts, loudness, contact sheets
     voice.js             # free local voiceover: a script -> one WAV per line, in a Kokoro stock voice or your own voice cloned by the Voicebox app
     captions.js          # word timing for a voice line, caption chunks, and .srt files
+    film.js              # a launch film's page from a shot list: framing, moves, and the music's cues
     compose.js           # a narrated video page from a script: voice, backgrounds (photos, the 3D mascot, or pixel art), synced captions, the bold look
     montage.js           # a montage page from a client's clips or photos: intake, clip moments and sound, moves, beat-synced cuts, labels, contact end card
     depth.js             # a photo's depth map (free local model), for the montage's 3D camera moves
     brand.js             # applies the Visual Identity to a page: colors, font, logo end card
     cut.js               # a filmed talking-head take: pauses cut, captions, and a page to render it
     graphics.js          # graphics over the picture: lower thirds, callouts, kinetic type, icons, HUD, infographics, UI moments
+    edit.js              # the editing styles, transitions, and camera moves the builders share
+    look.js              # the visual styles: palette, type, captions, texture, and how much moves
+    hook.js              # what type each hook is, what would lose the viewer, and whether three to test really differ
+    fit.js               # how well a picture works behind words: sharpness, exposure, subject, calm room
+    slop.js              # the AI-slop check: a script, a page, a finished video (picture and sound), or any copy
+    realism.js           # prompts, checks, and a finish for generated shots and avatars
+    footage.js           # reads a finished video as numbers: cuts, stills, flashes, detail, and sound
     card.js              # a widescreen video as a vertical short: a card cut into zoomed beats, lines, graphics, an end card
     beats.js             # a music track's tempo, beats, bars, and drops, to cut a video on its beat
     reference.js         # how a reference video is edited (cuts, transitions, pacing, palette, tempo), and a plan to match it

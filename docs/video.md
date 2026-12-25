@@ -624,6 +624,67 @@ scenes open out to the wide frame: more of the room, the stage, the city,
 or the park, and the mascot framed closer. The plugin's own explainer is
 made this way, once vertical and once landscape, from one script.
 
+### The launch film (no voiceover)
+
+A teaser nobody speaks in: a few words at a time set as big as the frame,
+cut against close-ups of your real product, on the beat. The
+[`launch-film`](../skills/launch-film/SKILL.md) skill writes a shot list
+with you, and `film.js` turns it into a film:
+
+```
+---
+title: Tidewater
+format: landscape
+music: percussion
+bpm: 112.5
+---
+1. You built it. [2]
+2. Now sell it. [2] [accent] [by: word]
+3. Posts. / Ads. / Emails. / Videos. [1]
+4. Or just ask. [3] [small] [quiet]
+5. [type: write this week's posts] [6] [hush]
+6. Research. [2] [fill] [in: slam]
+7. [screen: assets/brief.png focus=30,30 zoom=1.6 tilt=8,-16,3] [3]
+8. [screen: assets/brief.png focus=48,42 zoom=2.6] [mark: 30,40,34,5 @1] [3]
+9. Nothing posts | until you say yes. [4] [small] [hush]
+10. Sent. [2] [accent] [fill] [hit: big]
+11. Your marketing, asked for. [end] [10] [url: tidewater.example]
+```
+
+```
+node film.js state/videos/launch.md --list                # each shot's time, framing, and an editor's notes
+node film.js state/videos/launch.md                       # the page, with its layout checked
+node film.js state/videos/launch.md --format portrait     # the same film, framed for a phone
+node render.js state/videos/launch.html launch.mp4 --part 8.5-12   # only that stretch, to work on one cut
+node render.js state/videos/launch.html launch.mp4 --handoff       # and the cut list and sound for an editor
+```
+
+- **Lengths are in beats,** so every cut lands on the music, and the tempo
+  is nudged to one whose beats fall exactly on frames.
+- **The type sizes itself.** Each line breaks where its words can be
+  biggest, and the framing changes from shot to shot (filling the frame,
+  along the foot, one small line, cropped off both sides), because a cut
+  between two pictures of the same size looks like a mistake.
+- **Your product up close:** a screenshot, a screen recording, or an HTML
+  page, framed on the part that matters, tilted, with a slow camera move, a
+  highlighter, or a pointer that clicks.
+- **The music is written to the cut.** It hits every word before the drop,
+  comes in on the first chapter, stops dead for `[hush]`, and lands its
+  last hit where the end card appears.
+- **`--list` gives an editor's notes:** a line up too briefly to read,
+  every shot the same length, two framings too alike, nothing that goes
+  quiet, no ask.
+- **Fast moves blur** the way a camera's do, on every video, not only
+  these (`--no-blur` turns it off).
+- **`--handoff`** hands the film to an editing program: `out.edl` (every
+  cut, for Premiere, Resolve, or Avid), `out-timeline.json` (every cut,
+  hit, and effect), and the music, effects, and voice as separate WAVs.
+
+The plugin's own [launch film](../media/explainer/v5/) is made this way,
+wide and vertical, from [one shot list](../media/explainer/v5/shots.md).
+Every tag is explained at the top of `scripts/video/film.js`. For a video
+someone narrates, use the product demo, next.
+
 ### The product demo (a launch video's look)
 
 The launch videos that get shared don't have a presenter in front of a
@@ -656,7 +717,7 @@ format: landscape
   your real video in a window (a clip of this same video's opening makes
   the "this video made itself" ending).
 - Screens render several frames a second, much faster than the mascot.
-- The plugin's own [launch-video cut](../media/explainer/v4/) is made
+- The plugin's own [narrated launch video](../media/explainer/v4/) is made
   this way.
 
 ### Copy a video you like

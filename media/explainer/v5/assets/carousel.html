@@ -1,0 +1,258 @@
+<!doctype html>
+<!--
+  A launch film, written by scripts/video/film.js from ../carousel.md.
+  Edit the shot list and run film.js again rather than editing this page.
+-->
+<html lang="en"><head><meta charset="utf-8"><title>Tidewater</title>
+<style>
+  @import url("https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=block");
+  @import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400..800&display=block");
+  :root { --W: 1080px; --H: 1080px; --beat: 0.53333s; --ink: #0c0c0e; --paper: #f3f2ee; --accent: #ff5a1f; --on-accent: #0c0c0e; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: var(--W); height: var(--H); overflow: hidden; background: var(--ink); }
+  body { font-family: "Archivo", "Archivo", "Helvetica Neue", Arial, sans-serif; font-weight: 840; text-rendering: geometricPrecision; -webkit-font-smoothing: antialiased; }
+  .ink { --bg: var(--ink); --fg: var(--paper); --pop: var(--accent); }
+  .paper { --bg: var(--paper); --fg: var(--ink); --pop: var(--ink); }
+  .accent { --bg: var(--accent); --fg: var(--on-accent); --pop: var(--paper); }
+  /* a shot is there or it isn't: cuts, not fades */
+  .scene { position: absolute; inset: 0; overflow: hidden; visibility: hidden; animation: on var(--len) linear var(--in); }
+  @keyframes on { from, to { visibility: visible; } }
+  .mv { position: absolute; inset: 0; overflow: hidden; background: var(--bg); color: var(--fg); }
+  .mark { display: none; }
+  /* a push: both shots on one strip, cut where it moves fastest */
+  @keyframes pushIn-left { from { translate: 100% 0; } } @keyframes pushOut-left { to { translate: -100% 0; } }
+  @keyframes pushIn-right { from { translate: -100% 0; } } @keyframes pushOut-right { to { translate: 100% 0; } }
+  @keyframes pushIn-up { from { translate: 0 100%; } } @keyframes pushOut-up { to { translate: 0 -100%; } }
+  @keyframes pushIn-down { from { translate: 0 -100%; } } @keyframes pushOut-down { to { translate: 0 100%; } }
+  /* a zoom through the frame: the picture grows at the same rate on both sides of the cut */
+  @keyframes zoomOut { 0% { scale: 1; visibility: inherit; } 10% { scale: 1.045; visibility: inherit; } 20% { scale: 1.194; visibility: inherit; } 30% { scale: 1.491; visibility: inherit; } 40% { scale: 2.034; visibility: inherit; } 50% { scale: 3.031; visibility: hidden; } 60% { scale: 4.519; visibility: hidden; } 70% { scale: 6.165; visibility: hidden; } 80% { scale: 7.695; visibility: hidden; } 90% { scale: 8.791; visibility: hidden; } 100% { scale: 9.19; visibility: hidden; } }
+  @keyframes zoomIn { 0% { scale: 0.109; visibility: hidden; } 10% { scale: 0.114; visibility: hidden; } 20% { scale: 0.13; visibility: hidden; } 30% { scale: 0.162; visibility: hidden; } 40% { scale: 0.221; visibility: hidden; } 50% { scale: 0.33; visibility: inherit; } 60% { scale: 0.492; visibility: inherit; } 70% { scale: 0.671; visibility: inherit; } 80% { scale: 0.837; visibility: inherit; } 90% { scale: 0.957; visibility: inherit; } 100% { scale: 1; visibility: inherit; } }
+
+  /* words, sized and broken by the script at the foot of the page */
+  .fit { position: absolute; left: 64px; top: 72px; width: 920px; height: 930px; font-size: 100px; font-weight: inherit; line-height: .9; letter-spacing: -.028em; word-spacing: .05em; opacity: 0;
+         display: flex; flex-direction: column; justify-content: center; animation: creep var(--len) linear var(--in) both; transform-origin: 0 50%; }
+  .fit.set { opacity: 1; }
+  .fit em { font-style: normal; color: var(--pop); }
+  .fit.low { justify-content: flex-end; transform-origin: 0 100%; } .fit.high { justify-content: flex-start; transform-origin: 0 0; }
+  .fit.small { transform-origin: 0 50%; letter-spacing: -.012em; font-weight: 560; }
+  .fit.crop { left: 0; width: var(--W); align-items: center; transform-origin: 50% 50%; --from: 1.03; --to: 1.09; }
+  @keyframes creep { from { scale: var(--from, 1); } to { scale: var(--to, 1.028); } }
+  .ln { display: block; white-space: nowrap; overflow: clip; padding: .14em .06em .2em; margin: -.14em -.06em -.2em; width: max-content; }
+  .ln > span { display: inline-block; animation: up .4s cubic-bezier(.16,1,.3,1) calc(var(--in) + var(--k) * .066s) both; }
+  .in-none .ln > span, .in-byword .ln > span { animation: none; }
+  .in-stretch .ln > span { animation: widen .5s cubic-bezier(.16,1,.3,1) calc(var(--in) + var(--k) * .066s) both; }
+  .in-slam { animation: creep var(--len) linear var(--in) both, slam .24s cubic-bezier(.12,.8,.2,1) var(--in) both; }
+  .in-slam .ln > span { animation: none; }
+  @keyframes widen { from { font-stretch: 62%; } }
+  @keyframes slam { from { transform: scale(1.36); } }
+  /* a job crossed off: the bar follows the pen */
+  .struck .ln > span { position: relative; }
+  .struck .ln { overflow: visible; }
+  .struck .ln > span::after { content: ''; position: absolute; left: -.05em; right: -.05em; top: 50%; height: .115em; background: var(--accent); transform-origin: 0 50%;
+                              animation: sweep var(--sweep) cubic-bezier(.4,0,.2,1) calc(var(--in) + var(--pen) + var(--k) * .1s) both; }
+  .accent .struck .ln > span::after { background: var(--pop); }
+  .in-byword .w { visibility: hidden; animation: stay 1s linear calc(var(--in) + var(--k) * var(--beat) / 2) forwards; }
+  @keyframes stay { from, to { visibility: inherit; } } /* never more visible than its shot */
+  @keyframes up { from { translate: 0 112%; } }
+
+  /* a prompt being typed */
+  .ask { position: absolute; font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-weight: 600; line-height: 1.25; letter-spacing: 0; white-space: pre; }
+  .ask i { position: absolute; font-style: normal; visibility: hidden; animation: stay 1s linear calc(var(--in) + var(--t)) forwards; }
+  .ask .sign { position: absolute; left: 0; top: 0; color: var(--accent); }
+  .ask .caret { position: absolute; left: 0; top: .1em; width: 0.6em; height: 1.06em; }
+  .ask .caret u { display: block; width: 86%; height: 100%; background: var(--accent); text-decoration: none; }
+  @keyframes blink { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }
+  @keyframes solid { from, to { opacity: 1; } }
+
+  /* the product, close up */
+  .plane { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .plane > img, .plane > video { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .plane::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--fg) 14%, transparent); border-radius: inherit; }
+  .plane.tilted, .plane.tilted > img, .plane.tilted > video { border-radius: 14px; }
+  .plane.tilted { box-shadow: 0 60px 120px rgba(0,0,0,.42), 0 14px 30px rgba(0,0,0,.28); }
+  .doc { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; background: #fff; color: #17171a; font-weight: 400; border-radius: 10px; }
+  .hl { position: absolute; background: var(--accent); mix-blend-mode: multiply; opacity: .78; transform-origin: 0 50%; border-radius: .2em; animation: sweep .34s cubic-bezier(.5,0,.2,1) var(--at) both; }
+  .ink .hl { mix-blend-mode: normal; opacity: .42; }
+  @keyframes sweep { from { scale: 0 1; } }
+  .ptr { position: absolute; animation: point .62s cubic-bezier(.2,.8,.2,1) calc(var(--at) - .7s) both; }
+  .ptr svg { position: absolute; left: 0; top: 0; overflow: visible; transform-origin: 0 0; animation: press .2s ease-in-out calc(var(--at) - .06s) both; }
+  @keyframes point { from { translate: 380px 300px; opacity: 0; } 25% { opacity: 1; } }
+  @keyframes press { 45% { scale: .84; } }
+  .label { position: absolute; left: 64px; top: 872px; padding: .2em .38em .26em; background: var(--accent); color: var(--on-accent); font-size: 76px; line-height: 1; letter-spacing: -.02em;
+           animation: up .36s cubic-bezier(.16,1,.3,1) var(--in) both; }
+  .label em { font-style: normal; }
+  .stage { position: absolute; inset: 0; container-type: size; }
+  /* text written out a word at a time (data-stream), behind the same cursor the prompt has */
+  .wd { position: relative; white-space: nowrap; visibility: hidden; animation: stay 1s linear calc(var(--in) + var(--t)) forwards; }
+  .blk { visibility: hidden; animation: stay 1s linear calc(var(--in) + var(--t)) forwards; }
+  .written .wd, .written .blk { visibility: inherit; animation: none; } .written .wd::after { display: none; }
+  .wd::after { content: ''; position: absolute; left: calc(100% + .1em); top: .08em; width: .5em; height: 1.08em; background: var(--accent); visibility: hidden; animation: stay var(--d) linear calc(var(--in) + var(--t)); }
+
+  /* the end card */
+  .endcard { position: absolute; left: 64px; top: 72px; width: 920px; height: 930px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+  .endcard .fit { position: relative; left: 0; top: 0; width: 100%; height: 330px; flex: none; justify-content: flex-end; transform-origin: 0 100%; --to: 1; }
+  .endcard .logo { height: 150px; margin-bottom: 26px; }
+  .endcard .logo, .endcard .line, .endcard .url, .endcard .run, .endcard .small { animation: arrive .5s cubic-bezier(.16,1,.3,1) var(--at) both; }
+  @keyframes arrive { from { opacity: 0; translate: 0 34px; } }
+  .endcard .line { font-size: 62px; font-weight: 620; line-height: 1.12; letter-spacing: -.016em; margin-top: 40px; text-wrap: balance; }
+  .endcard .line em { font-style: normal; color: var(--pop); }
+  .endcard .url, .endcard .run { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-weight: 600; margin-top: 58px; line-height: 1.55; }
+  .endcard .url { font-size: 42px; }
+  .endcard .run { padding: 26px 36px; background: color-mix(in srgb, var(--fg) 9%, transparent); border-radius: 12px; }
+  .endcard .run div { padding-left: 2ch; text-indent: -2ch; }
+  .endcard .run span { white-space: nowrap; }
+  .endcard .run b { color: var(--pop); font-weight: 700; }
+  .endcard .cur { display: inline-block; width: .52em; height: 1.02em; vertical-align: -.16em; margin-left: .18em; background: var(--accent); animation: blink 1.06s step-end var(--at) infinite; }
+  .accent .endcard .cur { background: var(--fg); }
+  .endcard .small { font-size: 36px; font-weight: 500; letter-spacing: 0; margin-top: 30px; opacity: .72; }
+</style></head>
+<body class="square" data-size="1080x1080" data-drift="creep" data-duration="9.067" data-drop="1.6" data-music="none">
+  <!-- 1. 0.00s, 3 beats: Speed got us here. -->
+  <section class="scene wordsshot accent" id="s1" data-name="Speed got us here." style="--in:0.0000s;--out:1.5995s;--len:1.6s">
+  <div class="mv">
+    <h1 class="fit fill in-none" data-text="Speed got us here.">Speed got us here.</h1>
+  </div></section>
+  <!-- 2. 1.60s, 6 beats: It won't be the only thing that keeps us here. -->
+  <section class="scene wordsshot ink" id="s2" data-name="It won't be the only thing that keeps us here." style="--in:1.5995s;--out:4.7995s;--len:3.2s">
+  <div class="mv">
+    <h1 class="fit fill in-up" data-text="It won't be the only thing that keeps us here.">It won't be the only thing that keeps us here.</h1>
+  </div></section>
+  <!-- 3. 4.80s, 2 beats: Controls. | Logs. | Permissions. -->
+  <section class="scene wordsshot paper" id="s3" data-name="Controls.  Logs.  Permissions." style="--in:4.7995s;--out:5.8662s;--len:1.067s">
+  <div class="mv">
+    <h1 class="fit fill in-up" data-text="Controls. | Logs. | Permissions.">Controls. Logs. Permissions.</h1>
+  </div></section>
+  <!-- 4. 5.87s, 2 beats: Fast *and* audit-ready. -->
+  <section class="scene wordsshot ink" id="s4" data-name="Fast and audit-ready." style="--in:5.8662s;--out:6.9328s;--len:1.067s">
+  <div class="mv">
+    <h1 class="fit fill in-up" data-text="Fast *and* audit-ready.">Fast <em>and</em> audit-ready.</h1>
+  </div></section>
+  <!-- 5. 6.93s, 4 beats: Has a review ever blocked your team? -->
+  <section class="scene wordsshot accent" id="s5" data-name="Has a review ever blocked your team?" style="--in:6.9328s;--out:9.0662s;--len:2.133s">
+  <div class="mv">
+    <h1 class="fit fill in-up" data-text="Has a review ever blocked your team?">Has a review ever blocked your team?</h1>
+  </div></section>
+  <i class="mark" style="--at:0s" data-accent="hard:at"></i>
+<script>
+// Writes an element's words out one at a time.
+for (const el of document.querySelectorAll('[data-stream]')) {
+  const beat = 0.53333, every = 1 / (parseFloat(el.dataset.stream) || 30);
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), texts = [];
+  while (walk.nextNode()) texts.push(walk.currentNode);
+  let t = (parseFloat(el.dataset.at) || 0) * beat;
+  const all = [];
+  for (const node of texts) {
+    // a bullet, or the rule over a row, comes in with its first word
+    if (node.textContent.trim()) for (let b = node.parentElement; b && el.contains(b); b = b.parentElement) {
+      if (b.classList.contains('blk') || getComputedStyle(b).animationName !== 'none') continue;
+      b.classList.add('blk'); b.style.setProperty('--t', t.toFixed(3) + 's');
+    }
+    const parts = document.createDocumentFragment();
+    for (const piece of node.textContent.split(/(\s+)/)) {
+      if (!piece.trim()) { parts.append(piece); continue; }
+      const w = document.createElement('span'); w.className = 'wd'; w.textContent = piece;
+      w.style.setProperty('--t', t.toFixed(3) + 's'); w.style.setProperty('--d', every.toFixed(3) + 's');
+      parts.append(w); all.push(w); t += every;
+    }
+    node.replaceWith(parts);
+  }
+  if (all.length) all[all.length - 1].style.setProperty('--d', '60s'); // and the cursor waits at the end
+}
+// Breaks and sizes the words so they're as big as their frame allows. A family that comes in every width
+// has each line set to the same measure by its width, the way a poster is, not by stretching it.
+window.renderReady = document.fonts.load('840 100px "Archivo"').then(() => document.fonts.ready).then(() => {
+  const RANGE = [62,125];
+  const probe = document.body.appendChild(Object.assign(document.createElement('span'), { style: 'position:absolute;visibility:hidden;white-space:nowrap;left:0;top:0' }));
+  const measure = (text, wide, like) => { // its width, in ems
+    probe.textContent = text;
+    Object.assign(probe.style, { fontSize: '100px', letterSpacing: like.ls, wordSpacing: '.05em', fontWeight: like.weight, fontStretch: wide + '%' });
+    return probe.getBoundingClientRect().width / 100;
+  };
+  const splits = (list, n) => { // every way to break the words into n lines, in order
+    if (n === 1) return [[list.join(' ')]];
+    const out = [];
+    for (let i = 1; i <= list.length - n + 1; i++) for (const rest of splits(list.slice(i), n - 1)) out.push([list.slice(0, i).join(' '), ...rest]);
+    return out;
+  };
+  const LEAD = .84; // from one line's foot to the next, in ems, set this big
+  // set that tight, the tail of a "g" lands on the "h" under it: how far apart these lines have to be for
+  // nothing to touch, from where each letter really is
+  const pen = document.createElement('canvas').getContext('2d');
+  const reach = new Map();
+  const letters = (text, wide, like) => {
+    measure(text, wide, like);
+    pen.font = like.weight + ' 100px "Archivo"';
+    const spot = document.createRange(), out = [];
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i], key = like.weight + c;
+      if (/\s/.test(c)) continue;
+      if (!reach.has(key)) { const m = pen.measureText(c); reach.set(key, [m.actualBoundingBoxAscent / 100, m.actualBoundingBoxDescent / 100]); }
+      spot.setStart(probe.firstChild, i); spot.setEnd(probe.firstChild, i + 1);
+      const box = spot.getBoundingClientRect();
+      out.push([box.left / 100, box.right / 100, ...reach.get(key)]);
+    }
+    return out;
+  };
+  const leading = (rows, need) => {
+    rows.slice(1).forEach((below, k) => {
+      for (const [a, b, , down] of rows[k]) for (const [c, d, up] of below) if (a < d + .02 && c < b + .02) need = Math.max(need, down + up + .045);
+    });
+    return need;
+  };
+  for (const el of document.querySelectorAll('.fit')) {
+    const cs = getComputedStyle(el);
+    const like = { ls: '-.028em', weight: cs.fontWeight };
+    const raw = el.dataset.text.trim();
+    const kind = ['low', 'high', 'small', 'crop', 'name'].find((k) => el.classList.contains(k)) || 'fill';
+    const W = el.clientWidth, H = el.clientHeight, tall = innerHeight > innerWidth;
+    const plain = raw.replace(/\*/g, '');
+    const fixed = plain.includes('|') ? [plain.split('|').map((x) => x.trim()).filter(Boolean)] : null;
+    const list = plain.split(/\s+/);
+    const most = kind === 'name' ? (tall ? 2 : 1) : kind === 'crop' ? 1 : kind === 'small' ? 3 : Math.min(tall ? 5 : 3, list.length);
+    const options = fixed || Array.from({ length: most }, (_, i) => i + 1).filter((n) => n <= list.length).flatMap((n) => splits(list, n));
+    const room = { fill: [W, H], low: [W * (tall ? 1 : .8), H * .62], high: [W * (tall ? 1 : .8), H * .62], small: [W * (tall ? .94 : .62), H * .4], crop: [innerWidth * 1.07, H * 1.2], name: [W, H] }[kind];
+    const narrow = RANGE ? Math.max(RANGE[0], kind === 'small' ? 96 : 70) : 100, wide = RANGE ? (kind === 'small' ? 100 : RANGE[1]) : 100;
+    const cap = kind === 'small' ? (tall ? 88 : 100) : kind === 'low' || kind === 'high' ? (tall ? 300 : 340) : 900;
+    const least = kind === 'small' ? 1.02 : LEAD; // small, it needs the usual room between its lines
+    const even = kind === 'low' || kind === 'high' || kind === 'small'; // these keep their own lengths; the rest fill the measure
+    const sizeAt = (lines, lead) => Math.min(room[0] / Math.max(...lines.map((x) => measure(x, narrow, like))), room[1] / (.74 + lead * (lines.length - 1)), cap);
+    const widths = (lines, size) => { // each line set to the measure by its width
+      if (!RANGE) return lines.map(() => 100);
+      const goal = Math.min(room[0], even ? Math.max(...lines.map((x) => measure(x, 100, like))) * size : room[0]);
+      return lines.map((text) => {
+        let lo = narrow, hi = wide;
+        for (let i = 0; i < 12; i++) { const mid = (lo + hi) / 2; if (measure(text, mid, like) * size > goal) hi = mid; else lo = mid; }
+        return +lo.toFixed(1);
+      });
+    };
+    // bigger is better, and between two about as big, the one with fewer, fuller lines
+    const rate = (lines, size) => size * (.7 + .3 * lines.reduce((s, x) => s + Math.min(1, measure(x, wide, like) * size / room[0]), 0) / lines.length) * (1 - .03 * lines.length);
+    const best = options.map((lines) => ({ lines, score: rate(lines, sizeAt(lines, least)) })).sort((x, y) => y.score - x.score).slice(0, 8).map(({ lines }) => {
+      let size = sizeAt(lines, least), set = widths(lines, size);
+      const lead = leading(lines.map((x, k) => letters(x, set[k], like)), least);
+      if (lead > least) { size = sizeAt(lines, lead); set = widths(lines, size); }
+      return { lines, size, set, lead, score: rate(lines, size) };
+    }).sort((x, y) => y.score - x.score)[0];
+    el.style.fontSize = best.size.toFixed(1) + 'px';
+    el.style.lineHeight = best.lead.toFixed(3);
+    // what's lit, by word, so the marks survive the line breaks
+    const lit = []; let on = false;
+    for (const w of raw.split(/[\s|]+/).filter(Boolean)) { const opens = w.startsWith('*'), shuts = /\*[^\w]*$/.test(w) && (w.length > 1); lit.push(on || opens); on = (on || opens) && !shuts; }
+    el.textContent = '';
+    let n = 0;
+    best.lines.forEach((text, k) => {
+      const ln = document.createElement('span'); ln.className = 'ln'; ln.style.setProperty('--k', k);
+      const run = document.createElement('span');
+      for (const [i, w] of text.split(' ').entries()) {
+        if (i) run.append(' ');
+        const word = document.createElement(lit[n] ? 'em' : 'span'); word.className = 'w'; word.style.setProperty('--k', n); word.textContent = w; run.append(word); n++;
+      }
+      ln.append(run); el.append(ln);
+      if (RANGE) run.style.fontStretch = best.set[k] + '%';
+    });
+    el.classList.add('set');
+  }
+  probe.remove();
+});
+</script>
+</body></html>

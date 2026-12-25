@@ -97,10 +97,16 @@ class Stage {
     this.layers = [];
   }
 
-  /** One recording, `gain` dB against the others in this effect, `at` seconds from the cue. */
-  put(sound, { at = 0, gain = 0, vel = 0.7, note = null, rate = 1, ...o } = {}) {
+  /** One recording, `gain` dB against the others in this effect, `at` seconds from the cue. `skip`: start
+   *  that many seconds into it, still on the cue, so a long recording doesn't open the same way each time. */
+  put(sound, { at = 0, gain = 0, vel = 0.7, note = null, rate = 1, skip = 0, ...o } = {}) {
     const take = this.hands.take(sound, vel, note);
     const speed = rate * (note !== null && take.note !== null ? 2 ** ((note - take.note) / 12) : 1 + this.rng.n(0.012));
+    if (skip) {
+      const long = (take.L.length - 2 - take.sync) / SR - skip;
+      at -= skip / speed;
+      o = { ...o, from: take.sync + Math.round(skip * SR), dur: (o.dur ?? Infinity) + skip / speed, shape: (x) => Math.min(1, (x * long) / 0.004) };
+    }
     this.layers.push({ take, at, o: { gain, rate: speed, pan: Array.isArray(this.cue.pan) ? 0 : this.cue.pan || 0, ...o } });
   }
 
@@ -148,7 +154,7 @@ const RECIPES = {
   pop(s, k) { s.put('mouthpop', { rate: 1 + 0.07 * Math.min(5, k) }); s.put('tap', { gain: -9, rate: 1.5 }); },
   snap(s) { s.put('snap'); },
   clink(s) { s.put('clink'); },
-  pencil(s) { s.put('pencil', { dur: s.cue.dur || 0.7, release: 0.08, from: Math.floor(s.rng.u() * 0.4 * SR) }); },
+  pencil(s) { s.put('pencil', { dur: s.cue.dur || 0.7, release: 0.08, skip: 0.02 + s.rng.u() * 0.4 }); },
   knock(s) { s.put('thud', { vel: 0.6 }); s.put('thud', { at: 0.17, vel: 0.6, gain: -2 }); },
   thud(s) { s.put('thud', { vel: 0.8 }); s.put('cloth', { gain: -12 }); },
   clap(s) { for (const [i, pan] of [-0.4, 0, 0.45].entries()) s.put('clap', { at: 0.004 * i, pan, gain: -4 * (i % 2), vel: 0.8 }); },

@@ -33,6 +33,7 @@ const STYLES = {
 const PITCH = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
 const SCALE = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10] };
 const STRENGTH = { X: 1, x: 0.76, o: 0.48, g: 0.2 };
+const TAG = 1.5; // beats the hook's first three notes take, leading into the last hit
 
 // ---------- who plays, and where they stand ----------
 // gain: level in the mix, dB. pan: where they stand. lag: ms behind (or ahead of) the beat, which
@@ -123,36 +124,53 @@ function findTempo(style, { drop = 0, moments = [], end = null } = {}) {
 
 // ---------- the plan ----------
 
+/**
+ * When the last hit lands, in seconds: where the page says (`end`), on the cut to the brand's end card
+ * (`card`, if it isn't up much longer than the hit takes to ring out), or on the beat that leaves the
+ * best ring-out. `said` is when the last spoken word ends: the hit stays clear of it, and so does the
+ * run-up to it (`lead`, in beats) where there's room.
+ */
+function landing({ duration, drop, beat, ring, end = null, card = null, said = 0, lead = 0 }) {
+  if (end) return end;
+  if (card && card > drop + beat && duration - card <= ring + 1.2) return card;
+  const ideal = Math.max(drop, duration - ring);
+  for (const after of said && said < duration - 0.6 ? [said + lead * beat, said] : [0]) {
+    let best = null;
+    let least = Infinity;
+    for (let k = 0; drop + k * beat <= duration - (after > said ? 0.9 : 0.5); k++) {
+      const t = drop + k * beat;
+      if (t < after) continue;
+      const cost = Math.abs(t - ideal) + (k % 4 === 0 ? 0 : k % 4 === 2 ? 0.25 : 0.7);
+      if (cost < least) { least = cost; best = t; }
+    }
+    if (best !== null) return best;
+  }
+  return Math.max(drop, Math.min(duration - 0.5, said));
+}
+
 /** Lays the video out in bars: what each one is for, and where the music stops and lands. */
-function layOut({ style, duration, drop, breaks, intro, bpm, end: wanted, energy }) {
+function layOut({ style, duration, drop, breaks, hush = [], intro, bpm, end: wanted, card, said, tag = false, energy }) {
   const beat = 60 / bpm;
   const bar = 4 * beat;
   const ring = Math.min(STYLES[style].ring, Math.max(0.9, duration * 0.1));
-  // The last hit: on the page's own moment if it names one, or the beat that leaves the best ring-out
-  let end = wanted;
-  if (!end) {
-    const ideal = Math.max(drop, duration - ring);
-    let least = Infinity;
-    for (let k = 0; drop + k * beat <= duration - 0.5; k++) {
-      const t = drop + k * beat;
-      const cost = Math.abs(t - ideal) + (k % 4 === 0 ? 0 : k % 4 === 2 ? 0.25 : 0.7);
-      if (cost < least) { least = cost; end = t; }
-    }
-    if (!end) end = drop;
-  }
+  const end = landing({ duration, drop, beat, ring, end: wanted, card, said, lead: tag ? TAG : 0 });
   const before = drop > 0.05 ? Math.ceil(drop / bar - 0.02) : 0;
   const after = Math.max(0, Math.ceil((end - drop) / bar - 0.02));
   let windows = breaks.map(([a, b]) => [Math.round((a - drop) / bar), Math.max(Math.round((a - drop) / bar) + 1, Math.round((b - drop) / bar))]).filter(([a, b]) => b > 0 && a < after);
-  if (!breaks.length && after >= 14) { // a long run of one groove needs a rest even if nobody asked
+  if (!breaks.length && !hush.length && after >= 14) { // a long run of one groove needs a rest even if nobody asked
     const a = Math.max(4, Math.round(after * 0.55 / 4) * 4);
     windows = [[a, a + 2]];
   }
   const inBreak = (b) => windows.some(([a, z]) => b >= a && b < z);
-  const lastBreakEnd = windows.length ? Math.max(...windows.map(([, z]) => z)) : Infinity;
+  // a bar that's mostly inside a full stop isn't played at all, and what follows one comes back whole
+  const stopped = (b) => hush.reduce((sum, [a, z]) => sum + Math.max(0, Math.min(z, drop + (b + 1) * bar) - Math.max(a, drop + b * bar)), 0) > 0.6 * bar;
+  const ends = [...windows.map(([, z]) => z), ...hush.map(([, z]) => Math.round((z - drop) / bar)).filter((b) => b > 0)];
+  const lastBreakEnd = ends.length ? Math.max(...ends) : Infinity;
   const bars = [];
   for (let b = -before; b < after; b++) {
     let part;
-    if (b < 0) part = intro === 'silence' ? 'rest' : b === -1 || (b === -2 && before >= 5) ? 'build' : 'intro';
+    if (stopped(b)) part = 'rest';
+    else if (b < 0) part = intro === 'silence' ? 'rest' : b === -1 || (b === -2 && before >= 5) ? 'build' : 'intro';
     else if (inBreak(b)) part = 'break';
     else if (b >= lastBreakEnd) part = 'full';
     else part = b < 4 ? 'groove' : 'more';
@@ -170,7 +188,11 @@ function layOut({ style, duration, drop, breaks, intro, bpm, end: wanted, energy
   }
   // the held breath: everything stops just before the drop, so the drop has something to land in
   const breath = drop > 1.2 && intro !== 'silence' ? (drop >= 4.5 ? 2 : 1) * beat : 0;
-  return { beat, bar, drop, end, bars, ring: duration - end, breath: [drop - breath, drop], after, before };
+  // the groove stops for the tag, and before a last hit the page has put off the beat, so that sounds meant
+  const tagged = tag && end - TAG * beat > drop + 0.9 * beat && !hush.some(([a, z]) => a < end - 0.05 && z > end - TAG * beat);
+  const astray = Math.abs((end - drop) / beat - Math.round((end - drop) / beat)) * beat;
+  const stop = end - (tagged ? TAG * beat + 0.05 : astray > 0.04 ? 0.4 * beat : 0.03);
+  return { beat, bar, drop, end, stop, tagged, bars, ring: duration - end, breath: [drop - breath, drop], hush, after, before };
 }
 
 // ---------- playing ----------
@@ -185,6 +207,7 @@ class Session {
     const n = Math.floor(opts.duration * SR);
     this.bus = { feet: new Bus(n), drums: new Bus(n), claps: new Bus(n), low: new Bus(n), keys: new Bus(n), bows: new Bus(n) };
     this.lean = () => 0; // how much louder or softer the players lean in at a time, dB
+    this.notes = []; // everything played, for a picture of the score or an editing program
     this.tonic = PITCH[opts.key] ?? 0;
     this.swing = 0; // how late the second of each pair falls: 0 is straight, 0.33 a triplet
     this.per = 2; // the pairs swing works on, in sixteenths: 1 swings sixteenths, 2 swings eighths
@@ -203,8 +226,9 @@ class Session {
 
   /** Whether a player may play here: not in the held breath, past the end, or on top of an accent. */
   free(t, part, pickup) {
-    if (t < -0.02 || t >= this.end - 0.03) return false;
+    if (t < -0.02 || t >= this.stop) return false;
     if (!pickup && t >= this.breath[0] - 0.03 && t < this.breath[1] - 0.03) return false;
+    if (this.hush.some(([a, z]) => t >= a - 0.03 && t < z - 0.03)) return false;
     for (const h of this.marks) {
       if (part && Math.abs(t - h.time) < 0.075) return false;
       if (h.strength === 'big' && t > h.time + 0.05 && t < h.time + 0.8 * this.beat) return false; // a big one gets room
@@ -220,8 +244,14 @@ class Session {
     const take = this.hands.take(sound, v, note);
     const when = exact ? t : t + (who.lag + this.rng.n(who.loose)) / 1000;
     const rate = note !== null && take.note !== null ? 2 ** ((note - take.note) / 12) : exact ? 1 : 1 + this.rng.n(0.004);
+    if (when > -0.05) this.notes.push({ time: Math.round(Math.max(0, when) * 1000) / 1000, player: sound, section: who.bus, strength: Math.round(v * 100) / 100, ...(note === null ? {} : { note }) });
+    // a full stop is a hand on the strings and the cymbals, not just nobody playing; an accent on
+    // the stop itself gets a moment to ring first
+    const rest = this.hush.find(([a, z]) => when < z - 0.03 && when + dur > a);
+    const stop = rest && Math.max(rest[0] - when, when > rest[0] - 0.05 ? 0.8 : 0);
     this.bus[who.bus].play(take, when, {
-      gain: who.gain + gain + 30 * Math.log10(v) + this.lean(t), pan: pan ?? who.pan ?? 0, rate, dur, release: release ?? (note === null ? 0.15 : 0.18), shape, width, reverse,
+      gain: who.gain + gain + 30 * Math.log10(v) + this.lean(t), pan: pan ?? who.pan ?? 0, rate, dur: rest ? Math.min(dur, stop) : dur,
+      release: rest ? (stop >= 0.8 ? 0.5 : 0.16) : release ?? (note === null ? 0.15 : 0.18), shape, width, reverse,
     });
     return when;
   }
@@ -264,6 +294,33 @@ class Session {
     const min = Math.min(...notes) + at;
     const shift = Math.ceil((lowest - min) / 12) * 12;
     return notes.map((n) => n + at + shift);
+  }
+
+  /** A degree of the scale (0 is home), as the note a player whose range starts at `low` would choose. */
+  degree(deg, low) {
+    const i = ((deg % 7) + 7) % 7;
+    const base = this.within(this.tonic + 60, low, low + 11);
+    return base + SCALE[this.opts.mode][i] + 12 * Math.floor(deg / 7);
+  }
+
+  /** The sonic logo: the hook's first notes, played by the whole band as a tag while the groove stops, and
+   *  home on the last hit. players: [sound, the bottom of its range, how it's played] */
+  tag(players) {
+    if (!this.tagged) return;
+    const opening = this.opts.motif.notes.slice(0, TAG * 2);
+    const off = this.per === 2 ? this.swing * 2 * this.beat / 4 : 0; // the eighths between the beats swing too
+    const step = this.beat / 2;
+    const from = opening.length * step;
+    // home is an octave up if the tune has climbed to it
+    const climb = (opening[opening.length - 1]?.deg ?? 0) > 3 ? 7 : 0;
+    for (const [sound, low, { vel = 0.85, gain = 0, long = 0.92, last = true } = {}] of players) {
+      const pitched = low !== null;
+      opening.forEach((n, i) => {
+        const t = this.end - from + i * step + ((opening.length - i) % 2 ? off : 0);
+        this.play(sound, t, vel * (i === 0 ? 1 : 0.92), { sure: true, gain, ...(pitched ? { note: this.degree(n.deg, low), dur: step * long, release: 0.09 } : {}) });
+      });
+      if (last && pitched) this.play(sound, this.end, Math.min(1, vel * 1.1), { sure: true, gain, note: this.degree(climb, low), dur: this.ring * 0.8, release: 0.6 });
+    }
   }
 
   /** The brand's own hook (data-motif), for bars that have room for a tune. */
@@ -754,22 +811,24 @@ const slice = (bus, a, b) => ({ L: bus.L.subarray(Math.max(0, Math.floor(a * SR)
 /**
  * @param {{style: string, duration: number, drop?: number, bpm?: number, key?: string, mode?: string,
  *          energy?: number, motif?: {notes: object[], beats: number}|null, breaks?: Array<[number, number]>,
- *          intro?: string, end?: number, cuts?: number[], hits?: Array<{time: number, strength: string}>,
- *          seed?: string}} opts  breaks and end in seconds; cuts are the scene changes, to choose a tempo by
- * @returns {{L: Float32Array, R: Float32Array, stems: object, bpm: number, end: number, sections: object[]}}
+ *          hush?: Array<[number, number]>, intro?: string, end?: number, cuts?: number[],
+ *          hits?: Array<{time: number, strength: string}>, seed?: string}} opts  breaks (thinner), hush (a full
+ *        stop) and end in seconds; cuts are the scene changes, to choose a tempo by
+ * @returns {{L: Float32Array, R: Float32Array, stems: object, bpm: number, end: number, sections: object[], notes: object[]}}
  */
 function buildScore(opts) {
   const spec = STYLES[opts.style];
   if (!spec) throw new Error(`no recorded style called "${opts.style}"`);
   const drop = Math.max(0, opts.drop || 0);
-  const hits = (opts.hits || []).filter((h) => h.time > 0.05 && h.time < opts.duration - 0.3 && Math.abs(h.time - drop) > 0.08);
+  const hits = (opts.hits || []).filter((h) => h.time >= 0 && h.time < opts.duration - 0.3 && Math.abs(h.time - drop) > 0.08);
   const moments = [...(opts.cuts || []).map((time) => ({ time, weight: 1 })), ...hits.map((h) => ({ time: h.time, weight: 1.5 }))];
   const bpm = opts.bpm || findTempo(opts.style, { drop, moments, end: opts.end });
   const energy = Math.min(5, Math.max(1, Math.round(opts.energy || 3)));
   const key = opts.key || spec.key;
   const mode = opts.mode === 'major' || opts.mode === 'minor' ? opts.mode : spec.mode;
-  const plan = layOut({ style: opts.style, duration: opts.duration, drop, breaks: opts.breaks || [], intro: opts.intro, bpm, end: opts.end, energy });
+  const plan = layOut({ style: opts.style, duration: opts.duration, drop, breaks: opts.breaks || [], hush: opts.hush || [], intro: opts.intro, bpm, end: opts.end, energy });
 
+  let played = [];
   const perform = (lean) => {
     const c = new Session({ ...opts, key, mode, bpm, energy, hits: hits.filter((h) => h.time < plan.end - 0.1) }, plan);
     if (lean) c.lean = lean;
@@ -778,7 +837,8 @@ function buildScore(opts) {
     c.chordAt = (t, chords) => chords[(((Math.floor((t - drop) / plan.bar + 1e-3)) % 4) + 4) % 4];
     PLAY[opts.style](c);
     if (drop > 0.3) {
-      if (opts.intro !== 'silence') {
+      // (with a full stop right up to the drop, the silence is the run-up)
+      if (opts.intro !== 'silence' && !(opts.hush || []).some(([a, b]) => a < drop - 0.05 && b > drop - 0.3)) {
         if (plan.breath[1] - plan.breath[0] > 0.1) c.pickup();
         // a cymbal swelling into the drop, if there's room for one
         const lead = drop - 0.15;
@@ -791,6 +851,7 @@ function buildScore(opts) {
     for (const h of c.accents) c.accent(h.time, h.strength || 'hard');
     c.finish(plan.end);
     voicing(c.bus, opts.style);
+    played = c.notes;
     return c.bus;
   };
 
@@ -858,7 +919,8 @@ function buildScore(opts) {
   const from = plan.end + Math.min(1.2, (opts.duration - plan.end) * 0.3);
   const fall = (t) => (t <= from ? 1 : db(-28 * ((t - from) / (opts.duration - from)) ** 1.2));
   for (const s of [out, ...Object.values(stems)]) s.ride(fall);
-  return { L: out.L, R: out.R, stems, bpm, end: plan.end, beat: plan.beat, sections: plan.bars.map(({ start, part }) => ({ start, part })) };
+  return { L: out.L, R: out.R, stems, bpm, end: plan.end, beat: plan.beat, sections: plan.bars.map(({ start, part }) => ({ start, part })),
+    notes: played.sort((a, b) => a.time - b.time) };
 }
 
 module.exports = { STYLES, buildScore, findTempo, layOut, scoreReady: ready };

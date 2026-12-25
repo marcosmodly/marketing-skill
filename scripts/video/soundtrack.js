@@ -24,6 +24,8 @@
  * - data-intro="silence": no intro. The hook plays over silence (the voice alone) and the music
  *   lands all at once on the drop: the sound-drop hook (references/hooks.md, "Audio hooks").
  * - data-break="8.5-13.5": thins the music out under quieter moments.
+ * - data-hush="19.2-22.4": a full stop. The players stop dead and the room goes quiet until the second
+ *   time, when everything comes back. Put a data-accent on that moment to have it land.
  * - data-end: when the last hit lands, in seconds, for the recorded styles (they pick one that
  *   leaves room to ring out when it isn't given).
  *
@@ -1365,8 +1367,8 @@ function playLead(lead, send, rng, sound, midi, dur, t, energy) {
  * @param {Array<{sound: string, time: number}>} cues  sound effects to place, from the page's data-sfx;
  *        foley.js says what else a cue can carry
  * @param {{duration: number, music?: string, drop?: number, bpm?: number, key?: string, mode?: string,
- *          energy?: number, motif?: string, breaks?: Array<[number, number]>, intro?: string, end?: number,
- *          cuts?: number[], hits?: Array<{time: number, strength: string}>, under?: {L, R}}} opts
+ *          energy?: number, motif?: string, breaks?: Array<[number, number]>, hush?: Array<[number, number]>,
+ *          intro?: string, end?: number, cuts?: number[], hits?: Array<{time: number, strength: string}>, under?: {L, R}}} opts
  *        cuts and hits: when the picture changes, and the moments the music plays an accent on, for
  *        the recorded styles; under: a track the effects have to be heard over, when it isn't ours
  * @returns {{music: {L, R}|null, effects: {L, R}|null, silent: boolean, plan: object|null, notes: string[]}}
@@ -1394,7 +1396,7 @@ function buildSoundtrack(cues, opts) {
     if (opts.motif) try { motif = parseMotif(opts.motif); } catch { /* checkMusic has said so */ }
     const score = buildScore({ ...opts, style: genreName, motif, seed: String(opts.motif || '') });
     music = { L: score.L, R: score.R };
-    plan = { bpm: score.bpm, end: score.end, sections: score.sections };
+    plan = { bpm: score.bpm, end: score.end, sections: score.sections, notes: score.notes };
   } else {
     let motif;
     try {
@@ -1421,7 +1423,7 @@ function buildSoundtrack(cues, opts) {
       }, key);
       // synthesized noise carries energy right up to 24 kHz, which no phone plays and which
       // makes peaks between the samples
-      music = eq({ L: Float32Array.from(music.L), R: Float32Array.from(music.R) }, 'low', 16000);
+      music = hushed(eq({ L: Float32Array.from(music.L), R: Float32Array.from(music.R) }, 'low', 16000), opts.hush);
     }
   }
 
@@ -1440,6 +1442,20 @@ function buildSoundtrack(cues, opts) {
   synthesizeEffects(sfx, rest, { key, mode, chordAt, seed: opts.motif || '' });
   heard += rest.filter((c) => c.time < duration).length;
   return { music, effects: heard ? sfx : null, silent: !music && !heard, plan, notes };
+}
+
+/** Finished music with a full stop cut into it: out in a tenth of a second, back in at once. The
+ *  recorded styles do better (score.js stops the players), since only they know who's playing. */
+function hushed(music, windows = []) {
+  for (const [a, z] of windows) {
+    const [from, to] = [Math.max(0, Math.round((a - 0.02) * SR)), Math.min(music.L.length, Math.round((z - 0.02) * SR))];
+    for (let i = from; i < to; i++) {
+      const g = Math.max(0, 1 - (i - from) / (0.1 * SR), 1 - (to - i) / (0.01 * SR)) ** 2;
+      music.L[i] *= g;
+      music.R[i] *= g;
+    }
+  }
+  return music;
 }
 
 /** A copy at the average level the effects are placed against. */
@@ -1494,4 +1510,4 @@ function synthesizeEffects(sfx, cues, { key, mode, chordAt, seed }) {
   }
 }
 
-module.exports = { buildSoundtrack, parseMotif, SOUNDS, RECORDED, GENRES, SAMPLE_RATE: SR };
+module.exports = { buildSoundtrack, hushed, parseMotif, SOUNDS, RECORDED, GENRES, SAMPLE_RATE: SR };

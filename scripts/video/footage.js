@@ -5,6 +5,7 @@
  * slop.js and realism.js build their checks on it.
  */
 const { spawnSync } = require('child_process');
+const { SR, filter } = require('./kit');
 
 const run = (cmd, args, maxBuffer = 1 << 29) => spawnSync(cmd, args, { maxBuffer });
 
@@ -187,6 +188,91 @@ function envelope(file, { step = 1 / 30, limit = 90, from = 0 } = {}) {
   return out;
 }
 
+// Flashing, the way WCAG 2.3.1 counts it: a quarter of the picture or more going lighter and darker again by
+// a tenth of full brightness, all at once (edges sliding past aren't a flash), with the darker side under
+// 0.8. { most, at }: the most flashes in any one second, and when that second starts. More than three can
+// set off a seizure.
+function flashing(frames) {
+  const lum = Float32Array.from({ length: 256 }, (_, v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+  const cells = frames.w * frames.h;
+  const far = new Float32Array(cells); // how far each cell has gone since it last turned
+  const way = new Int8Array(cells);
+  const turns = new Uint16Array(cells); // its turns in the last second
+  const tally = new Uint32Array(1024); // cells by number of turns
+  tally[0] = cells;
+  const second = Math.max(1, Math.round(frames.fps));
+  const log = []; // per frame, the cells that turned darker and the cells that turned lighter
+  for (let i = 0; i < frames.count; i++) {
+    const f = frames.at(i);
+    const now = [[], []];
+    for (let k = 0; k < cells; k++) {
+      const v = lum[f[k]];
+      if (!i) { far[k] = v; continue; }
+      if (way[k] >= 0 && far[k] - v >= 0.1 && v < 0.8) { if (way[k]) now[0].push(k); way[k] = -1; far[k] = v; }
+      else if (way[k] <= 0 && v - far[k] >= 0.1 && far[k] < 0.8) { if (way[k]) now[1].push(k); way[k] = 1; far[k] = v; }
+      else if (way[k] > 0 ? v > far[k] : way[k] < 0 ? v < far[k] : false) far[k] = v;
+    }
+    log.push(now);
+  }
+  // Only what turns together counts: a quarter of the picture the same way in one frame, or over a few frames
+  // while little of it goes the other way. Something moving fast turns as much darker as lighter.
+  const near = (i, d) => (log[i - 1]?.[d].length || 0) + log[i][d].length + (log[i + 1]?.[d].length || 0);
+  const together = log.map((now, i) => now.flatMap((list, d) => (list.length >= cells / 4 || (near(i, d) >= cells / 4 && near(i, 1 - d) < near(i, d) / 3) ? list : [])));
+  let best = { most: 0, at: 0 };
+  for (let i = 0; i < frames.count; i++) {
+    for (const k of together[i]) { tally[turns[k]]--; tally[++turns[k]]++; }
+    if (i >= second) for (const k of together[i - second]) { tally[turns[k]]--; tally[--turns[k]]++; }
+    let over = 0;
+    let q = 60;
+    while (q > 0 && (over += tally[q]) < cells / 4) q--;
+    const flashes = Math.floor((q + 1) / 2); // the turn before the first one counted is the other half of it
+    if (q && flashes > best.most) best = { most: flashes, at: Math.max(0, (i - second) / frames.fps) };
+  }
+  return best;
+}
+
+// What a mixer reads off the meters, or null without sound: how loud it is and how far that swings, how it
+// opens, where it stops, how wide and how sharp it is, and whether it's chopped off at the end. Levels are dB.
+function hearing(file, { limit = 600 } = {}) {
+  const meter = run('ffmpeg', ['-hide_banner', '-nostats', '-t', String(limit), '-i', file, '-vn', '-af', 'ebur128=peak=true', '-f', 'null', '-']);
+  const text = String(meter.stderr || '');
+  const summary = text.slice(text.lastIndexOf('Summary:'));
+  const read = (re) => parseFloat((re.exec(summary) || [])[1]);
+  const lufs = read(/I:\s+(-?[\d.]+) LUFS/);
+  const pcm = run('ffmpeg', ['-v', 'error', '-t', String(limit), '-i', file, '-vn', '-ac', '2', '-ar', String(SR), '-f', 'f32le', '-'], 1 << 30).stdout;
+  const n = Math.floor((pcm ? pcm.length : 0) / 8);
+  if (!n || !(lufs > -69)) return null;
+  const L = new Float32Array(n);
+  const R = new Float32Array(n);
+  for (let i = 0; i < n; i++) { L[i] = pcm.readFloatLE(i * 8); R[i] = pcm.readFloatLE(i * 8 + 4); }
+  const db = (power) => 10 * Math.log10(power + 1e-12);
+  const power = (bus, a = 0, b = n) => { let sum = 0; for (let i = a; i < b; i++) sum += bus.L[i] ** 2 + bus.R[i] ** 2; return sum / Math.max(1, b - a) / 2; };
+  const all = power({ L, R });
+  const step = Math.round(SR * 0.01);
+  const level = Array.from({ length: Math.floor(n / step) }, (_, k) => db(power({ L, R }, k * step, (k + 1) * step) / all)); // each 10 ms, against the whole
+  const over = (t, long) => { const x = level.slice(Math.max(0, Math.round(t * 100)), Math.round((t + long) * 100)); return x.length ? db(mean(x.map((v) => 10 ** (v / 10)))) : -120; };
+  const seconds = n / SR;
+  // the stops: half a second and more at least 18 dB under the rest, once it has started and before it ends
+  const stops = [];
+  let from = null;
+  for (let t = 0.3; t < seconds - 0.8; t += 0.05) {
+    if (over(t, 0.05) < -18) { if (from === null) from = t; } else if (from !== null) { if (t - from >= 0.5) stops.push([+from.toFixed(2), +t.toFixed(2)]); from = null; }
+  }
+  // a voice sits in the middle, so the width is read where instruments and rooms spread: 400 Hz to 4 kHz
+  const mids = filter(filter({ L: Float32Array.from(L), R: Float32Array.from(R) }, 'high', 400), 'low', 4000);
+  let mid = 0;
+  let side = 0;
+  for (let i = 0; i < n; i++) { mid += (mids.L[i] + mids.R[i]) ** 2; side += (mids.L[i] - mids.R[i]) ** 2; }
+  const edge = filter(filter({ L: Float32Array.from(L), R: Float32Array.from(R) }, 'high', 2800), 'low', 7000);
+  return {
+    lufs, range: read(/LRA:\s+([\d.]+) LU/), peak: read(/Peak:\s+(-?[\d.]+) dBFS/), seconds, stops,
+    opening: Math.max(...Array.from({ length: 7 }, (_, k) => over(k * 0.1, 0.4))), // the loudest 0.4s of the first second
+    width: db(side / (mid + 1e-12)), edge: db(power(edge) / all), ending: over(seconds - 0.08, 0.08),
+    // how far the sound jumps at a moment: a hit is 4 dB and more
+    jump: (t) => Math.max(...[-0.03, 0, 0.03, 0.06].map((d) => over(t + d, 0.03))) - over(t - 0.13, 0.09),
+  };
+}
+
 // Frames side by side with the middle of each enlarged underneath, where faces, hands, and small
 // lettering are: what to look at, since no number here can tell a bad hand from a good one.
 function lookSheet(file, info, out, count = 6) {
@@ -202,4 +288,4 @@ function lookSheet(file, info, out, count = 6) {
   return times;
 }
 
-module.exports = { TO_VIDEO, VIDEO_LABELS, colorOf, asSeen, keepColor, everyFrame, probe, grays, difference, changes, stills, crop, detail, envelope, lookSheet, mean, median, spread };
+module.exports = { TO_VIDEO, VIDEO_LABELS, colorOf, asSeen, keepColor, everyFrame, probe, grays, difference, changes, stills, crop, detail, envelope, flashing, hearing, lookSheet, mean, median, spread };

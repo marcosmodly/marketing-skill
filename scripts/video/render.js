@@ -20,6 +20,8 @@
  * Usage:
  *   node render.js <page.html> <out.mp4> [--duration 24] [--fps 30] [--silent] [--workers 3]
  *   node render.js <page.html> <out.mp4> --draft                   # half size at 15fps, fast, to check timing
+ *   node render.js <page.html> <out.mp4> --part 12-15.5            # only that stretch, in seconds, with its sound:
+ *                                                                   # to check one fix, or cut a clip out of it
  *   node render.js <page.html> <out.mp4> --no-blur                 # without motion blur (or <body data-blur="off">)
  *   node render.js --batch <page.html> ... [--outdir dir]          # each page to <page>.mp4, every variant, in one run
  *   node render.js <page.html> --stills 1.5,6,12 [--outdir dir]   # preview PNGs (default: stills/ next to the page)
@@ -29,6 +31,9 @@
  *   node render.js <page.html> <out.m4a> --audio-only              # just the soundtrack, in seconds
  *   node render.js <page.html> <out.mp4> --stems                   # also the music, effects, and voice as separate
  *                                                                   # WAVs (out-music.wav, ...), for an editing program
+ *   node render.js <page.html> <out.mp4> --handoff                 # the stems, and every cut: out.edl, which Premiere,
+ *                                                                   # Resolve, and Final Cut (through Resolve) open as a
+ *                                                                   # cut-up timeline, and out-timeline.json with the rest
  *   node render.js --sample <style> <out.m4a> [--motif "1 3 5 6 | 5 3 2 -"] [--key C] [--mode major]
  *                  [--bpm 118] [--energy 3] [--duration 12]          # audition a sound with no page at all
  *   node render.js <page.html> --voice-lengths                     # each voice line's start, length, and room in its scene
@@ -58,10 +63,10 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { fileURLToPath, pathToFileURL } = require('url');
-const { buildSoundtrack, parseMotif, SOUNDS, GENRES } = require('./soundtrack');
+const { buildSoundtrack, hushed, parseMotif, SOUNDS, GENRES } = require('./soundtrack');
 const { MOVES } = require('./foley');
 const { edgesOf, exposures, Film } = require('./shutter');
-const { TO_VIDEO, VIDEO_LABELS, colorOf } = require('./footage');
+const { probe, TO_VIDEO, VIDEO_LABELS, colorOf } = require('./footage');
 const desk = require('./mix');
 const { Bus, ready: kitReady } = require('./kit');
 const captions = require('./captions');
@@ -94,6 +99,7 @@ function parseArgs(argv) {
     if (a === '--silent') args.silent = true;
     else if (a === '--audio-only') args.audioOnly = true;
     else if (a === '--stems') args.stems = true;
+    else if (a === '--handoff') args.handoff = args.stems = true;
     else if (a === '--no-blur') args.noBlur = true;
     else if (a === '--check') args.check = true;
     else if (a === '--slides') args.slides = true;
@@ -101,7 +107,7 @@ function parseArgs(argv) {
     else if (a === '--whisper') args.whisper = true;
     else if (a === '--draft') args.draft = true;
     else if (a === '--batch') args.batch = true;
-    else if (['--duration', '--fps', '--stills', '--outdir', '--sample', '--motif', '--key', '--mode', '--bpm', '--energy', '--variant', '--variants', '--cover', '--workers'].includes(a)) args[a.slice(2)] = argv[++i];
+    else if (['--duration', '--fps', '--stills', '--outdir', '--sample', '--motif', '--key', '--mode', '--bpm', '--energy', '--variant', '--variants', '--cover', '--workers', '--part'].includes(a)) args[a.slice(2)] = argv[++i];
     else if (a === '-h' || a === '--help') args.help = true;
     else args.positional.push(a);
   }
@@ -278,6 +284,21 @@ function ffmpeg(args) {
   if (run.status !== 0) fail(`ffmpeg failed: ${run.stderr}`);
 }
 
+// A finished file takes the place of the one before it all at once: ffmpeg writes under another name first,
+// so a render that's stopped halfway, or fails, leaves the last good video where it was.
+function finish(out, write) {
+  const part = out.replace(/(\.[^./\\]+)$/, '.unfinished$1');
+  const tidy = () => fs.rmSync(part, { force: true });
+  const stop = () => process.exit(130);
+  process.once('exit', tidy);
+  for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, stop);
+  const result = write(part);
+  fs.renameSync(part, out);
+  process.off('exit', tidy);
+  for (const signal of ['SIGINT', 'SIGTERM']) process.off(signal, stop);
+  return result;
+}
+
 // Speed changes for a clip (data-speed, data-ramp): how far into the clip `local` seconds on
 // screen land. data-speed is a steady rate (0.5 slow motion, 2 fast motion); data-ramp lists
 // "seconds:speed" points from the clip's start on screen, eased over 0.2s (a speed ramp), and a
@@ -376,8 +397,21 @@ async function prepareMedia(page) {
     const full = !!v.closest('.bg') || !v.offsetWidth || !v.offsetHeight;
     return { src: v.currentSrc || v.src || v.querySelector('source')?.src || '', w: full ? 0 : v.offsetWidth, h: full ? 0 : v.offsetHeight,
              offset: parseFloat(v.dataset.offset) || 0, length: parseFloat(v.dataset.length) || 0, focus: v.dataset.focus || '',
-             speed: v.dataset.speed || '', ramp: v.dataset.ramp || '', audio: v.hasAttribute('data-audio') };
+             speed: v.dataset.speed || '', ramp: v.dataset.ramp || '', audio: v.hasAttribute('data-audio'), native: v.dataset.res === 'native' };
   }));
+  // each clip is about to become an <img> of its frames, so a rule written for "video" has to reach
+  // that too, no more and no less strongly than it did, or the clip loses the size and place it was given
+  if (videos.length) {
+    await page.evaluate(() => {
+      const widen = (rules) => {
+        for (const rule of rules) {
+          if (rule.selectorText && /(^|[^\w.#:[-])video(?![\w-])/.test(rule.selectorText)) rule.selectorText = rule.selectorText.replace(/(^|[^\w.#:[-])video(?![\w-])/g, '$1:is(video, img:where([data-frames]))');
+          if (rule.cssRules) widen(rule.cssRules);
+        }
+      };
+      for (const sheet of document.styleSheets) { try { widen(sheet.cssRules); } catch { /* a font's stylesheet, from another site */ } }
+    });
+  }
   if (videos.some((v) => v.speed || v.ramp)) await page.evaluate((src) => { window.clipTime = (0, eval)(`(${src})`); }, clipTime.toString());
   const cacheDir = path.join(os.tmpdir(), 'render-video-cache');
   if (videos.length && !hasFfmpeg()) {
@@ -385,7 +419,7 @@ async function prepareMedia(page) {
     return problems;
   }
   for (let i = 0; i < videos.length; i++) {
-    const { src, w, h, offset, focus, speed, ramp, audio } = videos[i];
+    const { src, w, h, offset, focus, speed, ramp, audio, native } = videos[i];
     let { length } = videos[i];
     if ((speed || ramp) && audio) {
       problems.push(`video ${path.basename(src)} has data-speed or data-ramp and its own sound (data-audio); the sound can't follow a speed change, so it plays at normal speed: drop one`);
@@ -397,7 +431,9 @@ async function prepareMedia(page) {
       ...String(ramp || '').split(',').map((x) => parseFloat(x.split(':')[1])).filter((v) => v > 0));
     const rate = !audio && slowest < 1 ? Math.min(120, Math.round(30 / slowest)) : 30;
     // twice the box's size for sharpness, within the frame, in even numbers for the encoder
-    const scale = w ? Math.min(2, WIDTH / w, HEIGHT / h) : 1;
+    // (data-res="native" keeps the clip's own size, for one the camera goes in close on)
+    const own = native && w && src.startsWith('file:') && fs.existsSync(fileURLToPath(src)) ? probe(fileURLToPath(src)) : null;
+    const scale = own ? own.width / w : w ? Math.min(2, WIDTH / w, HEIGHT / h) : 1;
     const W = w ? 2 * Math.round((w * scale) / 2) : WIDTH;
     const H = h ? 2 * Math.round((h * scale) / 2) : HEIGHT;
     if (!src.startsWith('file:')) {
@@ -488,7 +524,12 @@ let SAFE_ZONE = PORTRAIT_SAFE;
 function useFrameOf(pagePath) {
   const m = /<body[^>]*\bdata-size="(\d+)x(\d+)"/.exec(fs.readFileSync(pagePath, 'utf8'));
   [WIDTH, HEIGHT] = m ? [Number(m[1]), Number(m[2])] : [1080, 1920];
-  SAFE_ZONE = WIDTH > HEIGHT ? { left: 60, right: WIDTH - 60, top: 36, bottom: HEIGHT - 36 } : PORTRAIT_SAFE;
+  // Only a full-screen vertical video has the app's buttons and caption lying over it. A square or a 4:5 one
+  // sits in the feed with nothing on top, so it only needs a margin.
+  const k = WIDTH / 1080;
+  SAFE_ZONE = WIDTH > HEIGHT ? { left: 60, right: WIDTH - 60, top: 36, bottom: HEIGHT - 36 }
+    : HEIGHT / WIDTH > 1.6 ? Object.fromEntries(Object.entries(PORTRAIT_SAFE).map(([side, v]) => [side, Math.round(v * k)]))
+      : { left: Math.round(54 * k), right: Math.round(WIDTH - 54 * k), top: Math.round(54 * k), bottom: Math.round(HEIGHT - 54 * k) };
 }
 
 // H.264 in yuv420p, what every platform plays, needs an even width and height, so a video
@@ -508,13 +549,29 @@ const rendersVideo = (args) => !args.stills && !args.check && !args.slides && !a
 async function lintLayout(page, seconds) {
   return page.evaluate(([t, safe]) => {
     const problems = [];
+    // text on its way in or out isn't checked. One that drifts for the whole shot (a slow push-in) would then
+    // never be, so a page names those: <body data-drift="creep">
+    const drift = (document.body.dataset.drift || '').split(/\s+/);
+    // and one that only switches an element on and off doesn't move it
+    const still = (a) => a.effect.getKeyframes?.().every((k) => Object.keys(k).every((p) => ['offset', 'computedOffset', 'easing', 'composite', 'visibility'].includes(p)));
     const moving = (el) => {
       for (let e = el; e; e = e.parentElement) {
         for (const a of e.getAnimations()) {
+          if (drift.includes(a.animationName) || still(a)) continue;
           const c = a.effect.getComputedTiming();
           if (c.activeDuration === Infinity || c.localTime === null) continue;
           if (c.localTime > c.delay && c.localTime < c.delay + c.activeDuration) return true;
         }
+      }
+      return false;
+    };
+    // a line waiting behind its mask for its turn to slide in isn't on screen yet
+    const waiting = (el, box, slack) => {
+      let due = false;
+      for (let e = el; e && e !== document.body; e = e.parentElement) {
+        const r = e.getBoundingClientRect();
+        if (due && getComputedStyle(e).overflowY !== 'visible' && (box.top >= r.bottom - slack || box.bottom <= r.top + slack || box.left >= r.right - 2 || box.right <= r.left + 2)) return true;
+        due ||= e.getAnimations().some((a) => { const c = a.effect.getComputedTiming(); return c.localTime !== null && c.localTime <= c.delay && /backwards|both/.test(c.fill); });
       }
       return false;
     };
@@ -544,6 +601,7 @@ async function lintLayout(page, seconds) {
       // glyph boxes of display type with a tight line-height reach past the line box by design,
       // so vertical checks allow a third of the font size
       const slack = Math.max(4, 0.35 * parseFloat(getComputedStyle(el).fontSize));
+      if (waiting(el, box, slack)) continue;
       texts.push({ el, box, slack, rects });
       if (box.left < safe.left - 2 || box.right > safe.right + 2 || box.top < safe.top - slack || box.bottom > safe.bottom + slack) {
         problems.push({ t, kind: 'outside the safe zone', text: snippet(el),
@@ -700,7 +758,7 @@ async function lintTimeline(page, duration, step = 0.25) {
     }
     samples.push({ t: at, ...(await textSnapshot(page)) });
   }
-  const breaks = parseBreaks(await page.evaluate(() => document.body.dataset.break));
+  const breaks = parseBreaks(await page.evaluate(() => [document.body.dataset.break, document.body.dataset.hush].filter(Boolean).join(',')));
   return [...seen.values(), ...retentionProblems(samples, duration, step, breaks)];
 }
 
@@ -852,6 +910,22 @@ async function motionProblems(page, duration) {
       ...document.getAnimations().filter((a) => /^(camGlitch|hkGlitch|glitchBg)$/.test(a.animationName) && !a.effect.target.matches('.bg.t-glitch'))
         .map((a) => a.effect.getComputedTiming().delay / 1000),
     ].filter(Number.isFinite).sort((a, b) => a - b);
+    // a launch film's shots are whole frames of one color, so cutting quickly between light and dark ones is
+    // flashing too: every second change back is one
+    const light = (color) => {
+      const [r, g, b] = (color.match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).map((v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const grounds = [...document.querySelectorAll('.scene > .mv')].map((m) => ({ t: sec(m.parentElement.dataset.cut || m.parentElement.style.getPropertyValue('--in')), lum: light(getComputedStyle(m).backgroundColor) })).sort((a, b) => a.t - b.t);
+    let way = 0;
+    let turns = 0;
+    grounds.slice(1).forEach((g, i) => {
+      const step = g.lum - grounds[i].lum;
+      if (Math.abs(step) < 0.1 || Math.min(g.lum, grounds[i].lum) >= 0.8 || Math.sign(step) === way) return;
+      way = Math.sign(step);
+      if (++turns % 2 === 0) flashes.push(g.t);
+    });
+    flashes.sort((a, b) => a - b);
     const shakes = document.getAnimations().filter((a) => /^(camShake|camShakePx|hkJolt|hit)$/.test(a.animationName)).length;
     const slots = [...document.querySelectorAll('.bg')].filter((b) => b.querySelector('.bg-media'))
       .map((b) => ({ t: sec(b.style.getPropertyValue('--in')) || 0, move: (b.style.getPropertyValue('--kb') || 'kbIn').trim(), tr: [...b.classList].find((c) => c.startsWith('t-')) || '' }))
@@ -862,7 +936,7 @@ async function motionProblems(page, duration) {
   for (let i = 0; i < r.flashes.length; i++) {
     const inSecond = r.flashes.filter((x) => x >= r.flashes[i] && x < r.flashes[i] + 1).length;
     if (inSecond > 3) {
-      problems.push({ t: r.flashes[i], label: 'Visual', kind: `${inSecond} flashes or glitches within one second`, text: '', detail: 'more than three a second can trigger seizures (WCAG 2.3.1); space them out or use motion: low' });
+      problems.push({ t: r.flashes[i], label: 'Visual', kind: `${inSecond} flashes, glitches, or light-to-dark cuts within one second`, text: '', detail: 'more than three a second can trigger seizures (WCAG 2.3.1); space them out, use motion: low, or keep quick shots on one ground' });
       break;
     }
   }
@@ -928,39 +1002,53 @@ async function readPage(page) {
       if (!v) return NaN;
       return v.endsWith('ms') ? parseFloat(v) / 1000 : parseFloat(v);
     };
+    // a time can be a sum, "calc(var(--in) + .4s)", which the browser works out like any other
+    const timeOf = (el, name) => {
+      const v = getComputedStyle(el).getPropertyValue(name).trim();
+      if (!/^\w+\(/.test(v)) return toSeconds(v);
+      const was = el.style.transitionDelay;
+      el.style.transitionDelay = '';
+      el.style.transitionDelay = v;
+      const time = el.style.transitionDelay ? toSeconds(getComputedStyle(el).transitionDelay) : NaN;
+      el.style.transitionDelay = was;
+      return time;
+    };
     const cues = [];
     const problems = [];
     [...document.querySelectorAll('[data-sfx]')].forEach((el, k) => {
       el.dataset.sfxIndex = String(k);
       for (const token of el.dataset.sfx.trim().split(/\s+/)) {
         const [sound, cssVar = 'in', length] = token.split(':');
-        const time = toSeconds(getComputedStyle(el).getPropertyValue(`--${cssVar}`));
+        const time = timeOf(el, `--${cssVar}`);
         if (!known.includes(sound)) problems.push(`unknown sound "${sound}" (known: ${known.join(', ')})`);
         else if (Number.isNaN(time)) problems.push(`data-sfx="${token}" but the element has no --${cssVar} time`);
-        else cues.push({ sound, time, el: k, dur: parseFloat(length) || undefined, level: parseFloat(el.dataset.sfxLevel) || 0 });
+        else {
+          cues.push({ sound, time, el: k, dur: parseFloat(length) || undefined, level: parseFloat(el.dataset.sfxLevel) || 0,
+            keys: sound === 'typing' && el.dataset.keys ? el.dataset.keys.split(',').map(Number).filter(Number.isFinite) : undefined });
+        }
       }
     });
     const hits = [];
     for (const el of document.querySelectorAll('[data-accent]')) {
       for (const token of el.dataset.accent.trim().split(/\s+/)) {
         const [strength, cssVar = 'in'] = token.split(':');
-        const time = toSeconds(getComputedStyle(el).getPropertyValue(`--${cssVar}`));
+        const time = timeOf(el, `--${cssVar}`);
         if (!['soft', 'hard', 'big'].includes(strength)) problems.push(`data-accent="${token}": use soft, hard, or big`);
         else if (Number.isNaN(time)) problems.push(`data-accent="${token}" but the element has no --${cssVar} time`);
         else hits.push({ time, strength });
       }
     }
     // when the picture changes, so the recorded styles can pick a tempo that catches the cuts
-    const cuts = [...new Set([...document.querySelectorAll('.scene, .bg')].map((el) => toSeconds(el.style.getPropertyValue('--in'))).filter((t) => t > 0.05))].sort((a, b) => a - b);
+    // (data-cut: the cut itself, for a shot that's already on its way in before it)
+    const cuts = [...new Set([...document.querySelectorAll('.scene, .bg')].map((el) => (el.dataset.cut ? parseFloat(el.dataset.cut) : toSeconds(el.style.getPropertyValue('--in')))).filter((t) => t > 0.05))].sort((a, b) => a - b);
     const d = document.body.dataset;
     const num = (v) => (v !== undefined && v !== '' ? parseFloat(v) : undefined);
     // spoken lines: one take on <body>, and/or one clip per element at its --voice (or --in) time
     const voices = [];
     if (d.voiceSrc) voices.push({ src: new URL(d.voiceSrc, location.href).href, time: num(d.voiceStart) || 0 });
     document.querySelectorAll('[data-voice]').forEach((el, index) => {
-      const cs = getComputedStyle(el);
-      let time = toSeconds(cs.getPropertyValue('--voice'));
-      if (Number.isNaN(time)) time = toSeconds(cs.getPropertyValue('--in'));
+      let time = timeOf(el, '--voice');
+      if (Number.isNaN(time)) time = timeOf(el, '--in');
       if (Number.isNaN(time)) {
         problems.push(`data-voice="${el.dataset.voice}" but the element has no --voice or --in time`);
         return;
@@ -1020,6 +1108,7 @@ async function readPage(page) {
       energy: num(d.energy),
       motif: d.motif,
       breaks: d.break || '',
+      hush: d.hush || '',
       music: d.music || 'soul',
       musicSrc: d.musicSrc ? new URL(d.musicSrc, location.href).href : '',
       musicStart: num(d.musicStart) || 0,
@@ -1051,11 +1140,13 @@ function checkMusic(settings) {
     problems.push(`data-mode "${settings.mode}" should be major or minor; using the style's own`);
     settings.mode = undefined;
   }
-  settings.breaks = String(settings.breaks || '').split(',').map((w) => w.trim()).filter(Boolean).map((w) => {
-    const m = /^(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)$/.exec(w);
-    if (!m) problems.push(`data-break "${w}" should look like 8.5-13.5`);
-    return m && [parseFloat(m[1]), parseFloat(m[2])];
-  }).filter(Boolean);
+  for (const [name, attr] of [['breaks', 'data-break'], ['hush', 'data-hush']]) {
+    settings[name] = String(settings[name] || '').split(',').map((w) => w.trim()).filter(Boolean).map((w) => {
+      const m = /^(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)$/.exec(w);
+      if (!m) problems.push(`${attr} "${w}" should look like 8.5-13.5`);
+      return m && [parseFloat(m[1]), parseFloat(m[2])];
+    }).filter(Boolean);
+  }
   if (settings.musicSrc) {
     const file = settings.musicSrc.startsWith('file:') ? fileURLToPath(settings.musicSrc) : '';
     if (!file || !fs.existsSync(file)) {
@@ -1512,13 +1603,16 @@ function muxSoundtrack(videoOnly, mixAt, tmp, out) {
   const wav = path.join(tmp, 'mix.wav');
   // with no video, writes an audio-only file (an .m4a preview)
   const inputs = videoOnly ? ['-i', videoOnly, '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'copy'] : ['-i', wav, '-vn'];
-  let result;
-  for (const ceiling of CEILINGS) {
-    fs.writeFileSync(wav, desk.wav(mixAt(ceiling)));
-    ffmpeg([...inputs, ...AAC, '-ar', String(SAMPLE_RATE), '-shortest', '-movflags', '+faststart', out]);
-    result = measureAudio(out);
-    if (result.truePeak <= MAX_TRUE_PEAK) break;
-  }
+  const result = finish(out, (file) => {
+    let got;
+    for (const ceiling of CEILINGS) {
+      fs.writeFileSync(wav, desk.wav(mixAt(ceiling)));
+      ffmpeg([...inputs, ...AAC, '-ar', String(SAMPLE_RATE), '-shortest', '-movflags', '+faststart', file]);
+      got = measureAudio(file);
+      if (got.truePeak <= MAX_TRUE_PEAK) break;
+    }
+    return got;
+  });
   if (!(result.truePeak <= MAX_TRUE_PEAK)) {
     console.warn(`Warning: the audio's true peak is ${result.truePeak} dBTP, above ${MAX_TRUE_PEAK}; a platform re-encode may clip it slightly.`);
   }
@@ -1527,29 +1621,64 @@ function muxSoundtrack(videoOnly, mixAt, tmp, out) {
 
 function muxSilence(videoOnly, out) {
   // some uploaders reject a file with no audio stream at all, so --silent still gets one
-  ffmpeg(['-i', videoOnly, '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-map', '0:v', '-map', '1:a',
-    '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', out]);
+  finish(out, (file) => ffmpeg(['-i', videoOnly, '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-map', '0:v', '-map', '1:a',
+    '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', file]));
 }
 
 // Builds the page's soundtrack (its own music or a licensed track, the sound effects, and any
 // voice), mixes it, and muxes it into `out`, or writes it alone when there's no video. With
 // `stems`, each part is also written next to `out` as a WAV, at the level it has in the mix.
-function writeSoundtrack(settings, duration, tmp, videoOnly, out, { stems = false } = {}) {
+// What an editing program needs to pick the video up: an EDL that cuts the finished file into its shots
+// (a list of edits every editor has read since tape), and the page's and the music's moments as JSON.
+async function writeHandoff(page, settings, duration, plan, out, fps) {
+  const shots = await page.evaluate((end) => {
+    const seconds = (el, v) => parseFloat(getComputedStyle(el).getPropertyValue(v));
+    const list = [...document.querySelectorAll('.scene')].map((el) => ({ start: parseFloat(el.dataset.cut) || seconds(el, '--in') || 0, el })).filter((x) => x.start < end).sort((a, b) => a.start - b.start);
+    return list.map(({ start, el }) => ({ start, name: (el.dataset.name || el.querySelector('[data-text]')?.dataset.text || el.textContent.replace(/@[\s\S]*\}/g, '')).replace(/[\s|]+/g, ' ').trim().slice(0, 60) }));
+  }, duration);
+  // two scenes that start together (a background and its words) are one shot, and shots fill the video
+  const frame = (t) => Math.round(t * fps);
+  const cuts = shots.filter((s, i) => !i || frame(s.start) > frame(shots[i - 1].start)).map((s) => ({ ...s, from: frame(s.start) }));
+  if (cuts.length) cuts[0].from = 0; else cuts.push({ from: 0, name: '' });
+  cuts.forEach((c, i) => { c.to = i + 1 < cuts.length ? cuts[i + 1].from : frame(duration); });
+  const code = (f) => [Math.floor(f / fps / 3600), Math.floor(f / fps / 60) % 60, Math.floor(f / fps) % 60, f % fps].map((x) => String(x).padStart(2, '0')).join(':');
+  const base = out.replace(/\.[^./]+$/, '');
+  const edl = [`TITLE: ${path.basename(base)}`, 'FCM: NON-DROP FRAME', ''];
+  cuts.forEach((c, i) => {
+    const [a, b] = [code(c.from), code(c.to)];
+    edl.push(`${String(i + 1).padStart(3, '0')}  AX       V     C        ${a} ${b} ${a} ${b}`, `* FROM CLIP NAME: ${path.basename(out)}`, ...(c.name ? [`* COMMENT: ${c.name}`] : []), '');
+  });
+  fs.writeFileSync(`${base}.edl`, edl.join('\n'));
+  const at = (t) => Math.round(t * 1000) / 1000;
+  fs.writeFileSync(`${base}-timeline.json`, JSON.stringify({
+    file: path.basename(out), fps, duration,
+    shots: cuts.map((c) => ({ start: at(c.from / fps), end: at(c.to / fps), name: c.name })),
+    effects: settings.cues.filter((c) => c.time < duration).sort((a, b) => a.time - b.time).map((c) => ({ time: at(c.time), sound: c.sound, ...(c.keys ? { keys: c.keys } : {}) })),
+    accents: (settings.hits || []).map((h) => ({ time: at(h.time), strength: h.strength })),
+    music: settings.music === 'none' ? null : { style: settings.music, bpm: plan?.bpm || settings.bpm, drop: settings.drop, end: plan?.end, breaks: settings.breaks, stops: settings.hush, bars: plan?.sections, notes: plan?.notes },
+  }, null, 1));
+  return [`${base}.edl`, `${base}-timeline.json`];
+}
+
+function writeSoundtrack(settings, duration, tmp, videoOnly, out, { stems = false, part = null } = {}) {
   const licensed = settings.musicFile ? licensedTrack(settings.musicFile, settings.musicStart, duration, settings.musicAt) : null;
   const voices = settings.voiceClips || [];
-  if (licensed) desk.levelTo(licensed.bus, -18);
+  if (licensed) desk.levelTo(hushed(licensed.bus, settings.hush), -18);
   const built = buildSoundtrack(settings.cues, { ...settings, music: licensed ? 'none' : settings.music, under: licensed?.bus, duration });
   const voice = voices.length ? voiceTrack(voices, duration) : null;
   for (const p of [...built.notes, ...(licensed?.problems || []), ...(voice?.problems || [])]) console.warn(`Warning: ${p}`);
   if (built.silent && !licensed && !voice) {
     if (videoOnly) muxSilence(videoOnly, out);
-    else ffmpeg(['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-t', String(duration), '-c:a', 'aac', out]);
+    else finish(out, (file) => ffmpeg(['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-t', String(duration), '-c:a', 'aac', file]));
     return { audio: 'silent track' };
   }
   const music = licensed ? licensed.bus : built.music;
   const tone = music && !licensed && kitReady() ? desk.roomTone(Math.floor(duration * SAMPLE_RATE)) : null;
   const mix = desk.mixdown({ music, effects: built.effects, voice: voice?.bus, tone, loud: TARGET_LUFS });
-  const level = muxSoundtrack(videoOnly, mix.master, tmp, out);
+  // a part is cut out of the finished mix, so it sounds as it does in the whole video
+  const [a, b] = (part || [0, duration]).map((t) => Math.round(t * SAMPLE_RATE));
+  const cut = (bus) => (part ? { ...bus, L: bus.L.subarray(a, b), R: bus.R.subarray(a, b) } : bus);
+  const level = muxSoundtrack(videoOnly, (ceiling) => cut(mix.master(ceiling)), tmp, out);
   const files = [];
   if (stems) {
     for (const [name, bus] of Object.entries(mix.stems)) {
@@ -1557,12 +1686,13 @@ function writeSoundtrack(settings, duration, tmp, videoOnly, out, { stems = fals
       const file = `${out.replace(/\.[^./]+$/, '')}-${name}.wav`;
       const loud = 10 ** (mix.gain / 20);
       for (const x of [bus.L, bus.R]) for (let i = 0; i < x.length; i++) x[i] *= loud;
-      fs.writeFileSync(file, desk.wav(bus, 24));
+      fs.writeFileSync(file, desk.wav(cut(bus), 24));
       files.push(file);
     }
   }
   const counts = {};
-  for (const c of settings.cues.filter((c) => c.time < duration)) counts[c.sound] = (counts[c.sound] || 0) + 1;
+  const [from, to] = part || [0, duration];
+  for (const c of settings.cues.filter((c) => c.time >= from && c.time < to)) counts[c.sound] = (counts[c.sound] || 0) + 1;
   const summary = Object.entries(counts).map(([k, v]) => `${v} ${k}`).join(', ');
   const plays = licensed ? `licensed track ${path.basename(settings.musicFile)} + `
     : settings.music === 'none' ? '' : `${settings.music} music${built.plan ? ` at ${built.plan.bpm} bpm` : ''} + `;
@@ -1578,7 +1708,7 @@ function sample(args) {
   const settings = {
     cues: [], music: args.sample, motif: args.motif, key: args.key, mode: args.mode,
     bpm: args.bpm ? Number(args.bpm) : undefined, energy: args.energy ? Number(args.energy) : undefined,
-    drop: 2, breaks: '',
+    drop: 2, breaks: '', hush: '',
   };
   for (const p of checkMusic(settings)) console.warn(`Warning: ${p}`);
   const duration = Number(args.duration || 12);
@@ -1825,19 +1955,24 @@ async function runPage(browser, pagePath, outPath, args, variant, many) {
       for (const p of lint) console.warn(`Layout${label}: ${describeLint(p)}`);
       return 0;
     }
+    const part = args.part ? String(args.part).split('-').map(Number) : null;
+    if (part && !(part.length === 2 && part[0] >= 0 && part[1] > part[0] && part[1] <= duration + 1e-6)) fail(`--part takes a stretch of the video in seconds, like --part 3-6.5 (this one is ${duration}s long).`);
+    if (part && args.handoff) fail('--handoff is for the whole video; leave --part out.');
+    const long = part ? Math.round((part[1] - part[0]) * 1000) / 1000 : duration;
     const out = withVariant(outPath, variant, many);
     if (args.audioOnly) {
       const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'render-'));
       await trackCues(page, settings, duration);
-      const { audio, stems } = writeSoundtrack(settings, duration, tmp, null, out, { stems: args.stems });
+      const { audio, stems = [], plan } = writeSoundtrack(settings, duration, tmp, null, out, { stems: args.stems, part });
+      if (args.handoff) stems.push(...await writeHandoff(page, settings, duration, plan, out, 30));
       fs.rmSync(tmp, { recursive: true, force: true });
-      console.log(`Wrote ${out}: ${duration}s ${audio}`);
-      for (const f of stems || []) console.log(`Wrote ${f}`);
+      console.log(`Wrote ${out}: ${long}s ${audio}`);
+      for (const f of stems) console.log(`Wrote ${f}`);
       return 0;
     }
     // a draft is half size at 15fps, quick to make and enough to check timing and sync
     const fps = Number(args.fps || (args.draft ? 15 : 30));
-    const frames = Math.round(duration * fps);
+    const [first, last] = (part || [0, duration]).map((t) => Math.round(t * fps));
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'render-'));
     const videoOnly = path.join(tmp, 'video.mp4');
     const lintSeen = new Map();
@@ -1845,7 +1980,7 @@ async function runPage(browser, pagePath, outPath, args, variant, many) {
     const timing = await renderFrames({
       chromium: args.chromium,
       open: async (b) => (await preparePage(b, pagePath, args, variant)).page,
-      to: frames, fps, file: videoOnly,
+      from: first, to: last, fps, file: videoOnly,
       workers: Number(args.workers || defaultWorkers()),
       blur: settings.blur && !args.noBlur && !args.draft,
       ...(args.draft ? { scale: 0.5, preset: 'ultrafast', crf: 26 } : {}),
@@ -1863,22 +1998,26 @@ async function runPage(browser, pagePath, outPath, args, variant, many) {
 
     let audio = 'silent track';
     let stems = [];
+    let plan = null;
     if (args.silent) muxSilence(videoOnly, out);
     else {
       await trackCues(page, settings, duration);
-      ({ audio, stems = [] } = writeSoundtrack(settings, duration, tmp, videoOnly, out, { stems: args.stems }));
+      ({ audio, plan, stems = [] } = writeSoundtrack(settings, duration, tmp, videoOnly, out, { stems: args.stems, part }));
     }
+    if (args.handoff) stems.push(...await writeHandoff(page, settings, duration, plan, out, fps));
     fs.rmSync(tmp, { recursive: true, force: true });
     for (const p of lintSeen.values()) console.warn(`Layout${label}: ${describeLint(p)}`);
     const size = `${timing.width}x${timing.height}${args.draft ? ' draft' : ''}`;
     const smear = timing.blurred ? `, motion blur on ${timing.blurred} fast frame${timing.blurred === 1 ? '' : 's'}` : '';
-    console.log(`Wrote ${out}: ${size}, ${duration}s at ${fps}fps${smear}, ${audio} (rendered in ${Math.round(timing.seconds)}s on ${timing.workers} worker${timing.workers === 1 ? '' : 's'})`);
+    console.log(`Wrote ${out}: ${size}, ${long}s at ${fps}fps${smear}, ${audio} (rendered in ${Math.round(timing.seconds)}s on ${timing.workers} worker${timing.workers === 1 ? '' : 's'})`);
     for (const f of stems) console.log(`Wrote ${f}`);
     if (voiced.cues.length) {
       // the captions as a track for the platforms' own caption upload (YouTube takes .srt)
       const srt = out.replace(/\.[^./]+$/, '') + '.srt';
-      fs.writeFileSync(srt, captions.toSrt(voiced.cues.filter((c) => c.start < duration)));
-      console.log(`Wrote ${srt}: ${voiced.cues.length} caption cues`);
+      const [a, b] = part || [0, duration];
+      const shown = voiced.cues.filter((c) => c.start >= a && c.start < b).map((c) => ({ ...c, start: c.start - a, end: Math.min(c.end, b) - a }));
+      fs.writeFileSync(srt, captions.toSrt(shown));
+      console.log(`Wrote ${srt}: ${shown.length} caption cues`);
     }
     if (coverFile) {
       for (const p of coverIssues) console.warn(`Cover${label}: ${describeLint(p)}`);
@@ -1942,7 +2081,10 @@ async function main() {
   }
   if (!fs.existsSync(pagePath)) fail(`No page found at ${pagePath}`);
   if (args.cover !== undefined && !(Number(args.cover) >= 0)) fail('--cover takes the time of the cover frame in seconds, e.g. --cover 0');
-  if (outPath && !args.stills && !args.check && !args.slides && !args.voiceLengths) requireFfmpeg();
+  if (outPath && !args.stills && !args.check && !args.slides && !args.voiceLengths) {
+    requireFfmpeg();
+    fs.mkdirSync(path.dirname(path.resolve(outPath)), { recursive: true }); // now, not after ten minutes of frames
+  }
 
   const { chromium } = loadPlaywright();
   args.chromium = chromium;

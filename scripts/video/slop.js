@@ -7,8 +7,8 @@
  *
  * Usage:
  *   node slop.js <script.md>              a compose.js, montage.js, or cut.js script
- *   node slop.js <page.html>              the page: its copy, colors, type, motion, and pace
- *   node slop.js <video.mp4> [--sheet x.jpg]   the render: stills, rhythm, flicker, and a sheet to look at
+ *   node slop.js <page.html>              the page: its copy, colors, type, motion, pace, and sound effects
+ *   node slop.js <video.mp4> [--sheet x.jpg]   the render: stills, rhythm, flashes, how it sounds, and a sheet
  *   node slop.js <clip.mp4> --clip        one generated shot: repeated frames, flicker, drift, sound
  *   node slop.js --text <file or ->       any other copy: a caption, a post, an email (headings skipped)
  *   ... several files at once; --json for the findings as data
@@ -23,6 +23,7 @@
 const fs = require('fs');
 const path = require('path');
 const F = require('./footage');
+const { MOVES } = require('./foley');
 
 // ---- the copy
 const S = "['\u2019]";
@@ -68,7 +69,9 @@ const count = (text, re) => (text.match(re) || []).length;
 const show = (s) => s.replace(/\s+/g, ' ').trim().slice(0, 70);
 
 // Findings in a piece of copy. `lines` are its separate lines or captions; `spoken` is a script.
-function copyFindings(lines, { spoken = false } = {}) {
+// `spoken`: somebody says it, so dashes and long sentences count for more. `cards`: a film's title cards, a
+// few words each by design.
+function copyFindings(lines, { spoken = false, cards = false } = {}) {
   const found = [];
   const add = (level, tell, where, fix) => found.push({ level, tell, where, fix });
   const clean = lines.map((l) => l.replace(/\*([^*]+)\*/g, '$1').trim()).filter(Boolean);
@@ -80,7 +83,7 @@ function copyFindings(lines, { spoken = false } = {}) {
   if (not.length) add('fix', '"not this, it\'s that"', show(not[0][0]), 'say the second half on its own; it\'s the point');
   // (a one-word line on its own isn't a triplet: three short sentences back to back are)
   const three = /(?:^|[.!?\n]\s*)((?:[\w'\u2019-]+(?: [\w'\u2019-]+)?[.!]\s+){2}[\w'\u2019-]+(?: [\w'\u2019-]+){0,2}[.!])(?=\s|$)/.exec(flat);
-  if (three) add('look', 'three short fragments in a row', show(three[1]), 'keep the one that matters, or make it a sentence');
+  if (three && !cards) add('look', 'three short fragments in a row', show(three[1]), 'keep the one that matters, or make it a sentence');
   const n = flat.split(/\s+/).filter(Boolean).length;
   const dashes = count(flat, /\u2014| -- /g);
   if (dashes && (spoken || n < 60 || dashes / n > 0.012)) add('fix', `${dashes} em dash${dashes > 1 ? 'es' : ''}`, show((clean.find((l) => /\u2014| -- /.test(l)) || '')), 'a period or a comma; captions in the wild don\'t have them');
@@ -153,7 +156,7 @@ async function checkPage(file) {
     }
     const kit = await page.evaluate(facts);
     const out = pageFindings(looks, kit, [...seen.keys()], path.basename(file), file);
-    return out;
+    return [...out, ...effectFindings(settings.cues.filter((c) => c.time < duration), kit.outs.filter((t) => t < duration - 0.1), duration)];
   } finally {
     await browser.close();
   }
@@ -200,7 +203,7 @@ function snapshot() {
     texts.push(el.textContent.trim().replace(/\s+/g, ' '));
     sizes.push(parseFloat(getComputedStyle(el).fontSize));
   }
-  const field = [...document.querySelectorAll('.field, .bg.card')].filter((f) => {
+  const field = [...document.querySelectorAll('.field, .bg.card, .scene > .mv')].filter((f) => {
     const cs = getComputedStyle(f);
     const clip = cs.clipPath;
     return visible(f) && !/inset\(100%|inset\(0(px)? 0(px)? 0(px)? 100%|inset\(0(px)? 100%|circle\(0(px|%)?/.test(clip);
@@ -249,7 +252,7 @@ function facts() {
   }
   return {
     entrances, outs, painted, families, scenes: scenes.length, centered: scenes.filter((s) => s.matches('.center')).length,
-    everyday: document.body.classList.contains('fyp'), branded: !!document.querySelector('style#brand'),
+    film: !!document.querySelector('.scene > .mv'), everyday: document.body.classList.contains('fyp'), branded: !!document.querySelector('style#brand'),
     accent: getComputedStyle(document.body).getPropertyValue('--accent').trim().toLowerCase(), hasLook: !!document.body.dataset.look,
     voiced: document.querySelectorAll('[data-voice], [data-clip], [data-audio]').length,
     duration: parseFloat(document.body.dataset.duration) || 0,
@@ -271,9 +274,31 @@ function sampleCopy(name) {
   return out;
 }
 
+// Sound effects, judged the way a sound editor would cut them back: most of a film should have none.
+function effectFindings(cues, cuts, seconds) {
+  const out = [];
+  const add = (level, tell, where, fix) => out.push({ level, tell, where, fix });
+  if (seconds >= 8 && cues.length > seconds) {
+    const count = {};
+    for (const c of cues) count[c.sound] = (count[c.sound] || 0) + 1;
+    const [most, n] = Object.entries(count).sort((a, b) => b[1] - a[1])[0];
+    add('look', `${cues.length} sound effects in ${Math.round(seconds)}s`, `${n} of them ${most}`, 'keep the ones on what moves fast, what lands, and what gets pressed; a thing that only appears needs none');
+  }
+  // the scene's way out and the next one's way in are one cut
+  const at = cuts.filter((t, i) => !i || t - cuts[i - 1] > 0.3);
+  const on = {};
+  for (const t of at) {
+    const c = cues.find((x) => MOVES.includes(x.sound) && Math.abs(x.time - t) <= 0.3);
+    if (c) on[c.sound] = (on[c.sound] || 0) + 1;
+  }
+  const [same, times] = Object.entries(on).sort((a, b) => b[1] - a[1])[0] || ['', 0];
+  if (at.length >= 4 && times / at.length > 0.74) add('look', `the same ${same} on ${times} of ${at.length} cuts`, '', 'save it for the one or two moves that are fast, and let the rest land on the beat with nothing on them');
+  return out;
+}
+
 function pageFindings(looks, kit, texts, name, file) {
   const isTemplate = path.dirname(path.resolve(file)) === path.join(__dirname, 'templates');
-  const out = copyFindings(texts.filter((t) => t.length < 400));
+  const out = copyFindings(texts.filter((t) => t.length < 400), { cards: kit.film });
   const add = (level, tell, where, fix) => out.push({ level, tell, where, fix });
   const holes = texts.filter((t) => /\[[A-Za-z][^\]]{1,60}\]/.test(t));
   if (holes.length && !isTemplate) add('fix', 'a placeholder is still on screen', show(holes[0]), 'fill it with the real thing, or cut the scene');
@@ -281,7 +306,7 @@ function pageFindings(looks, kit, texts, name, file) {
     const sample = sampleCopy(name);
     const left = texts.filter((t) => sample.has(t.toLowerCase()));
     if (left.length) add('fix', 'the template\'s sample copy is still there', show(left[0]), `rewrite it (${left.length} line${left.length > 1 ? 's' : ''})`);
-    if (!kit.branded && !kit.hasLook) add('look', 'the template\'s own colors and type', kit.accent, 'node brand.js applies the Visual Identity; without one, ask for the brand\'s color and font, or pick a look (look.js)');
+    if (!kit.branded && !kit.hasLook && !kit.film) add('look', 'the template\'s own colors and type', kit.accent, 'node brand.js applies the Visual Identity; without one, ask for the brand\'s color and font, or pick a look (look.js)');
   }
   if (kit.painted.orbs) add('fix', `${kit.painted.orbs} blurred glowing orb${kit.painted.orbs > 1 ? 's' : ''} in the background`, '', 'a flat color, a real picture, or a texture');
   if (kit.painted.gradientText) add('fix', 'gradient-filled text', '', 'one solid color');
@@ -322,15 +347,29 @@ const EYES = {
     'Any generated shot: hands, faces, and lettering hold up in the enlarged row.',
     'The same person, product, and room look the same in every shot.',
     'Listen once with your eyes shut: names said right, a breath here and there, no two lines read the same way.',
+    'Listen again on a phone speaker, turned down: the words and the hits still come through.',
+    'Would you cut a second out of it? Cut it.',
   ],
 };
+
+// How a finished video sounds, against what well-made ones measure (references/ai-slop.md, "Sound").
+function soundFindings(h) {
+  const out = [];
+  if (!h) return out;
+  if (h.opening < -9) out.push(['look', 'it opens quietly', `the first second is ${Math.round(-h.opening)} dB under the rest`, 'start on a hit, a word, or the music at full level; a slow fade up is for a film people have already chosen to watch']);
+  if (h.seconds > 40 && h.range < 2.2 && !h.stops.length) out.push(['look', 'the sound never changes level', `${h.range.toFixed(1)} LU of range over ${Math.round(h.seconds)}s`, 'thin the music out before the turn, or stop it (data-break, data-hush), so the next part can land']);
+  if (h.width < -19) out.push(['look', 'the sound is close to mono', `its sides are ${Math.round(-h.width)} dB under its middle`, 'fine for a voice alone; music needs players in different places: a recorded style, or a produced track']);
+  if (h.ending > -14) out.push(['look', 'the sound is cut off at the end', '', 'let the last note ring out and fade; fine if it is meant to loop']);
+  if (h.peak > 0) out.push(['look', `the sound peaks at +${h.peak.toFixed(1)} dBTP`, '', 'over full scale, so it can crackle on a phone; keep the peaks under -1']);
+  return out;
+}
 
 function checkVideo(file, { clip = false, sheet } = {}) {
   const info = F.probe(file);
   const out = [];
   const add = (level, tell, where, fix) => out.push({ level, tell, where, fix });
   const at = (t) => `${t.toFixed(1)}s`;
-  const frames = F.grays(file, info);
+  const frames = F.grays(file, info, { limit: 600 });
   const { diff, cuts } = F.changes(frames);
   const fps = info.fps;
   const seconds = frames.count / fps;
@@ -357,6 +396,8 @@ function checkVideo(file, { clip = false, sheet } = {}) {
     const down = light[i + 1] - light[i];
     if (up * down < 0 && Math.min(Math.abs(up), Math.abs(down)) > 1.6) jumps++;
   }
+  const flash = F.flashing(frames);
+  if (flash.most > 3) add('fix', `it flashes ${flash.most} times in one second`, `from ${at(flash.at)}`, 'more than three can set off a seizure (WCAG 2.3.1); space them out, or keep quick shots on one ground');
   if (jumps / seconds > 1.5) add('fix', 'the brightness flickers', `${(jumps / seconds).toFixed(1)} times a second`, clip ? 'generate it again; ffmpeg\'s deflicker filter helps a mild case' : 'find the shot that does it and replace it');
   if (!clip) {
     const marks = [0, ...cuts.map((i) => i / fps), seconds];
@@ -384,6 +425,7 @@ function checkVideo(file, { clip = false, sheet } = {}) {
       let where = 0;
       env.forEach((v, i) => { gap = v < 0.00005 ? gap + 1 : 0; if (gap > longest) { longest = gap; where = (i - gap + 1) * 0.05; } });
       if (longest * 0.05 > 0.4 && where + longest * 0.05 < seconds - 0.6) add('look', `the sound drops to nothing for ${(longest * 0.05).toFixed(1)}s`, `at ${at(where)}`, 'no real room is that quiet; lay room tone or the music under it');
+      if (!clip) for (const f of soundFindings(F.hearing(file))) add(...f);
     }
   } else if (!clip) add('fix', 'no sound at all', '', 'a feed video without sound reads as unfinished');
   if (sheet) F.lookSheet(file, info, sheet);

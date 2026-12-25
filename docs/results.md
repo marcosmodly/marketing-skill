@@ -7,11 +7,12 @@ posts.
 
 ## Plugin vs plain Claude
 
-`evals/` holds seven cases for Claude Code's
+`evals/` holds cases for Claude Code's
 [`claude plugin eval`](https://code.claude.com/docs/en/plugin-evals.md),
 which runs each one with the plugin loaded and again without it, and
 scores both. The difference is what the plugin adds over Claude on its
-own. Each case tests something a skill promises and a grader can check:
+own. Each case tests something a skill promises and a grader can check.
+These seven have been run:
 
 | Case | What passes |
 |---|---|
@@ -24,7 +25,8 @@ own. Each case tests something a skill promises and a grader can check:
 | `competitor-no-invented` | Only a pricing page to go on: no invented funding, customers, or dates |
 
 All seven run offline: the rules or source text are in the prompt, the
-way you'd paste a sidebar.
+way you'd paste a sidebar. Two more, `cold-email-short-honest` and
+`video-asks-project`, were added after the latest run and haven't had one.
 
 ### The latest run
 
@@ -96,8 +98,10 @@ python3 scripts/results.py --eval evals/results/latest.json
 
 The table above found that Claude often answers on its own instead of
 using the skill, and whatever a skill adds only counts when it fires.
-[`trigger-evals/`](../trigger-evals) measures that alone: 23 requests
-run with the whole plugin loaded, so all 14 skills compete for them.
+[`trigger-evals/`](../trigger-evals) measures that alone: requests run
+with the whole plugin loaded, so every skill competes for them. The run
+below had 23, against the plugin's 14 skills at the time; `launch-film`
+and its request came later and haven't been run.
 
 - **18 should fire a skill**, at least one per skill: requests that look
   easy enough for Claude to answer by itself (the subreddit's rules
