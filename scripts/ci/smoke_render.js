@@ -8,8 +8,8 @@
  * and effects play and land where the picture does, every style of music thins out on the beat it's
  * told to and ends on its beat or on the brand's end card, the mix keeps its level with a voice, with a
  * licensed track, and with neither, the stems add up, the templates' captions split the way a voiced video's
- * do and the pixel dialog box is never left empty, and a render that's told to stop does, with the video that
- * was there before still whole.
+ * do, the pixel dialog box is never left empty, text a launch film writes out has one cursor, and a render
+ * that's told to stop does, with the video that was there before still whole.
  *   node scripts/ci/smoke_render.js [part ...]     # picture, cuts, seen, beat, captions, music, endings, effects, mix, stopped (default: all)
  * The parts don't share anything, so several can run at once.
  */
@@ -300,6 +300,26 @@ const parts = {
         if (empty) bare.push(t);
       }
       check('and the pixel dialog box is never on screen without words', !bare.length, `empty at ${bare.join(', ')} s`);
+      await tab.close();
+
+      // text a launch film writes out has one cursor, on every frame: not two while a second paragraph is
+      // written, and none missing where a word starts right on a frame
+      fs.writeFileSync(at('notes.html'), '<p data-stream="30">The first line is written out at one word a frame here.</p><p data-stream="22" data-at="1">And the second, a little slower, starts one beat in.</p>');
+      fs.writeFileSync(at('film.md'), '---\ntitle: Notes\nbpm: 112.5\n---\n1. Look. [3]\n2. [screen: notes.html size=900x700] [4]\n3. That is all. [end] [6]\n');
+      const built = run(process.execPath, [path.join(VIDEO, 'film.js'), 'film.md', '--no-check']);
+      check('a launch film with text written out builds', built.status === 0, built.stderr);
+      const { page: film } = await R.openPage(browser, at('film.html'));
+      const wrong = [];
+      for (let f = 48; f < 112; f++) { // the shot: four beats of 16 frames, from the third beat
+        await R.seek(film, f / 30);
+        const [cursors, words] = await film.evaluate(() => {
+          const shown = (list, part) => [...document.querySelectorAll(list)].filter((w) => getComputedStyle(w, part).visibility === 'visible').length;
+          return [shown('.wd', '::after'), shown('p:first-of-type .wd')];
+        });
+        const due = Math.min(12, f - 47); // one more word each frame
+        if (cursors !== 1 || words !== due) wrong.push(`${cursors} cursors and ${words} of ${due} words at ${(f / 30).toFixed(2)} s`);
+      }
+      check('and has one cursor on every frame, with each word on its own', !wrong.length, wrong.join(', '));
     } finally {
       await browser.close();
     }

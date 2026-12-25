@@ -835,7 +835,7 @@ ${CLAUDE_PLUGIN_ROOT}/state/videos/<date>-<slug>.mp4`. The output is
 1080×1920, 30fps H.264 with AAC audio mixed to about −14 LUFS, which is
 what all three platforms expect. That file is what `--platform youtube`
 uploads directly. Frames render in parallel (one browser per core but one,
-up to four; `--workers` sets it), so a 12-second video takes well under a
+up to four; `--workers` sets it), so a 12-second video takes under a
 minute on a laptop. For a quick look at timing and sync before the real
 render, `--draft` makes a half-size 15fps version in a fraction of the
 time; never post a draft. Several pages at once (a week of videos):

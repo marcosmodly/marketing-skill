@@ -63,12 +63,13 @@ node ../../../scripts/video/render.js shots-portrait.html marketing-skill-v5-por
 ```
 
 `wall.js` films the 30 template moments (they're not in the repo; about three
-minutes the first time). After changing the timing in `shots.md`, refresh the
-notes the "Score." shot draws before the last two:
+minutes the first time), and later only the ones whose template has changed.
+After changing the timing in `shots.md`, refresh the notes the "Score." shot
+draws before the last two:
 
 ```
 node ../../../scripts/video/render.js shots.html assets/sound.m4a --audio-only --handoff
 node -e "const fs = require('fs'); fs.writeFileSync('assets/score.js', 'window.SCORE = ' + fs.readFileSync('assets/sound-timeline.json', 'utf8') + ';\n')"
 ```
 
-Each film takes about four minutes on a 4-core machine.
+Each film takes about six minutes on a 4-core machine.

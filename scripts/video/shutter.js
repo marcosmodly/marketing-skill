@@ -17,11 +17,11 @@ const { everyFrame } = require('./footage');
 
 const OPEN = 0.5; // how much of the frame the shutter is open: 0.5 is film's 180 degrees
 const STILL = 4; // pixels: a slower drift than this stays sharp, as it would to the eye
-const MOST = 32; // exposures in one frame
+const MOST = 40; // exposures in one frame
 
 // How many exposures a movement of `far` pixels takes to read as a smear and not as ghosts: about
 // three pixels apart while the eye can still follow it, wider as it gets too fast to.
-const count = (far) => Math.max(2, Math.min(MOST, Math.ceil(far / Math.min(12, 2.5 + far * 0.06))));
+const count = (far) => Math.max(2, Math.min(MOST, Math.ceil(far / (2.5 + far * 0.02))));
 
 /**
  * Runs in the page: where an element's visible edges are, as [left, top, right, bottom]. A wipe or

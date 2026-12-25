@@ -21,7 +21,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const VIDEO = path.join(__dirname, '..', 'video');
-const { snapTempo, typeTimes } = require(path.join(VIDEO, 'film'));
+const { snapTempo, typeTimes, typeset } = require(path.join(VIDEO, 'film'));
 const { closingLine } = require(path.join(VIDEO, 'edit'));
 const { buildSoundtrack } = require(path.join(VIDEO, 'soundtrack'));
 const { sizeOf } = require(path.join(VIDEO, 'footage'));
@@ -101,6 +101,9 @@ const parts = {
     check('film.js: a tempo snaps to a whole number of frames a beat', [90, 104, 118, 128].every((bpm) => Number.isInteger(+((60 * 30) / snapTempo(bpm).bpm).toFixed(3))));
     const keys = typeTimes('write this, please', 2, 'x');
     check('film.js: typing goes forward and takes the time it has', keys.length === 18 && keys[0] === 0 && keys.every((t, i) => !i || t > keys[i - 1]) && Math.abs(keys[17] - 2) < 0.01, keys.join(' '));
+    const marks = [["It won't wait", 'It won’t wait'], ['"Fast" and *"safe"*', '“Fast” and *“safe”*'], ["'Sent.' | \"Posted.\"", '‘Sent.’ | “Posted.”'], ["the '90s, 'til 5 o'clock, rock 'n' roll", 'the ’90s, ’til 5 o’clock, rock ’n’ roll'],
+      ['the "Top 10" list', 'the “Top 10” list'], [`"'Hi,' they said." 'Just "hi"'`, '“‘Hi,’ they said.” ‘Just “hi”’'], ['6\'2" tall, a 15" screen', '6\'2" tall, a 15" screen']];
+    check('film.js: quotes are set as type, and feet and inches are left alone', marks.every(([from, to]) => typeset(from) === to), marks.map(([from]) => typeset(from)).join(' / '));
     for (const [list, why] of [
       ['1. Hello there. [loud]', 'an unknown tag'], ['1. Hello. [screen: nothing.png]', 'a missing file'], ['1. [push: sideways] Hello.', 'a push that goes nowhere'],
       ['1. Hello. [sfx: kazoo]', 'an unknown sound'], ['', 'a list with no shots'],
@@ -121,7 +124,7 @@ bpm: 112
 1. You built it. [2]
 2. Posts. / Ads. / Emails. [1,.5,.5]
 3. [type: write this week's posts] [5] [hush]
-4. Research. [2]
+4. It's *done*. [2]
 5. [screen: screen.png focus=30,40 zoom=1.8] [mark: 20,20,30,8 @1] [2] [name: The dashboard]
 6. [screen: clip.mp4 zoom=1.2] [click: 50,50 @1] [2]
 7. [screen: doc.html size=900x700] [push] [2]
@@ -135,10 +138,12 @@ bpm: 112
       const r = tool('film.js', 'film/shots.md', '--format', format);
       check(`film.js: the ${format} page builds, and passes the layout check`, r.status === 0 && fs.existsSync(at(page)) && /No layout problems/.test(r.stdout), said(r));
     }
+    const built = fs.readFileSync(at('film/shots.html'), 'utf8');
+    check('film.js: words are set with real apostrophes, and a typed prompt with the key you press', built.includes('data-text="It’s *done*."') && /<i [^>]*>'<\/i>/.test(built) && !/<i [^>]*>’<\/i>/.test(built));
     // the check really looks at film type, which drifts for its whole shot
     write('film/broken.html', fs.readFileSync(at('film/shots.html'), 'utf8').replace(/(\.fit \{ position: absolute; left: )\d+px/, '$1-40px'));
     const broken = tool('render.js', 'film/broken.html', '--check');
-    check('film.js: type pushed off the frame is caught', broken.status !== 0 && /"Research\." outside the safe zone/.test(said(broken)), said(broken));
+    check('film.js: type pushed off the frame is caught', broken.status !== 0 && /"Ads\." outside the safe zone/.test(said(broken)), said(broken));
 
     const sound = tool('render.js', 'film/shots.html', 'film/shots.m4a', '--audio-only', '--handoff');
     const file = at('film/shots-timeline.json');

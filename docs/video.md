@@ -157,7 +157,7 @@ Openverse photos are available (no video clips).
 **Usage:**
 
 ```
-node render.js templates/promo.html out.mp4             # full render, in parallel: well under a minute for 24s
+node render.js templates/promo.html out.mp4             # full render, in parallel: a minute or two for 24s
 node render.js templates/promo.html out.mp4 --draft     # half size at 15fps, a few seconds, to check timing
 node render.js --batch week/*.html --outdir renders     # a week of pages in one run, every hook variant included
 node render.js templates/promo.html --check             # lint the layout over the whole timeline, in seconds

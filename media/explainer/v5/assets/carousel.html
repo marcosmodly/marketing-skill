@@ -115,7 +115,7 @@
   <!-- 2. 1.60s, 6 beats: It won't be the only thing that keeps us here. -->
   <section class="scene wordsshot ink" id="s2" data-name="It won't be the only thing that keeps us here." style="--in:1.5995s;--out:4.7995s;--len:3.2s">
   <div class="mv">
-    <h1 class="fit fill in-up" data-text="It won't be the only thing that keeps us here.">It won't be the only thing that keeps us here.</h1>
+    <h1 class="fit fill in-up" data-text="It won’t be the only thing that keeps us here.">It won’t be the only thing that keeps us here.</h1>
   </div></section>
   <!-- 3. 4.80s, 2 beats: Controls. | Logs. | Permissions. -->
   <section class="scene wordsshot paper" id="s3" data-name="Controls.  Logs.  Permissions." style="--in:4.7995s;--out:5.8662s;--len:1.067s">
@@ -134,7 +134,10 @@
   </div></section>
   <i class="mark" style="--at:0s" data-accent="hard:at"></i>
 <script>
-// Writes an element's words out one at a time.
+// Writes an element's words out one at a time, behind a cursor. A shot has only one: when the next
+// element starts, it goes there.
+const streams = [];
+const clock = (t) => Math.floor(t * 1e4) / 1e4; // (never later than the frame it's meant for)
 for (const el of document.querySelectorAll('[data-stream]')) {
   const beat = 0.53333, every = 1 / (parseFloat(el.dataset.stream) || 30);
   const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), texts = [];
@@ -145,18 +148,24 @@ for (const el of document.querySelectorAll('[data-stream]')) {
     // a bullet, or the rule over a row, comes in with its first word
     if (node.textContent.trim()) for (let b = node.parentElement; b && el.contains(b); b = b.parentElement) {
       if (b.classList.contains('blk') || getComputedStyle(b).animationName !== 'none') continue;
-      b.classList.add('blk'); b.style.setProperty('--t', t.toFixed(3) + 's');
+      b.classList.add('blk'); b.style.setProperty('--t', clock(t) + 's');
     }
     const parts = document.createDocumentFragment();
     for (const piece of node.textContent.split(/(\s+)/)) {
       if (!piece.trim()) { parts.append(piece); continue; }
       const w = document.createElement('span'); w.className = 'wd'; w.textContent = piece;
-      w.style.setProperty('--t', t.toFixed(3) + 's'); w.style.setProperty('--d', every.toFixed(3) + 's');
-      parts.append(w); all.push(w); t += every;
+      parts.append(w); all.push([w, clock(t)]); t += every;
     }
     node.replaceWith(parts);
   }
-  if (all.length) all[all.length - 1].style.setProperty('--d', '60s'); // and the cursor waits at the end
+  if (all.length) streams.push({ shot: el.closest('.scene'), all });
+}
+for (const { shot, all } of streams) {
+  const next = Math.min(...streams.filter((s) => s.shot === shot).map((s) => s.all[0][1]).filter((t) => t > all[0][1]));
+  all.forEach(([w, t], i) => {
+    const until = Math.min(next, i + 1 < all.length ? all[i + 1][1] : t + 60); // it waits at the end of the last
+    w.style.setProperty('--t', t + 's'); w.style.setProperty('--d', Math.max(0, until - t).toFixed(4) + 's');
+  });
 }
 // Breaks and sizes the words so they're as big as their frame allows. A family that comes in every width
 // has each line set to the same measure by its width, the way a poster is, not by stretching it.

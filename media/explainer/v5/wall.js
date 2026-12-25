@@ -1,18 +1,20 @@
 #!/usr/bin/env node
 'use strict';
 // The "Film." shot: films thirty moments of the plugin's own templates (render.js --part) into assets/wall/,
-// and writes shots/wall.html, which plays them side by side. Run it again to film only what's missing.
+// and writes shots/wall.html, which plays them side by side. Run it again to film only what's missing, or
+// older than its template.
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 
 const VIDEO = path.join(__dirname, '../../../scripts/video');
 const LONG = 3.3; // the shot is six beats
-// template@second, a row at a time, no two neighbors in the same color
+// template@second, a row at a time: no two neighbors in the same color, wide or tall, and none that ends the
+// shot halfway through a cut
 const ROWS = [
-  'quiz@1.4 promo@.6 3d@3.2 rating@1.4 pixel@7 post-card@3.8 this-or-that@1.4 3d@.2 starter-pack@1 pixel@12.1',
-  '3d@13.6 notifications@1.2 announcement@3.4 text-chat@3 3d@6.6 faq@3 tier-list@4 how-to@6.6 pixel@3.3 flags@1',
-  'before-after@3.4 announcement@11.9 expectation-reality@3 promo@14.4 hot-take@4.9 3d@10.4 loading@4 promo@4.6 countdown@5 pixel@10.4',
+  '3d@0 promo@.6 3d@3.1 rating@1.4 promo@14 post-card@3.8 this-or-that@1.1 pixel@2.7 starter-pack@1 pixel@12.1',
+  'announcement@11.9 notifications@1.2 announcement@3.4 text-chat@3 3d@6.6 faq@3 tier-list@4 how-to@6.6 countdown@5 flags@1',
+  'before-after@3.4 3d@13.6 expectation-reality@3 hot-take@4.9 pixel@7 quiz@1.4 loading@4 promo@4.6 3d@10.4 nobody-me@3.6',
 ].map((row) => row.split(' ').map((x) => x.split('@')));
 const SHARP = ['3d@6.6', 'text-chat@3', 'faq@3']; // the ones the shot opens on, filmed at full size
 
@@ -22,10 +24,11 @@ const name = ([t, at]) => `${t}-${String(at).replace('.', '_')}.mp4`;
 
 const film = ([t, at]) => new Promise((done) => {
   const file = path.join(out, name([t, at]));
-  if (fs.existsSync(file)) return done();
+  const template = path.join(VIDEO, 'templates', `${t}.html`);
+  if (fs.existsSync(file) && fs.statSync(file).mtimeMs > fs.statSync(template).mtimeMs) return done();
   const from = Number(at);
   const size = SHARP.includes(`${t}@${at}`) ? [] : ['--draft', '--fps', '30'];
-  const args = [path.join(VIDEO, 'render.js'), path.join(VIDEO, 'templates', `${t}.html`), file, '--part', `${from}-${+(from + LONG).toFixed(2)}`, '--silent', '--workers', '1', ...size];
+  const args = [path.join(VIDEO, 'render.js'), template, file, '--part', `${from}-${+(from + LONG).toFixed(2)}`, '--silent', '--workers', '1', ...size];
   const run = spawn(process.execPath, args, { stdio: ['ignore', 'ignore', 'pipe'] });
   let said = '';
   run.stderr.on('data', (d) => { said += d; });

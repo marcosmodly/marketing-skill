@@ -68,7 +68,8 @@
  *                         with ;; between them, and [note: ...] under it
  *
  * Paths are relative to the shot list. Write for a person with the sound off: two to four words a shot,
- * one idea each. The longest hold belongs to the thing you're asking for.
+ * one idea each. The longest hold belongs to the thing you're asking for. Typewriter quotes and apostrophes
+ * become real ones, except in what's typed or run.
  */
 const fs = require('fs');
 const path = require('path');
@@ -303,7 +304,21 @@ function notesOn(shots, { total, beat, format }) {
 
 // ---------------------------------------------------------------- the shots as markup
 
-const lit = (s) => esc(s).replace(/\*([^*]+)\*/g, '<em>$1</em>');
+// Typewriter quotes and apostrophes as type is set: won’t, “fast”, the ’90s. One after a number stays as it
+// is, since 6'2" is feet and inches. What's typed or run on screen never comes through here.
+function typeset(text) {
+  const open = { "'": false, '"': false };
+  let opened; // where the last opening one is: a quote right inside it opens too
+  return text.replace(/['"]/g, (q, i) => {
+    const [before, after] = [text.slice(0, i), text.slice(i + 1)];
+    if (/\d$/.test(before) && !open[q] && !/^[a-z]/i.test(after)) return q;
+    const starts = (opened === i - 1 || /(^|[\s([{|/—–-])\**$/.test(before)) && !(q === "'" && /^(\d\ds?|em|til|tis|cause|n)\b/i.test(after));
+    if (starts) { open[q] = true; opened = i; return q === '"' ? '“' : '‘'; }
+    if (!/^[a-z]/i.test(after)) open[q] = false;
+    return q === '"' ? '”' : '’';
+  });
+}
+const lit = (s) => esc(typeset(s)).replace(/\*([^*]+)\*/g, '<em>$1</em>');
 
 /** The words of a card. The page's own script breaks and sizes them (fitType), since only it knows the font. */
 function wordsShot(s, { frames }) {
@@ -313,7 +328,7 @@ function wordsShot(s, { frames }) {
   const hits = list.slice(1).map((_, i) => `      <i class="mark" style="--at:${r3(s.from / FPS + (i + 1) * half)}s" data-accent="${s.early && i === list.length - 2 ? 'hard' : 'soft'}:at"></i>`).join('\n');
   const pen = s.strike ? [Math.min(0.1, (s.frames / FPS) * 0.16), Math.min(0.2, (s.frames / FPS) * 0.42)].map(r3) : null; // after how long, and how fast
   const cross = pen ? `\n    <i class="mark" style="--at:${r3(s.from / FPS + pen[0])}s" data-sfx="pencil:at:${pen[1]}"></i>` : '';
-  return `    <h1 class="fit ${s.framing} in-${enter}${pen ? ' struck' : ''}"${s.framing === 'crop' ? ' data-lint="off"' : ''}${pen ? ` style="--pen:${pen[0]}s;--sweep:${pen[1]}s"` : ''} data-text="${esc(s.line)}">${lit(s.line.replace(/\s*\|\s*/g, ' '))}</h1>${hits ? `\n${hits}` : ''}${cross}`;
+  return `    <h1 class="fit ${s.framing} in-${enter}${pen ? ' struck' : ''}"${s.framing === 'crop' ? ' data-lint="off"' : ''}${pen ? ` style="--pen:${pen[0]}s;--sweep:${pen[1]}s"` : ''} data-text="${esc(typeset(s.line))}">${lit(s.line.replace(/\s*\|\s*/g, ' '))}</h1>${hits ? `\n${hits}` : ''}${cross}`;
 }
 
 /** A prompt being typed. On a wide frame the camera follows the cursor and then sits back to show the
@@ -485,11 +500,11 @@ function endShot(s, { meta, frames, rel, dir, format }) {
   const size = Math.floor(Math.min(format === 'landscape' ? 54 : 44, (sw - 72) / (longest * MONO)));
   return `    <div class="endcard">
       ${found ? `<img class="logo" src="${esc(rel(found))}" alt="" style="${step(0)}">` : ''}
-      ${name ? `<h2 class="fit name" data-text="${esc(name)}">${esc(name)}</h2>` : ''}
+      ${name ? `<h2 class="fit name" data-text="${esc(typeset(name))}">${esc(typeset(name))}</h2>` : ''}
       ${s.line ? `<p class="line" style="${step(1)}">${lit(s.line)}</p>` : ''}
       ${run.length ? `<div class="run" style="${step(2)};font-size:${size}px">${run.map((x, i) => `<div><b>$</b> ${x.split(/\s+/).map((w, k, all) => `<span>${esc(w)}${i === run.length - 1 && k === all.length - 1 && !s.url ? '<u class="cur"></u>' : ''}</span>`).join(' ')}</div>`).join('')}</div>` : ''}
       ${s.url ? `<p class="url" style="${step(2)}">${esc(s.url)}<u class="cur"></u></p>` : ''}
-      ${s.note ? `<p class="small" style="${step(3)}">${esc(s.note)}</p>` : ''}
+      ${s.note ? `<p class="small" style="${step(3)}">${esc(typeset(s.note))}</p>` : ''}
     </div>`;
 }
 
@@ -714,7 +729,10 @@ ${inner}
 ${html}
   ${cues.join('\n  ')}
 <script>
-// Writes an element's words out one at a time.
+// Writes an element's words out one at a time, behind a cursor. A shot has only one: when the next
+// element starts, it goes there.
+const streams = [];
+const clock = (t) => Math.floor(t * 1e4) / 1e4; // (never later than the frame it's meant for)
 for (const el of document.querySelectorAll('[data-stream]')) {
   const beat = ${(tempo.frames / FPS).toFixed(5)}, every = 1 / (parseFloat(el.dataset.stream) || 30);
   const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), texts = [];
@@ -725,18 +743,24 @@ for (const el of document.querySelectorAll('[data-stream]')) {
     // a bullet, or the rule over a row, comes in with its first word
     if (node.textContent.trim()) for (let b = node.parentElement; b && el.contains(b); b = b.parentElement) {
       if (b.classList.contains('blk') || getComputedStyle(b).animationName !== 'none') continue;
-      b.classList.add('blk'); b.style.setProperty('--t', t.toFixed(3) + 's');
+      b.classList.add('blk'); b.style.setProperty('--t', clock(t) + 's');
     }
     const parts = document.createDocumentFragment();
     for (const piece of node.textContent.split(/(\\s+)/)) {
       if (!piece.trim()) { parts.append(piece); continue; }
       const w = document.createElement('span'); w.className = 'wd'; w.textContent = piece;
-      w.style.setProperty('--t', t.toFixed(3) + 's'); w.style.setProperty('--d', every.toFixed(3) + 's');
-      parts.append(w); all.push(w); t += every;
+      parts.append(w); all.push([w, clock(t)]); t += every;
     }
     node.replaceWith(parts);
   }
-  if (all.length) all[all.length - 1].style.setProperty('--d', '60s'); // and the cursor waits at the end
+  if (all.length) streams.push({ shot: el.closest('.scene'), all });
+}
+for (const { shot, all } of streams) {
+  const next = Math.min(...streams.filter((s) => s.shot === shot).map((s) => s.all[0][1]).filter((t) => t > all[0][1]));
+  all.forEach(([w, t], i) => {
+    const until = Math.min(next, i + 1 < all.length ? all[i + 1][1] : t + 60); // it waits at the end of the last
+    w.style.setProperty('--t', t + 's'); w.style.setProperty('--d', Math.max(0, until - t).toFixed(4) + 's');
+  });
 }
 // Breaks and sizes the words so they're as big as their frame allows. A family that comes in every width
 // has each line set to the same measure by its width, the way a poster is, not by stretching it.
@@ -869,4 +893,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { snapTempo, parseShot, plan, notesOn, typeTimes };
+module.exports = { snapTempo, parseShot, plan, notesOn, typeTimes, typeset };
