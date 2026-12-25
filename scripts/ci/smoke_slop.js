@@ -50,6 +50,15 @@ async function main() {
   const promo = fs.readFileSync(path.join(VIDEO, 'templates', 'promo.html'), 'utf8');
   const ours = await checkPage(path.join(VIDEO, 'templates', 'promo.html'));
   check('the promo template passes', !ours.some((f) => f.level === 'fix'), ours);
+  // the emoji on a tier list's tiles are its pictures; the same lines as captions are bullets
+  const tiers = await checkPage(path.join(VIDEO, 'templates', 'tier-list.html'));
+  check('emoji on a tier list\'s tiles', !tiers.some((f) => /emoji/.test(f.tell)), tiers);
+  const bullets = await checkPage(write('b.html', promo.replace(/(<div class="huge \w+" [^>]*>)([^<]+)/g, '$1\u{1F680} $2')));
+  check('emoji bullets on a page', has(bullets, /start with an emoji/, 'fix'), bullets);
+  // a whoosh on one cut is a choice; on every cut it's a preset
+  check('the promo template saves its whoosh', !ours.some((f) => /^the same/.test(f.tell)), ours);
+  const wind = await checkPage(write('w.html', promo.replace(/(<div class="scene[^>]*--out:[^>]*?)(?: data-sfx="[^"]*")?>/g, '$1 data-sfx="whoosh:out">')));
+  check('the same whoosh on every cut', has(wind, /^the same whoosh/), wind);
   const page = await checkPage(write('p.html', promo.replace(/(<div class="huge now"[^>]*>)[^<]*/, '$1[your hook here]')
     .replace('</head>', '<style>.orb{position:absolute;width:700px;height:700px;border-radius:50%;filter:blur(120px);background:#7c3aed}.huge{background:linear-gradient(90deg,#7c3aed,#4f46e5);-webkit-background-clip:text}</style></head>')
     .replace(/(<\/head>\s*<body[^>]*>)/, '$1<div class="orb"></div>')));

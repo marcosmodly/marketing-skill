@@ -65,6 +65,11 @@
     labels above its captions.
   Every photo, clip, product, price, and spec is the user's own. Never ship the
   sample text below.
+
+  On the beat at 72 BPM: a beat is 0.83s. Recorded music takes its tempo from
+  the cuts and the sounds, so after changing times run onbeat.py on the page: it
+  puts everything back on the beat.
+
   Page conventions (canvas, safe area, timing vars, backgrounds, data-sfx
   cues, music, assets): see the comment at the top of promo.html.
 -->
@@ -1195,31 +1200,31 @@
 </head>
 <body class="montage" data-duration="15" data-drop="2.5" data-music="piano" data-energy="2">
   <div class="field f-ink sh-band first" data-lint="off" style="--in:0s; --dur:2.8s"><i></i></div>
-  <div class="field f-a sh-disc w-up" data-lint="off" style="--in:2.3s; --dur:3.0s"><i></i></div>
-  <div class="field f-b sh-arches w-left" data-lint="off" style="--in:4.8s; --dur:3.0s"><i></i></div>
-  <div class="field f-ink sh-ring w-iris" data-lint="off" style="--in:7.3s; --dur:3.0s"><i></i></div>
-  <div class="field f-a sh-corner w-right" data-lint="off" style="--in:9.8s; --dur:3.0s"><i></i></div>
-  <div class="field f-b sh-band w-up" data-lint="off" style="--in:12.3s; --dur:3.0s"><i></i></div>
+  <div class="field f-a sh-disc w-up" data-lint="off" style="--in:2.26s; --dur:3.04s"><i></i></div>
+  <div class="field f-b sh-arches w-left" data-lint="off" style="--in:4.76s; --dur:3.04s"><i></i></div>
+  <div class="field f-ink sh-ring w-iris" data-lint="off" style="--in:7.26s; --dur:3.04s"><i></i></div>
+  <div class="field f-a sh-corner w-right" data-lint="off" style="--in:9.76s; --dur:3.04s"><i></i></div>
+  <div class="field f-b sh-band w-up" data-lint="off" style="--in:12.26s; --dur:3.04s"><i></i></div>
   <!-- background, 0–2.5s -->
-  <div class="bg now" style="--in:0s; --out:2.3s; --dur:2.95s"></div>
+  <div class="bg now" style="--in:0s; --out:2.4s; --dur:2.95s"></div>
   <!-- background, 2.5–5s -->
-  <div class="bg" style="--in:2.25s; --out:4.8s; --dur:3.2s"></div>
+  <div class="bg" style="--in:2.35s; --out:4.9s; --dur:3.1s"></div>
   <!-- background, 5–7.5s -->
-  <div class="bg" style="--in:4.75s; --out:7.3s; --dur:3.2s"></div>
+  <div class="bg" style="--in:4.85s; --out:7.4s; --dur:3.1s"></div>
   <!-- background, 7.5–10s -->
-  <div class="bg" style="--in:7.25s; --out:9.8s; --dur:3.2s"></div>
+  <div class="bg" style="--in:7.35s; --out:9.9s; --dur:3.1s"></div>
   <!-- background, 10–12.5s -->
-  <div class="bg" style="--in:9.75s; --out:12.3s; --dur:3.2s"></div>
+  <div class="bg" style="--in:9.85s; --out:12.4s; --dur:3.1s"></div>
   <!-- background, 12.5–15s -->
-  <div class="bg" style="--in:12.25s; --dur:2.75s"></div>
+  <div class="bg" style="--in:12.35s; --dur:2.65s"></div>
 
   <!-- shot 1, 0–2.5s: the hook, on screen from frame 0, and a status sticker -->
   <div class="scene shot" style="--out:2.35s">
     <div class="top">
       <div class="cap left hook now"><span>just listed in maple grove</span></div>
-      <div class="sticker yellow pop" style="--in:.35s" data-sfx="pop">open house sat 1–4</div>
+      <div class="sticker yellow pop" style="--in:0.42s" data-sfx="pop">open house sat 1–4</div>
     </div>
-    <div class="lt pop" style="--in:.6s"><b>Welcome home</b></div>
+    <div class="lt pop" style="--in:0.62s"><b>Welcome home</b></div>
   </div>
 
   <!-- shot 2, 2.5–5s -->
@@ -1234,7 +1239,7 @@
 
   <!-- shot 4, 7.5–10s: a virtually staged photo carries the badge -->
   <div class="scene shot" style="--out:9.85s">
-    <div class="staged fade" style="--in:7.6s">Virtually staged</div>
+    <div class="staged fade" style="--in:7.5s">Virtually staged</div>
     <div class="lt pop" style="--in:7.7s"><b>Main suite</b><small>walk-in closet</small></div>
   </div>
 
@@ -1246,9 +1251,9 @@
   <!-- shot 6, 12.5–15s: the price, the specs, and the CTA -->
   <div class="scene shot">
     <div class="facts">
-      <div class="price pop" style="--in:12.6s" data-sfx="chime">$689,000</div>
-      <div class="specs rise" style="--in:12.9s"><span>4 bd</span><span>3 ba</span><span>2,450 sq ft</span></div>
-      <div class="cap hl pop" style="--in:13.3s"><span>book a showing · link in bio</span></div>
+      <div class="price pop" style="--in:12.5s" data-sfx="chime">$689,000</div>
+      <div class="specs rise" style="--in:12.92s"><span>4 bd</span><span>3 ba</span><span>2,450 sq ft</span></div>
+      <div class="cap hl pop" style="--in:13.33s"><span>book a showing · link in bio</span></div>
     </div>
   </div>
 

@@ -153,11 +153,6 @@ const READ_WPS = 4; // words a second, the reading pace render.js --check holds 
 const EDIT = require('./edit');
 const GFX = require('./graphics');
 const TRANSITIONS = Object.fromEntries(Object.entries(EDIT.TRANSITIONS).map(([k, v]) => [k, v.dur]));
-// (a camera move cuts exactly on the beat, where it's fastest; anything else lands a hair before it)
-const leadOf = (name) => {
-  const { lead, leaves } = EDIT.TRANSITIONS[name];
-  return lead === 0 || leaves !== undefined ? lead : Math.min(0.3, TRANSITIONS[name] / 2 + 0.05);
-};
 // 3D moves draw the photo from its depth map, so the camera seems to move through the space
 const MOVES_3D = ['orbit', 'orbit-left', 'orbit-right', 'dolly', 'dolly-in', 'dolly-out', 'rise'];
 const MOVES = ['push-in', 'pull-out', 'pan-left', 'pan-right', 'pan-up', 'pan-down', 'drift', 'none', ...MOVES_3D];
@@ -904,19 +899,11 @@ async function build(args) {
 
   // ---- the backgrounds: one slot per shot, its move, fit, and transition
   const defaults = moveDefaults(kind);
+  // (a slot stays until the next covers it, or crossfades; every cut lands a frame before its beat)
+  const times = EDIT.slotTimes(shots, { ahead: 1 / 30 });
   const slots = shots.map((s, i) => {
     const last = i === shots.length - 1;
-    const next = shots[i + 1];
-    const into = i === 0 ? 0 : r2(s.start - leadOf(s.transition));
-    // a fade crossfades; under a cut, slide, or wipe this slot stays until the next covers it
-    let out = null;
-    let leave = null;
-    if (!last) {
-      const nextIn = r2(next.start - leadOf(next.transition));
-      leave = EDIT.leaving(next.transition, nextIn);
-      out = !EDIT.TRANSITIONS[next.transition].covers ? r2(s.end - 0.2) : r2(nextIn + TRANSITIONS[next.transition] + 0.06);
-    }
-    const dur = r2((last ? s.end : (out ?? s.end) + 0.45) - into);
+    const { into, out, dur, leave } = times[i];
     const move = resolveMove(s, dur, defaults, i > 0 ? shots[i - 1].moveName : '');
     notes.push(...move.notes);
     s.moveName = move.name;

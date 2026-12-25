@@ -6,6 +6,11 @@
   Rate things, never people or other brands' products. The scores are
   opinions, so make them fun, with one surprise (a low score that lands
   with a buzzer, a top score with a boom).
+
+  On the beat at 100 BPM: a beat is 0.6s. Recorded music takes its tempo from
+  the cuts and the sounds, so after changing times run onbeat.py on the page: it
+  puts everything back on the beat.
+
   Page conventions (canvas, safe area, timing vars, backgrounds, data-sfx
   cues, music, assets): see the comment at the top of promo.html.
 -->
@@ -897,31 +902,31 @@
 </script>
 </head>
 <body class="fyp" data-duration="13" data-drop="1.0" data-music="soul" data-energy="3">
-  <div class="field f-a sh-corner first" data-lint="off" style="--in:0s; --dur:11.3s"><i></i></div>
-  <div class="field f-b sh-band w-up" data-lint="off" style="--in:10.8s; --dur:2.5s"><i></i></div>
-  <!-- background, 0–11s -->
-  <div class="bg now" style="--in:0s; --out:10.8s; --dur:11.45s"></div>
-  <!-- background, 11–13s -->
-  <div class="bg" style="--in:10.75s; --dur:2.25s"></div>
+  <div class="field f-a sh-corner first" data-lint="off" style="--in:0s; --dur:11.5s"><i></i></div>
+  <div class="field f-b sh-band w-up" data-lint="off" style="--in:10.96s; --dur:2.34s"><i></i></div>
+  <!-- background, 0–11.2s -->
+  <div class="bg now" style="--in:0s; --out:11.1s; --dur:11.65s"></div>
+  <!-- background, 11.2–13s -->
+  <div class="bg" style="--in:11.05s; --dur:1.95s"></div>
 
-  <!-- 0–11s: four sign-offs, rated -->
-  <div class="scene top" style="--out:10.8s">
+  <!-- 0–11.2s: four sign-offs, rated -->
+  <div class="scene top" style="--out:11.0s">
     <div class="cap now" style="--in:.1s" data-sfx="pop"><span>rating email sign-offs ✍️</span></div>
     <div class="stack" style="flex: 1">
       <div class="rate swap" style="--in:1.0s; --out:3.3s" data-sfx="swish">
         <div class="mail">Best,</div><div class="stamp" style="--in:1.9s" data-sfx="pop">6/10</div></div>
-      <div class="rate swap" style="--in:3.4s; --out:5.7s" data-sfx="swish">
+      <div class="rate swap" style="--in:3.4s; --out:5.7s">
         <div class="mail">Cheers!</div><div class="stamp ok" style="--in:4.3s" data-sfx="ding">8/10</div></div>
-      <div class="rate swap" style="--in:5.8s; --out:8.1s" data-sfx="swish">
+      <div class="rate swap" style="--in:5.8s; --out:8.1s">
         <div class="mail">Per my last email,</div><div class="stamp bad" style="--in:6.7s" data-sfx="buzzer">2/10</div></div>
-      <div class="rate swap" style="--in:8.2s; --out:10.6s" data-sfx="swish">
+      <div class="rate swap" style="--in:8.2s; --out:10.8s">
         <div class="mail">Sent from my phone</div><div class="stamp ok" style="--in:9.1s" data-sfx="boom">10/10</div></div>
     </div>
   </div>
 
-  <!-- 11–13s: comment prompt -->
+  <!-- 11.2–13s: comment prompt -->
   <div class="scene center">
-    <div class="cap pop" style="--in:11.05s" data-sfx="pop"><span>what's yours? 👇</span></div>
+    <div class="cap pop" style="--in:11.2s" data-sfx="pop"><span>what's yours? 👇</span></div>
   </div>
 
 </body>

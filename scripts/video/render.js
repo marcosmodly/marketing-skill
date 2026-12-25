@@ -63,7 +63,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { fileURLToPath, pathToFileURL } = require('url');
-const { buildSoundtrack, hushed, thinned, parseMotif, SOUNDS, GENRES } = require('./soundtrack');
+const { buildSoundtrack, tempoFor, hushed, thinned, parseMotif, SOUNDS, GENRES } = require('./soundtrack');
 const { MOVES } = require('./foley');
 const { edgesOf, exposures, Film } = require('./shutter');
 const { sizeOf, TO_VIDEO, TO_JPEG, VIDEO_LABELS, asSeen, colorOf } = require('./footage');
@@ -71,6 +71,7 @@ const desk = require('./mix');
 const { Bus, ready: kitReady } = require('./kit');
 const captions = require('./captions');
 const graphics = require('./graphics');
+const { SEEN_AFTER } = require('./edit');
 
 // The frame: 1080x1920 unless the page asks for another (useFrameOf, as each page opens).
 let WIDTH = 1080;
@@ -962,6 +963,30 @@ async function visualProblems(page, duration) {
   return [...await contrastProblems(page, times), ...await motionProblems(page, duration)];
 }
 
+// Advice: which of a page's cuts and accents miss the music's beat by enough to notice, and where the beat
+// is. Where cuts come quicker than it, halfway between two will do. A page with a voiceover follows the
+// voice, and a licensed track's beat is only known when the page says it (data-bpm).
+function beatNotes(settings, duration) {
+  const bpm = settings.voiceClips?.length ? null : settings.musicFile ? settings.bpm : tempoFor(settings.cues, { ...settings, duration });
+  if (!bpm) return [];
+  const beat = 60 / bpm;
+  const drop = settings.drop || 0;
+  const miss = (time, step) => Math.round((drop + Math.round((time - drop) / step) * step - time) * 100) / 100;
+  const cuts = (settings.cuts || []).filter((t) => t < duration);
+  const off = cuts.map((time, i) => ({ time, by: miss(time, Math.min(time - (cuts[i - 1] ?? -9), (cuts[i + 1] ?? 1e9) - time) < beat * 0.9 ? beat / 2 : beat) }));
+  const accents = (settings.hits || []).filter((h) => h.time < duration && !cuts.some((t) => Math.abs(t - h.time) < 0.05)).map((h) => ({ time: h.time, by: miss(h.time, beat / 2) }));
+  const notes = [];
+  for (const [what, all] of [['cut', off], ['accent', accents]]) {
+    const late = all.filter((x) => Math.abs(x.by) > 0.045);
+    if (!late.length) continue;
+    notes.push({
+      t: late[0].time, advice: true, label: 'Beat', kind: `${late.length} of ${all.length} ${what}${all.length === 1 ? '' : 's'} miss${late.length === 1 ? 'es' : ''} the music's beat`,
+      detail: `at ${bpm} BPM: ${late.slice(0, 6).map((x) => `${x.time}s, where the beat is at ${Math.round((x.time + x.by) * 100) / 100}s`).join('; ')}${late.length > 6 ? '; ...' : ''}. ${settings.writtenBy ? `Move them in the script and run ${settings.writtenBy} again` : 'onbeat.py moves a page\'s times onto the beat'}`,
+    });
+  }
+  return notes;
+}
+
 const describeLint = (p) => `${p.t.toFixed(2)}s: ${p.text ? `"${p.text}" ` : ''}${p.kind}${p.detail ? ` (${p.detail})` : ''}`;
 // Advice (pacing notes) is shown but doesn't fail a check.
 const lintLabel = (p) => p.label || (p.advice ? 'Pacing' : 'Layout');
@@ -986,6 +1011,41 @@ async function slideTimes(page, duration) {
   }, duration);
 }
 
+// In the page: every shot, in order, as [{ time, name }], from the cut into it as the eye sees it. A
+// scene (or a drawn style's shot) cuts at its --in, or where it says the cut is (data-cut). A picture
+// or a color field fades or wipes in, so its cut is partway through that (edit.js, SEEN_AFTER). The
+// three often share one cut, which counts once.
+function findShots({ after, times }) {
+  const { timeOf } = (0, eval)(`(${times})()`);
+  const value = (el) => getComputedStyle(el).getPropertyValue('--in');
+  // its own time, not the one of what it's inside
+  const own = (el) => (el.style.getPropertyValue('--in') || value(el) !== value(el.parentElement) ? timeOf(el, '--in') : NaN);
+  const shots = [];
+  for (const kind of ['[data-cut], .scene, .shot', '.bg', '.field']) {
+    const found = [];
+    for (const el of document.querySelectorAll(kind)) {
+      let time = el.dataset.cut ? parseFloat(el.dataset.cut) : own(el);
+      if (kind !== '[data-cut], .scene, .shot') {
+        if (getComputedStyle(el).display === 'none') continue; // a slot with no picture in it
+        const transition = ([...el.classList].find((c) => c.startsWith('t-')) || 't-fade').slice(2);
+        if (time > 0) time += after[kind === '.field' ? 'field' : transition] || 0;
+        if (shots.some((s) => Math.abs(s.time - time) < 0.3)) continue; // it's behind that one
+      }
+      if (Number.isFinite(time) && ![...shots, ...found].some((s) => Math.abs(s.time - time) < 0.02)) found.push({ time: Math.round(time * 1000) / 1000, el });
+    }
+    shots.push(...found);
+  }
+  // what to call each: its own name or words, those of the scene that's on, or its picture's file
+  const words = (el) => el && (el.dataset.name || el.querySelector('[data-text]')?.dataset.text || el.textContent.replace(/@[\s\S]*\}/g, '')).replace(/[\s|]+/g, ' ').trim();
+  const scenes = [...document.querySelectorAll('.scene')].map((el) => ({ el, out: timeOf(el, '--out') || Infinity })).sort((a, b) => a.out - b.out);
+  const file = (el) => { const m = el.querySelector('.bg-media'); return m ? decodeURIComponent((m.dataset.srcFile || m.getAttribute('src') || m.dataset.src || '').split('/').pop()) : ''; };
+  return shots.sort((a, b) => a.time - b.time).map(({ time, el }) => ({
+    time, name: (words(el) || (!el.matches('.scene') && words(scenes.find((s) => s.out > time + 0.3)?.el)) || file(el) || el.dataset.shot || '').slice(0, 60),
+  }));
+}
+
+const shotsOf = (page) => page.evaluate(findShots, { after: SEEN_AFTER, times: pageTimes.toString() });
+
 // Settings from <body data-*>, and sound cues from every [data-sfx] element.
 // data-sfx="swish:in tick:tick" plays a swish at the element's --in and a
 // tick at its --tick (CSS custom properties, e.g. style="--in:3.4s"). A third part is how long
@@ -1008,9 +1068,6 @@ async function readPage(page) {
         else hits.push({ time, strength });
       }
     }
-    // when the picture changes, so the recorded styles can pick a tempo that catches the cuts
-    // (data-cut: the cut itself, for a shot that's already on its way in before it)
-    const cuts = [...new Set([...document.querySelectorAll('.scene, .bg')].map((el) => (el.dataset.cut ? parseFloat(el.dataset.cut) : toSeconds(el.style.getPropertyValue('--in')))).filter((t) => t > 0.05))].sort((a, b) => a - b);
     const endCard = document.querySelector('body > .endcard');
     const card = (endCard && toSeconds(endCard.style.getPropertyValue('--in'))) || undefined;
     const d = document.body.dataset;
@@ -1063,13 +1120,14 @@ async function readPage(page) {
     for (const id of captionFor.keys()) problems.push(`a caption has data-clip="${id}" but no <video data-audio id="${id}"> was found`);
     return {
       hits,
-      cuts,
       problems,
       voices,
       duration: num(d.duration),
       drop: num(d.drop),
       end: num(d.end),
       card, // the brand's end card (brand.js), which the music's last hit lands on
+      // the script that wrote the page, which signs the comment at the top
+      writtenBy: ([...document.childNodes].map((n) => /written by scripts\/video\/(\w+\.js)/.exec(n.data || '')).find(Boolean) || [])[1],
       // pixel art moves in whole steps, and a page drawn on a canvas knows its own blur (and is
       // slow to draw many times over), so those are left sharp unless they ask
       blur: d.blur ? d.blur !== 'off' : !document.body.classList.contains('pixel') && !document.querySelector('canvas'),
@@ -1087,7 +1145,9 @@ async function readPage(page) {
       musicAt: num(d.musicAt) || 0,
     };
   }, pageTimes.toString());
-  return { ...settings, cues, problems: [...badCues, ...settings.problems] };
+  // when the picture changes, so the recorded styles can pick a tempo that catches the cuts
+  const cuts = (await shotsOf(page)).map((s) => s.time).filter((t) => t > 0.05);
+  return { ...settings, cuts, cues, problems: [...badCues, ...settings.problems] };
 }
 
 // Run in the page: reading times from an element's CSS variables, in seconds.
@@ -1650,14 +1710,10 @@ function muxSilence(videoOnly, out) {
 // What an editing program needs to pick the video up: an EDL that cuts the finished file into its shots
 // (a list of edits every editor has read since tape), and the page's and the music's moments as JSON.
 async function writeHandoff(page, settings, duration, plan, out, fps) {
-  const shots = await page.evaluate((end) => {
-    const seconds = (el, v) => parseFloat(getComputedStyle(el).getPropertyValue(v));
-    const list = [...document.querySelectorAll('.scene')].map((el) => ({ start: parseFloat(el.dataset.cut) || seconds(el, '--in') || 0, el })).filter((x) => x.start < end).sort((a, b) => a.start - b.start);
-    return list.map(({ start, el }) => ({ start, name: (el.dataset.name || el.querySelector('[data-text]')?.dataset.text || el.textContent.replace(/@[\s\S]*\}/g, '')).replace(/[\s|]+/g, ' ').trim().slice(0, 60) }));
-  }, duration);
-  // two scenes that start together (a background and its words) are one shot, and shots fill the video
+  const shots = (await shotsOf(page)).filter((s) => s.time < duration);
+  // two that start on the same frame are one shot, and shots fill the video
   const frame = (t) => Math.round(t * fps);
-  const cuts = shots.filter((s, i) => !i || frame(s.start) > frame(shots[i - 1].start)).map((s) => ({ ...s, from: frame(s.start) }));
+  const cuts = shots.filter((s, i) => !i || frame(s.time) > frame(shots[i - 1].time)).map((s) => ({ ...s, from: frame(s.time) }));
   if (cuts.length) cuts[0].from = 0; else cuts.push({ from: 0, name: '' });
   cuts.forEach((c, i) => { c.to = i + 1 < cuts.length ? cuts[i + 1].from : frame(duration); });
   const code = (f) => [Math.floor(f / fps / 3600), Math.floor(f / fps / 60) % 60, Math.floor(f / fps) % 60, f % fps].map((x) => String(x).padStart(2, '0')).join(':');
@@ -1953,7 +2009,7 @@ async function runPage(browser, pagePath, outPath, args, variant, many) {
     if (!(duration > 0)) fail('Set the length with <body data-duration="24"> on the page, or pass --duration.');
     for (const p of checkMix(settings, duration)) console.warn(`Warning${label}: ${p}`);
     if (args.check) {
-      const lint = [...await lintTimeline(page, duration), ...await visualProblems(page, duration)];
+      const lint = [...await lintTimeline(page, duration), ...await visualProblems(page, duration), ...beatNotes(settings, duration)];
       for (const p of lint) console.warn(`${lintLabel(p)}${label}: ${describeLint(p)}`);
       const failing = lint.filter((p) => !p.advice);
       console.log(failing.length ? `${failing.length} layout problem(s) in ${pagePath}${label}` : `No layout problems in ${pagePath}${label}`);
@@ -2140,7 +2196,7 @@ if (require.main === module) {
 
 module.exports = {
   WIDTH, HEIGHT, meanLuma, loadPlaywright, launchBrowser, openPage, prepareMedia, readPage, checkMusic, checkMix, trackCues, seek,
-  lintLayout, lintTimeline, visualProblems, contrastProblems, motionProblems, describeLint, lintLabel, slideTimes, textSnapshot, retentionProblems, writeSoundtrack, measureAudio, muxSoundtrack,
+  lintLayout, lintTimeline, visualProblems, contrastProblems, motionProblems, beatNotes, describeLint, lintLabel, slideTimes, textSnapshot, retentionProblems, writeSoundtrack, measureAudio, muxSoundtrack,
   prepareVoice, prepareVoiceFiles, prepareVoices, describeVoices, probeDuration, variantsOf, applyVariant, coverProblems,
   renderFrames, preparePage, defaultWorkers, clipTime,
 };

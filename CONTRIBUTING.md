@@ -140,7 +140,9 @@ won't be merged:
 - The pages in `scripts/video/templates/` are generated. Edit `build.py`
   (or `fyp.py`, `scene3d.py`, `pixel.py`, `drawn.py`, `mascot.py`,
   `demo.py`), run `python3 scripts/video/templates/build.py`, and commit
-  the rebuilt pages with your change.
+  the rebuilt pages with your change. Write a template's times as they read
+  best: the build moves them onto the beat of its music
+  (`scripts/video/onbeat.py`). The 3D and pixel-art ones it leaves as they are.
 
 ## Keep these out of your pull request
 

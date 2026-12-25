@@ -129,6 +129,10 @@
     page and load with a relative src. People, products, and results must be
     real ones the user supplied; stock and AI images are only for settings
     and mood.
+
+  On the beat at 108 BPM: a beat is 0.56s. Recorded music takes its tempo from
+  the cuts and the sounds, so after changing times run onbeat.py on the page: it
+  puts everything back on the beat.
 -->
 <html>
 <head>
@@ -1062,79 +1066,79 @@
 </head>
 <body data-duration="24" data-drop="3" data-music="percussion" data-energy="3">
   <div class="field f-accent sh-disc first" data-lint="off" style="--in:0s; --dur:3.3s"><i></i></div>
-  <div class="field f-ink sh-arches w-iris" data-lint="off" style="--in:2.8s; --dur:10.0s"><i></i></div>
-  <div class="field f-paper sh-ring w-right" data-lint="off" style="--in:12.3s; --dur:5.5s"><i></i></div>
-  <div class="field f-accent sh-corner w-up" data-lint="off" style="--in:17.3s; --dur:3.7s"><i></i></div>
-  <div class="field f-ink sh-band w-left" data-lint="off" style="--in:20.5s; --dur:3.8s"><i></i></div>
+  <div class="field f-ink sh-arches w-iris" data-lint="off" style="--in:2.76s; --dur:9.98s"><i></i></div>
+  <div class="field f-paper sh-ring w-right" data-lint="off" style="--in:12.2s; --dur:5.54s"><i></i></div>
+  <div class="field f-accent sh-corner w-up" data-lint="off" style="--in:17.2s; --dur:3.88s"><i></i></div>
+  <div class="field f-ink sh-band w-left" data-lint="off" style="--in:20.54s; --dur:3.76s"><i></i></div>
   <!-- background, 0–3s -->
-  <div class="bg now" style="--in:0s; --out:2.8s; --dur:3.45s"></div>
-  <!-- background, 3–12.5s -->
-  <div class="bg" style="--in:2.75s; --out:12.3s; --dur:10.2s"></div>
-  <!-- background, 12.5–17.5s -->
-  <div class="bg" style="--in:12.25s; --out:17.3s; --dur:5.7s"></div>
-  <!-- background, 17.5–20.7s -->
-  <div class="bg" style="--in:17.25s; --out:20.5s; --dur:3.9s"></div>
-  <!-- background, 20.7–24s -->
-  <div class="bg" style="--in:20.45s; --dur:3.55s"></div>
+  <div class="bg now" style="--in:0s; --out:2.9s; --dur:3.45s"></div>
+  <!-- background, 3–12.44s -->
+  <div class="bg" style="--in:2.85s; --out:12.34s; --dur:10.04s"></div>
+  <!-- background, 12.44–17.44s -->
+  <div class="bg" style="--in:12.29s; --out:17.34s; --dur:5.6s"></div>
+  <!-- background, 17.44–20.78s -->
+  <div class="bg" style="--in:17.29s; --out:20.68s; --dur:3.94s"></div>
+  <!-- background, 20.78–24s -->
+  <div class="bg" style="--in:20.63s; --dur:3.37s"></div>
   <!-- Scene 1 (0–3s): hook, readable sound-off -->
   <div class="scene on-accent x-cut" style="--out:2.75s">
-    <div class="huge now" style="--in:.05s" data-sfx="pop">Stop writing</div>
-    <div class="huge lift" style="--in:.4s" data-sfx="swish">marketing</div>
-    <div class="huge lift" style="--in:.55s">posts</div>
-    <div class="huge slam accent" style="--in:1.1s" data-sfx="impact">by hand.</div>
+    <div class="huge now" style="--in:.05s">Stop writing</div>
+    <div class="huge lift" style="--in:0.36s">marketing</div>
+    <div class="huge lift" style="--in:0.5s">posts</div>
+    <div class="huge slam accent" style="--in:1.06s" data-sfx="impact">by hand.</div>
   </div>
 
-  <!-- Scenes 2+3 (3–12.5s): the week's list, then it gets done -->
-  <div class="scene x-right" style="--out:12.25s" data-sfx="whoosh:out">
+  <!-- Scenes 2+3 (3–12.44s): the week's list, then it gets done -->
+  <div class="scene x-right" style="--out:12.2s">
     <div class="listhead">
-      <div class="big gone" style="--in:3.05s; --out:7.0s" data-sfx="whoosh:out">Your week:</div>
+      <div class="big gone" style="--in:3s; --out:7.0s">Your week:</div>
       <div style="bottom:0">
         <div class="mid rise" style="--in:7.3s">One plugin. <span class="accent">15 skills.</span></div>
-        <div class="tag fade" style="--in:7.7s">marketing-skill for Claude Code</div>
+        <div class="tag fade" style="--in:7.72s">marketing-skill for Claude Code</div>
       </div>
     </div>
     <div class="chips">
-      <div class="chip" style="--in:3.4s;  --tick:8.3s" data-sfx="swish:in tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>Competitor research</div>
-      <div class="chip" style="--in:3.75s; --tick:8.65s" data-sfx="tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>LinkedIn post</div>
-      <div class="chip" style="--in:4.1s;  --tick:9.0s" data-sfx="tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>X thread</div>
-      <div class="chip" style="--in:4.45s; --tick:9.35s" data-sfx="tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>SEO brief</div>
-      <div class="chip" style="--in:4.8s;  --tick:9.7s" data-sfx="tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>Ad copy variants</div>
-      <div class="chip" style="--in:5.15s; --tick:10.05s" data-sfx="tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>Cold emails</div>
-      <div class="chip" style="--in:5.5s;  --tick:10.4s" data-sfx="tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>TikTok script</div>
-      <div class="chip" style="--in:5.85s; --tick:10.75s" data-sfx="tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>Reddit post</div>
+      <div class="chip" style="--in:3.28s;  --tick:8.28s" data-sfx="swish:in tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>Competitor research</div>
+      <div class="chip" style="--in:3.69s; --tick:8.56s" data-sfx="tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>LinkedIn post</div>
+      <div class="chip" style="--in:3.97s;  --tick:8.83s" data-sfx="tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>X thread</div>
+      <div class="chip" style="--in:4.24s; --tick:9.11s" data-sfx="tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>SEO brief</div>
+      <div class="chip" style="--in:4.52s;  --tick:9.39s" data-sfx="tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>Ad copy variants</div>
+      <div class="chip" style="--in:4.80s; --tick:9.67s" data-sfx="tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>Cold emails</div>
+      <div class="chip" style="--in:5.08s;  --tick:9.94s" data-sfx="tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>TikTok script</div>
+      <div class="chip" style="--in:5.36s; --tick:10.22s" data-sfx="tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>Reddit post</div>
     </div>
   </div>
 
-  <!-- Scene 4 (12.5–17.5s): nothing ships without approval -->
-  <div class="scene on-paper" style="--out:17.35s" data-sfx="whoosh:out">
-    <div class="big lift" style="--in:12.55s">Nothing posts</div>
-    <div class="big lift accent" style="--in:12.75s">until you say so.</div>
-    <div class="card rise" style="--in:13.3s">
+  <!-- Scene 4 (12.44–17.44s): nothing ships without approval -->
+  <div class="scene on-paper" style="--out:17.31s" data-sfx="whoosh:out">
+    <div class="big lift" style="--in:12.44s">Nothing posts</div>
+    <div class="big lift accent" style="--in:12.72s">until you say so.</div>
+    <div class="card rise" style="--in:13.28s">
       <div class="cardtop">
         <div>LinkedIn · Tue 9:00</div>
-        <div class="pill" style="--flip:15.1s" data-sfx="chime:flip"><span class="p1">Ready for approval</span><span class="p2">Approved ✓</span></div>
+        <div class="pill" style="--flip:15.22s" data-sfx="chime:flip"><span class="p1">Ready for approval</span><span class="p2">Approved ✓</span></div>
       </div>
       <div class="posttext">We cut onboarding from 14 days to 3. Here's what we stopped doing:</div>
       <div class="bar" style="width:92%"></div>
       <div class="bar" style="width:78%"></div>
-      <div class="btn" style="--press:14.85s; --flip:15.1s" data-sfx="click:press">Approve</div>
-      <svg class="cursor" style="--cin:14.1s" viewBox="0 0 24 24"><path d="M4 2.5l15 9.2-6.6 1.4 3.9 7.3-2.7 1.4-3.9-7.3L4.6 19z" fill="#fff" stroke="#0f0f13" stroke-width="1.3" stroke-linejoin="round"/></svg>
+      <div class="btn" style="--press:14.94s; --flip:15.22s" data-sfx="click:press">Approve</div>
+      <svg class="cursor" style="--cin:14.11s" viewBox="0 0 24 24"><path d="M4 2.5l15 9.2-6.6 1.4 3.9 7.3-2.7 1.4-3.9-7.3L4.6 19z" fill="#fff" stroke="#0f0f13" stroke-width="1.3" stroke-linejoin="round"/></svg>
     </div>
   </div>
 
-  <!-- Scene 5 (17.5–20.7s): free, open, editable -->
-  <div class="scene on-accent x-left" style="--out:20.55s" data-sfx="whoosh:out">
-    <div class="huge slam" style="--in:17.6s" data-sfx="impact">Free and</div>
-    <div class="huge slam" style="--in:17.95s" data-sfx="pop">open source.</div>
-    <div class="huge lift accent" style="--in:18.7s" data-sfx="swish">Edit it all.</div>
-    <div class="small fade" style="--in:19.1s; margin-top:40px">Each skill is a plain SKILL.md file.</div>
+  <!-- Scene 5 (17.44–20.78s): free, open, editable -->
+  <div class="scene on-accent x-left" style="--out:20.62s">
+    <div class="huge slam" style="--in:17.44s" data-sfx="impact">Free and</div>
+    <div class="huge slam" style="--in:18s">open source.</div>
+    <div class="huge lift accent" style="--in:18.7s">Edit it all.</div>
+    <div class="small fade" style="--in:19.11s; margin-top:40px">Each skill is a plain SKILL.md file.</div>
   </div>
 
-  <!-- Scene 6 (20.7–24s): CTA -->
+  <!-- Scene 6 (20.78–24s): CTA -->
   <div class="scene">
-    <div class="big lift" style="--in:20.75s">Get it on GitHub</div>
+    <div class="big lift" style="--in:20.78s">Get it on GitHub</div>
     <div class="mid rise accent" style="--in:21.05s; margin-top:18px">marcosmodly/<br>marketing-skill</div>
-    <div class="term rise" style="--in:21.5s">
+    <div class="term rise" style="--in:21.47s">
       <div class="termbar"><i></i><i></i><i></i></div>
       <div class="termbody"><span class="dollar">$</span> claude plugin install<br>&nbsp;&nbsp;marketing-skill@marketing-skill<span class="caret"></span></div>
     </div>

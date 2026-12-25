@@ -7,6 +7,11 @@
   Puzzles beat trivia: no facts to get wrong. Answers should be phrases
   your audience says every day. Any real trivia must be checked before
   it's posted.
+
+  On the beat at 120 BPM: a beat is 0.5s. Recorded music takes its tempo from
+  the cuts and the sounds, so after changing times run onbeat.py on the page: it
+  puts everything back on the beat.
+
   Page conventions (canvas, safe area, timing vars, backgrounds, data-sfx
   cues, music, assets): see the comment at the top of promo.html.
 -->
@@ -897,43 +902,43 @@
 </script>
 </head>
 <body class="fyp" data-duration="15" data-drop="1.0" data-music="mallets" data-energy="3">
-  <div class="field f-a sh-arches first" data-lint="off" style="--in:0s; --dur:7.1s"><i></i></div>
-  <div class="field f-b sh-ring w-right" data-lint="off" style="--in:6.6s; --dur:6.9s"><i></i></div>
-  <div class="field f-a sh-corner w-up" data-lint="off" style="--in:13.0s; --dur:2.3s"><i></i></div>
-  <!-- background, 0–6.8s -->
-  <div class="bg now" style="--in:0s; --out:6.6s; --dur:7.25s"></div>
-  <!-- background, 6.8–13.2s -->
-  <div class="bg" style="--in:6.55s; --out:13.0s; --dur:7.1s"></div>
-  <!-- background, 13.2–15s -->
-  <div class="bg" style="--in:12.95s; --dur:2.05s"></div>
+  <div class="field f-a sh-arches first" data-lint="off" style="--in:0s; --dur:7.3s"><i></i></div>
+  <div class="field f-b sh-ring w-right" data-lint="off" style="--in:6.76s; --dur:7.04s"><i></i></div>
+  <div class="field f-a sh-corner w-up" data-lint="off" style="--in:13.26s; --dur:2.04s"><i></i></div>
+  <!-- background, 0–7s -->
+  <div class="bg now" style="--in:0s; --out:6.9s; --dur:7.45s"></div>
+  <!-- background, 7–13.5s -->
+  <div class="bg" style="--in:6.85s; --out:13.4s; --dur:7.1s"></div>
+  <!-- background, 13.5–15s -->
+  <div class="bg" style="--in:13.35s; --dur:1.65s"></div>
 
-  <!-- 0–6.8s: puzzle 1 -->
-  <div class="scene center" style="--out:6.6s">
+  <!-- 0–7s: puzzle 1 -->
+  <div class="scene center" style="--out:6.8s">
     <div class="sticker yellow now" style="--in:.1s" data-sfx="pop">guess it in 3 seconds</div>
-    <div class="puzzle now" style="--in:.6s" data-sfx="swish">📧 ☝️ 📧</div>
+    <div class="puzzle now" style="--in:.5s" data-sfx="swish">📧 ☝️ 📧</div>
     <div class="cap dark fade" style="--in:1.0s"><span>a phrase every inbox knows</span></div>
     <div class="stack answer">
-      <div class="gone" style="--in:1.6s; --out:4.6s">
-        <div class="ring" style="--in:1.6s; --t1:2.6s; --t2:3.6s" data-sfx="tick tick:t1 tick:t2"><b></b></div></div>
-      <div class="cap hl swap" style="--in:4.7s" data-sfx="ding"><span>"per my last email"</span></div>
+      <div class="gone" style="--in:1.5s; --out:4.4s">
+        <div class="ring" style="--in:1.5s; --t1:2.5s; --t2:3.5s" data-sfx="tick tick:t1 tick:t2"><b></b></div></div>
+      <div class="cap hl swap" style="--in:4.5s" data-sfx="ding"><span>"per my last email"</span></div>
     </div>
   </div>
 
-  <!-- 6.8–13.2s: puzzle 2 -->
-  <div class="scene center" style="--out:13.0s">
-    <div class="sticker yellow pop" style="--in:6.85s" data-sfx="pop">round 2</div>
-    <div class="puzzle pop" style="--in:7.3s" data-sfx="swish">⏰ ➡️ 💸</div>
-    <div class="cap dark fade" style="--in:7.7s"><span>it gets you paid</span></div>
+  <!-- 7–13.5s: puzzle 2 -->
+  <div class="scene center" style="--out:13.3s">
+    <div class="sticker yellow pop" style="--in:7s" data-sfx="pop">round 2</div>
+    <div class="puzzle pop" style="--in:7.5s" data-sfx="swish">⏰ ➡️ 💸</div>
+    <div class="cap dark fade" style="--in:8s"><span>it gets you paid</span></div>
     <div class="stack answer">
-      <div class="gone" style="--in:8.3s; --out:11.3s">
-        <div class="ring" style="--in:8.3s; --t1:9.3s; --t2:10.3s" data-sfx="tick tick:t1 tick:t2"><b></b></div></div>
-      <div class="cap hl swap" style="--in:11.4s" data-sfx="ding"><span>a payment reminder</span></div>
+      <div class="gone" style="--in:8.5s; --out:11.4s">
+        <div class="ring" style="--in:8.5s; --t1:9.5s; --t2:10.5s" data-sfx="tick tick:t1 tick:t2"><b></b></div></div>
+      <div class="cap hl swap" style="--in:11.5s" data-sfx="ding"><span>a payment reminder</span></div>
     </div>
   </div>
 
-  <!-- 13.2–15s: score -->
+  <!-- 13.5–15s: score -->
   <div class="scene center">
-    <div class="cap pop" style="--in:13.25s" data-sfx="pop"><span>how many did you get? 👇</span></div>
+    <div class="cap pop" style="--in:13.5s" data-sfx="pop"><span>how many did you get? 👇</span></div>
   </div>
 
 </body>

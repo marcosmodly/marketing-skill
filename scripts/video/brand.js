@@ -34,6 +34,9 @@
 const fs = require('fs');
 const path = require('path');
 const { GENRES } = require('./soundtrack');
+const { tempoOf } = require('./score');
+const { strikes } = require('./foley');
+const { SEEN_AFTER } = require('./edit');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 // The end card is added after the video's own end, so nothing is cut short. The music's last hit
@@ -153,17 +156,44 @@ function onBody(html, edit) {
   return html.slice(0, at) + html.slice(at).replace(/<body([^>]*)>/, (m, attrs) => `<body${edit(attrs)}>`);
 }
 
-// The first beat of the page's music at or after a time, when its tempo is known and it's under half a
-// second away: where the cut to the end card, and the music's last hit with it, belongs.
-function nextBeat(attrs, time) {
+// The tempo a recorded style will pick for a page that doesn't set one (score.js, tempoOf), from the times
+// written in it. render.js reads the same ones off the page once it's open: when each cut is seen, the
+// accents, and the sounds that strike.
+function tempoOn(html, { style, duration, drop }) {
+  const cuts = [];
+  const hits = [];
+  const marks = [];
+  for (const [tag] of html.slice(html.indexOf('</head>')).replace(/<!--[\s\S]*?-->/g, '').matchAll(/<(?!body)\w+\b[^<>]*>/g)) {
+    const at = (name) => parseFloat((new RegExp(`--${name}:\\s*(-?[\\d.]+)s\\b`).exec(tag) || [])[1]);
+    const attr = (name) => (new RegExp(`\\b${name}="([^"]*)"`).exec(tag) || [])[1] || '';
+    const classes = attr('class').split(/\s+/);
+    const slot = classes.includes('field') ? 'field' : classes.includes('bg') ? (classes.find((c) => c.startsWith('t-')) || 't-fade').slice(2) : null;
+    const cut = parseFloat(attr('data-cut')) || (slot ? at('in') + (SEEN_AFTER[slot] || 0) : classes.includes('scene') || classes.includes('shot') ? at('in') : NaN);
+    if ((!slot || at('in') > 0) && cut > 0.05 && !cuts.some((t) => Math.abs(t - cut) < 0.3)) cuts.push(+cut.toFixed(3));
+    for (const token of attr('data-accent').split(/\s+/).filter(Boolean)) {
+      const [strength, on = 'in'] = token.split(':');
+      if (at(on) >= 0) hits.push({ time: at(on), strength });
+    }
+    for (const token of `${attr('data-sfx')} ${attr('data-gx-sfx')}`.split(/\s+/).filter(Boolean)) {
+      const [sound, name] = token.split(':');
+      const time = at(name || 'in');
+      if (strikes(sound) && time < duration) marks.push(time);
+    }
+  }
+  return tempoOf({ style, duration, drop, cuts, hits, marks });
+}
+
+// The first beat of the page's music at or after a time: where the cut to the end card, and the music's
+// last hit with it, belongs. The time itself when there's no beat to know (a licensed track, no music), or
+// when the page says where the music ends.
+function nextBeat(html, attrs, time) {
   const value = (name) => (new RegExp(`data-${name}="([^"]*)"`).exec(attrs) || [])[1];
-  const style = GENRES[value('music')];
-  const bpm = parseFloat(value('bpm')) || (style && !style.recorded ? style.bpm : NaN);
-  if (!style || !(bpm > 0) || value('music-src') || value('end')) return time;
-  const beat = 60 / bpm;
+  const style = value('music') || 'soul'; // (render.js's own)
+  if (!GENRES[style] || value('music-src') || value('end')) return time;
   const drop = parseFloat(value('drop')) || 0;
+  const beat = 60 / (parseFloat(value('bpm')) || (GENRES[style].recorded ? tempoOn(html, { style, duration: time, drop }) : GENRES[style].bpm));
   const t = drop + Math.ceil((time - drop) / beat - 0.05) * beat;
-  return t > drop && t - time < 0.5 ? +t.toFixed(2) : time;
+  return t > drop && t - time < 1 ? +t.toFixed(2) : time;
 }
 
 // Applies the identity to the page's HTML. Returns { html, changes, problems }.
@@ -256,7 +286,7 @@ function applyIdentity(html, id, { pageDir = '.', endcard, lines = [], fine = ''
   const everyday = body && /class="[^"]*\bfyp\b/.test(body[1]) && !/class="say auto"/.test(html);
   const wantCard = endcard ?? !everyday;
   if (wantCard && (id.logo || id.handle || lines.length || fine) && duration > 2) {
-    const at = onBeat ? nextBeat(body[1], duration) : duration;
+    const at = onBeat ? nextBeat(html, body[1], duration) : duration;
     const logo = id.logo ? placeFile(id.logo, pageDir, 'logo') : null;
     if (id.logo && !logo) problems.push(`logo ${id.logo} not found; the end card shows the handle only`);
     const parts = [];
@@ -315,4 +345,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { accentInk, visualIdentity, applyIdentity, contrastProblems, contrast, onAccent };
+module.exports = { accentInk, visualIdentity, applyIdentity, contrastProblems, contrast, onAccent, tempoOn };

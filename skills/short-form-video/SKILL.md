@@ -233,9 +233,11 @@ command below.
      ceilings so the choice is informed: YouTube currently treats any
      vertical/square upload up to 3 minutes as Short-eligible, though the
      traditional and still-safest Shorts length is under 60 seconds;
-     Instagram Reels tops out at 90 seconds; TikTok has no meaningful hard
-     cap for this purpose. Longer isn't automatically better on any of the
-     three — say so if the user's instinct is to maximize length.
+     Instagram shows a Reel to people who don't follow the account only up
+     to 3 minutes (a longer one uploads, and mostly reaches followers);
+     TikTok has no meaningful hard cap for this purpose. Longer isn't
+     automatically better on any of the three — say so if the user's
+     instinct is to maximize length.
    - Whether to actually generate the video now, or produce the script and
      packages only (this determines whether step 3 needs to do anything
      beyond checking).
@@ -411,7 +413,8 @@ command below.
      motion and pacing rules, and a motion plan row per scene) and show it
      to the user in a short block. When one of its style recipes fits
      (cinematic photo montage, motion graphics, pixel art, minimalist ad,
-     3D, or a mix with one primary style), start from its timed sequence. Then give every beat one visual mode (the user's footage, a
+     3D, or a mix with one primary style), start from its timed sequence.
+     Then give every beat one visual mode (the user's footage, a
      screenshot, a photo, a diagram or chart, a text card, or a pause),
      chosen by that file's decision steps, with the user's own material
      first and every picture passing its five-question test. Change the
@@ -487,7 +490,9 @@ command below.
    copy the template the type or format names to
    `state/videos/<date>-<slug>.html` and rewrite its scenes to the step 4
    script, then set the music from the Sonic Identity and add the
-   voiceover, backgrounds, and cues. Either way, run `--check` until clean
+   voiceover, backgrounds, and cues. With no voiceover, put its times on the
+   music's beat: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/video/onbeat.py
+   <page>`. Either way, run `--check` until clean
    and look at every `--slides` frame; then render, and carry any required
    credit line into each platform's caption. Never ship a bracketed
    placeholder.
@@ -593,12 +598,12 @@ for the others.
 | Platform | Caption/Title limit | Hashtags | Ideal length | Aspect ratio |
 |---|---|---|---|---|
 | YouTube Shorts | Title ≤100 characters; description ≤5,000 characters | 3–5, relevant — YouTube ignores *all* hashtags on a video if more than 15 are used | Under 60s traditional Shorts sweet spot; up to 3 min still Short-eligible if vertical | 9:16 |
-| Instagram Reels | Caption ≤2,200 characters (first line is what shows before "more" — write it as the hook) | 3–5 — Instagram enforces a hard cap (reported at 5) with extra tags stripped or demoted from Explore/Reels surfaces | Up to 90s | 9:16 |
-| TikTok | Caption ≤2,200 characters | 3–5, targeted — TikTok's own guidance de-emphasizes hashtag volume in favor of content/engagement signals; avoid stuffing generic tags like #fyp | No hard cap for this purpose; most-watched short-form still skews under 60s | 9:16 |
+| Instagram Reels | Caption ≤2,200 characters (first line is what shows before "more" — write it as the hook) | 3–5 — Instagram has capped a post at 5 since December 2025 | Under 90s; past 3 min it isn't recommended to people who don't follow you | 9:16 |
+| TikTok | Caption ≤2,200 characters (what its posting API takes; the app may allow more) | 3–5, targeted — TikTok's own guidance de-emphasizes hashtag volume in favor of content/engagement signals; avoid stuffing generic tags like #fyp | No hard cap for this purpose; most-watched short-form still skews under 60s | 9:16 |
 
 These are commonly-cited current specs, not values this skill can verify
 live in every run — platform limits and hashtag enforcement shift over
-time (Instagram's tighter hashtag cap is itself a recent change), so
+time (Instagram's hashtag cap and its 3-minute mark are both from 2025), so
 confirm current specifics in each platform's own creator/help docs before
 finalizing anything for a real campaign, the same caveat
 `ad-copy-generator` already applies to its own platform-constraints table.

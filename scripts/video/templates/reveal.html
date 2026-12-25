@@ -6,6 +6,11 @@
 
   For a launch, a new feature, a product photo, or news. The reveal has to
   be worth the wait; put a real product shot in its background slot.
+
+  On the beat at 117 BPM: a beat is 0.51s. Recorded music takes its tempo from
+  the cuts and the sounds, so after changing times run onbeat.py on the page: it
+  puts everything back on the beat.
+
   Page conventions (canvas, safe area, timing vars, backgrounds, data-sfx
   cues, music, assets): see the comment at the top of promo.html.
 -->
@@ -895,43 +900,43 @@
 </script>
 </head>
 <body class="fyp" data-duration="12" data-drop="4.6" data-music="strings" data-energy="4">
-  <div class="field f-a sh-band first" data-lint="off" style="--in:0s; --dur:3.3s"><i></i></div>
-  <div class="field f-b sh-disc w-up" data-lint="off" style="--in:2.8s; --dur:2.1s"><i></i></div>
-  <div class="field f-a sh-arches w-left" data-lint="off" style="--in:4.4s; --dur:5.1s"><i></i></div>
-  <div class="field f-b sh-ring w-iris" data-lint="off" style="--in:9.0s; --dur:3.3s"><i></i></div>
-  <!-- background, 0–3s -->
-  <div class="bg now" style="--in:0s; --out:2.8s; --dur:3.45s"></div>
-  <!-- background, 3–4.6s -->
-  <div class="bg" style="--in:2.75s; --out:4.4s; --dur:2.3s"></div>
-  <!-- background, 4.6–9.2s -->
-  <div class="bg" style="--in:4.35s; --out:9.0s; --dur:5.3s"></div>
-  <!-- background, 9.2–12s -->
-  <div class="bg" style="--in:8.95s; --dur:3.05s"></div>
+  <div class="field f-a sh-band first" data-lint="off" style="--in:0s; --dur:3.36s"><i></i></div>
+  <div class="field f-b sh-disc w-up" data-lint="off" style="--in:2.82s; --dur:2.08s"><i></i></div>
+  <div class="field f-a sh-arches w-left" data-lint="off" style="--in:4.36s; --dur:5.15s"><i></i></div>
+  <div class="field f-b sh-ring w-iris" data-lint="off" style="--in:8.97s; --dur:3.33s"><i></i></div>
+  <!-- background, 0–3.06s -->
+  <div class="bg now" style="--in:0s; --out:2.96s; --dur:3.51s"></div>
+  <!-- background, 3.06–4.6s -->
+  <div class="bg" style="--in:2.91s; --out:4.5s; --dur:2.14s"></div>
+  <!-- background, 4.6–9.21s -->
+  <div class="bg" style="--in:4.45s; --out:9.12s; --dur:5.21s"></div>
+  <!-- background, 9.21–12s -->
+  <div class="bg" style="--in:9.06s; --dur:2.94s"></div>
 
-  <!-- 0–3s: the tease -->
-  <div class="scene center" style="--out:2.9s">
+  <!-- 0–3.06s: the tease -->
+  <div class="scene center" style="--out:2.96s">
     <div class="cap now" style="--in:.1s" data-sfx="pop"><span>we've been working on something 👀</span></div>
   </div>
 
-  <!-- 3–4.6s: wait for it -->
+  <!-- 3.06–4.6s: wait for it -->
   <div class="scene center" style="--out:4.55s">
-    <div class="cap out pop" style="--in:3.05s">wait for it…</div>
-    <div class="progress" style="--in:3.1s; --for:1.5s; --ease:cubic-bezier(.6,0,.9,.6); width: 640px; margin-top: 60px" data-sfx="drumroll"></div>
+    <div class="cap out pop" style="--in:3.06s">wait for it…</div>
+    <div class="progress" style="--in:3.11s; --for:1.49s; --ease:cubic-bezier(.6,0,.9,.6); width: 640px; margin-top: 60px" data-sfx="drumroll:in:1.49"></div>
   </div>
   <div class="flash" style="--in:4.6s"></div>
 
-  <!-- 4.6–9.2s: the reveal -->
-  <div class="scene center" style="--out:9.0s">
+  <!-- 4.6–9.22s: the reveal -->
+  <div class="scene center" style="--out:9.02s">
     <div class="hit" style="--hit:4.6s">
       <div class="small fade" style="--in:4.6s; text-align: center">introducing</div>
       <div class="name accent pop" style="--in:4.6s" data-sfx="boom">Autopilot</div>
     </div>
-    <div class="cap pop" style="--in:5.6s; margin-top: 40px" data-sfx="swish"><span>invoices that send themselves.</span></div>
+    <div class="cap pop" style="--in:5.63s; margin-top: 40px" data-sfx="swish"><span>invoices that send themselves.</span></div>
   </div>
 
-  <!-- 9.2–12s: CTA -->
+  <!-- 9.22–12s: CTA -->
   <div class="scene center">
-    <div class="cap hl pop" style="--in:9.25s" data-sfx="chime"><span>out now 🔗 link in bio</span></div>
+    <div class="cap hl pop" style="--in:9.22s" data-sfx="chime"><span>out now 🔗 link in bio</span></div>
   </div>
 
 </body>

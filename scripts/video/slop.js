@@ -172,6 +172,7 @@ function snapshot() {
   const rows = Math.ceil(H / cell);
   const used = new Uint8Array(cols * rows);
   const texts = [];
+  const tiles = [];
   const sizes = [];
   let media = false;
   const visible = (el) => {
@@ -201,6 +202,7 @@ function snapshot() {
     range.selectNodeContents(el);
     for (const r of range.getClientRects()) if (r.width > 2) mark(r);
     texts.push(el.textContent.trim().replace(/\s+/g, ' '));
+    if (el.closest('.tiers, .stack, .grid')) tiles.push(texts[texts.length - 1]);
     sizes.push(parseFloat(getComputedStyle(el).fontSize));
   }
   const field = [...document.querySelectorAll('.field, .bg.card, .scene > .mv')].filter((f) => {
@@ -209,7 +211,7 @@ function snapshot() {
     return visible(f) && !/inset\(100%|inset\(0(px)? 0(px)? 0(px)? 100%|inset\(0(px)? 100%|circle\(0(px|%)?/.test(clip);
   }).pop();
   return {
-    texts: [...new Set(texts)], filled: used.reduce((a, b) => a + b, 0) / used.length, biggest: Math.max(0, ...sizes), media,
+    texts: [...new Set(texts)], tiles, filled: used.reduce((a, b) => a + b, 0) / used.length, biggest: Math.max(0, ...sizes), media,
     ground: getComputedStyle(field || document.body).backgroundColor,
   };
 }
@@ -298,7 +300,10 @@ function effectFindings(cues, cuts, seconds) {
 
 function pageFindings(looks, kit, texts, name, file) {
   const isTemplate = path.dirname(path.resolve(file)) === path.join(__dirname, 'templates');
-  const out = copyFindings(texts.filter((t) => t.length < 400), { cards: kit.film });
+  // an emoji that's a picture (on its own, or on a tile in a tier list or a starter pack) isn't in the copy
+  const tiles = new Set(looks.flatMap((l) => l.tiles));
+  const copy = texts.filter((t) => t.length < 400 && /[\p{L}\p{N}]/u.test(t)).map((t) => (tiles.has(t) ? t.replace(EMOJI, '') : t));
+  const out = copyFindings(copy, { cards: kit.film });
   const add = (level, tell, where, fix) => out.push({ level, tell, where, fix });
   const holes = texts.filter((t) => /\[[A-Za-z][^\]]{1,60}\]/.test(t));
   if (holes.length && !isTemplate) add('fix', 'a placeholder is still on screen', show(holes[0]), 'fill it with the real thing, or cut the scene');

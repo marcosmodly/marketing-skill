@@ -6,6 +6,11 @@
 
   Write answers only an insider would get: specific beats general. Four
   is plenty; each one holds about two seconds.
+
+  On the beat at 110 BPM: a beat is 0.55s. Recorded music takes its tempo from
+  the cuts and the sounds, so after changing times run onbeat.py on the page: it
+  puts everything back on the beat.
+
   Page conventions (canvas, safe area, timing vars, backgrounds, data-sfx
   cues, music, assets): see the comment at the top of promo.html.
 -->
@@ -894,38 +899,38 @@
 </head>
 <body class="fyp" data-duration="12" data-drop="2.8" data-music="percussion" data-energy="4">
   <div class="field f-a sh-ring first" data-lint="off" style="--in:0s; --dur:3.1s"><i></i></div>
-  <div class="field f-b sh-corner w-up" data-lint="off" style="--in:2.6s; --dur:8.1s"><i></i></div>
+  <div class="field f-b sh-corner w-up" data-lint="off" style="--in:2.56s; --dur:8.18s"><i></i></div>
   <div class="field f-a sh-band w-left" data-lint="off" style="--in:10.2s; --dur:2.1s"><i></i></div>
   <!-- background, 0–2.8s -->
-  <div class="bg now" style="--in:0s; --out:2.6s; --dur:3.25s"></div>
-  <!-- background, 2.8–10.4s -->
-  <div class="bg" style="--in:2.55s; --out:10.2s; --dur:8.3s"></div>
-  <!-- background, 10.4–12s -->
-  <div class="bg" style="--in:10.15s; --dur:1.85s"></div>
+  <div class="bg now" style="--in:0s; --out:2.7s; --dur:3.25s"></div>
+  <!-- background, 2.8–10.44s -->
+  <div class="bg" style="--in:2.65s; --out:10.34s; --dur:8.24s"></div>
+  <!-- background, 10.44–12s -->
+  <div class="bg" style="--in:10.29s; --dur:1.71s"></div>
 
   <!-- 0–2.8s: the prompt -->
   <div class="scene center" style="--out:2.6s">
     <div class="cap now" style="--in:.1s" data-sfx="pop"><span>tell me you're a freelancer</span></div>
-    <div class="cap hl pop" style="--in:.8s; margin-top: 18px" data-sfx="pop"><span>without telling me you're a freelancer</span></div>
+    <div class="cap hl pop" style="--in:0.89s; margin-top: 18px" data-sfx="pop"><span>without telling me you're a freelancer</span></div>
   </div>
 
-  <!-- 2.8–10.4s: the answers, one at a time -->
-  <div class="scene center" style="--out:10.2s">
+  <!-- 2.8–10.44s: the answers, one at a time -->
+  <div class="scene center" style="--out:10.23s">
     <div class="stack">
-      <div class="swap" style="--in:2.85s; --out:4.65s" data-sfx="swish">
-        <div class="emoji" style="--in:2.85s; margin: 0 auto 20px">📂</div><div class="cap"><span>a folder called "taxes (real)"</span></div></div>
-      <div class="swap" style="--in:4.75s; --out:6.55s" data-sfx="swish">
-        <div class="emoji" style="--in:4.75s; margin: 0 auto 20px">☕</div><div class="cap"><span>four coffees, zero lunch breaks</span></div></div>
-      <div class="swap" style="--in:6.65s; --out:8.45s" data-sfx="swish">
-        <div class="emoji" style="--in:6.65s; margin: 0 auto 20px">🗓️</div><div class="cap"><span>"circling back" on a Saturday</span></div></div>
-      <div class="swap" style="--in:8.55s; --out:10.1s" data-sfx="swish">
-        <div class="emoji" style="--in:8.55s; margin: 0 auto 20px">🛋️</div><div class="cap"><span>my commute: couch to desk</span></div></div>
+      <div class="swap" style="--in:2.8s; --out:4.61s" data-sfx="swish">
+        <div class="emoji" style="--in:2.8s; margin: 0 auto 20px">📂</div><div class="cap"><span>a folder called "taxes (real)"</span></div></div>
+      <div class="swap" style="--in:4.71s; --out:6.52s">
+        <div class="emoji" style="--in:4.71s; margin: 0 auto 20px">☕</div><div class="cap"><span>four coffees, zero lunch breaks</span></div></div>
+      <div class="swap" style="--in:6.62s; --out:8.43s">
+        <div class="emoji" style="--in:6.62s; margin: 0 auto 20px">🗓️</div><div class="cap"><span>"circling back" on a Saturday</span></div></div>
+      <div class="swap" style="--in:8.53s; --out:10.13s" data-sfx="swish">
+        <div class="emoji" style="--in:8.53s; margin: 0 auto 20px">🛋️</div><div class="cap"><span>my commute: couch to desk</span></div></div>
     </div>
   </div>
 
-  <!-- 10.4–12s: your turn -->
+  <!-- 10.44–12s: your turn -->
   <div class="scene center">
-    <div class="cap pop" style="--in:10.45s" data-sfx="pop"><span>your turn 👇</span></div>
+    <div class="cap pop" style="--in:10.44s" data-sfx="pop"><span>your turn 👇</span></div>
   </div>
 
 </body>

@@ -58,7 +58,7 @@ LIMITS = {
 WHOLE = {"x": "X", "linkedin": "LinkedIn", "instagram": "Instagram", "tiktok": "TikTok",
          "discord": "Discord", "slack": "Slack", "telegram": "Telegram"}
 HEADLINES, DESCRIPTIONS = (3, 15), (2, 4)          # what one Google search ad has to have, and can
-TAGS = {"Instagram": (5, "Instagram strips or demotes the extra ones"),
+TAGS = {"Instagram": (5, "Instagram, which has capped a post at 5 since December 2025, drops or refuses the rest"),
         "YouTube": (15, "YouTube then ignores every one")}
 
 # which platform a heading starts; the first that matches wins ("Meta Title" isn't about Meta)

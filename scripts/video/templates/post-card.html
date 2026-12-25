@@ -8,6 +8,11 @@
   The post card is generic, not any real app's design. Likes and replies
   are part of the skit, so keep the POV framing, and never show replies
   praising the product (that reads as a fake review).
+
+  On the beat at 105 BPM: a beat is 0.57s. Recorded music takes its tempo from
+  the cuts and the sounds, so after changing times run onbeat.py on the page: it
+  puts everything back on the beat.
+
   Page conventions (canvas, safe area, timing vars, backgrounds, data-sfx
   cues, music, assets): see the comment at the top of promo.html.
 -->
@@ -896,40 +901,40 @@
 </head>
 <body class="fyp" data-duration="13" data-drop="3.0" data-music="soul" data-energy="3">
   <div class="field f-a sh-band first" data-lint="off" style="--in:0s; --dur:3.3s"><i></i></div>
-  <div class="field f-b sh-disc w-right" data-lint="off" style="--in:2.8s; --dur:8.5s"><i></i></div>
-  <div class="field f-a sh-arches w-up" data-lint="off" style="--in:10.8s; --dur:2.5s"><i></i></div>
+  <div class="field f-b sh-disc w-right" data-lint="off" style="--in:2.76s; --dur:8.54s"><i></i></div>
+  <div class="field f-a sh-arches w-up" data-lint="off" style="--in:10.76s; --dur:2.54s"><i></i></div>
   <!-- background, 0–3s -->
-  <div class="bg now" style="--in:0s; --out:2.8s; --dur:3.45s"></div>
+  <div class="bg now" style="--in:0s; --out:2.9s; --dur:3.45s"></div>
   <!-- background, 3–11s -->
-  <div class="bg" style="--in:2.75s; --out:10.8s; --dur:8.7s"></div>
+  <div class="bg" style="--in:2.85s; --out:10.9s; --dur:8.6s"></div>
   <!-- background, 11–13s -->
-  <div class="bg" style="--in:10.75s; --dur:2.25s"></div>
+  <div class="bg" style="--in:10.85s; --dur:2.15s"></div>
 
   <!-- 0–3s: the setup -->
   <div class="scene center" style="--out:2.8s">
     <div class="sticker now" style="--in:.1s" data-sfx="pop">POV</div>
-    <div class="cap now" style="--in:.5s; margin-top: 30px" data-sfx="swish"><span>you finally raised your rates</span></div>
+    <div class="cap now" style="--in:0.43s; margin-top: 30px" data-sfx="swish"><span>you finally raised your rates</span></div>
   </div>
 
   <!-- 3–11s: the post -->
   <div class="scene top" style="--out:10.8s">
-    <div class="post rise" style="--in:3.05s" data-sfx="whoosh">
+    <div class="post rise" style="--in:3s" data-sfx="whoosh">
       <div class="post-head"><i class="av">🦊</i><div><b>you</b><small>just now</small></div></div>
       <div class="post-text">new rates start today. that's the post.</div>
       <div class="post-bar">
-        <span style="--like:4.4s" data-sfx="pop:like"><svg class="heart" viewBox="0 0 24 24"><path d="M12 20.3s-7.4-4.5-9.2-9.1C1.5 7.9 3.5 4.6 6.9 4.6c2.1 0 3.6 1.1 5.1 2.9 1.5-1.8 3-2.9 5.1-2.9 3.4 0 5.4 3.3 4.1 6.6-1.8 4.6-9.2 9.1-9.2 9.1z"/></svg><b class="count" style="--in:4.4s; --to:1204; --for:2.4s"></b></span>
-        <span><svg viewBox="0 0 24 24"><path d="M4 5.5h16v10H9.5L5.5 19v-3.5H4z" fill="none" stroke="#6a6a74" stroke-width="2.2" stroke-linejoin="round"/></svg><b class="count" style="--in:5.6s; --to:86; --for:2s"></b></span>
+        <span style="--like:4.43s" data-sfx="pop:like"><svg class="heart" viewBox="0 0 24 24"><path d="M12 20.3s-7.4-4.5-9.2-9.1C1.5 7.9 3.5 4.6 6.9 4.6c2.1 0 3.6 1.1 5.1 2.9 1.5-1.8 3-2.9 5.1-2.9 3.4 0 5.4 3.3 4.1 6.6-1.8 4.6-9.2 9.1-9.2 9.1z"/></svg><b class="count" style="--in:4.43s; --to:1204; --for:2.38s"></b></span>
+        <span><svg viewBox="0 0 24 24"><path d="M4 5.5h16v10H9.5L5.5 19v-3.5H4z" fill="none" stroke="#6a6a74" stroke-width="2.2" stroke-linejoin="round"/></svg><b class="count" style="--in:5.57s; --to:86; --for:2.04s"></b></span>
       </div>
     </div>
-    <div class="reply pop" style="--in:5.8s" data-sfx="ping"><i class="av">🐼</i><div><b>a friend</b><p>proud of you 👏</p></div></div>
+    <div class="reply pop" style="--in:5.86s" data-sfx="ping"><i class="av">🐼</i><div><b>a friend</b><p>proud of you 👏</p></div></div>
     <div class="reply pop" style="--in:7.0s" data-sfx="ping"><i class="av">🐸</i><div><b>another freelancer</b><p>doing this tomorrow</p></div></div>
-    <div class="reply pop" style="--in:8.4s; --rim:9.1s" data-sfx="ping rimshot:rim"><i class="av">🙂</i><div><b>a client</b><p>can I still get the old price?</p></div></div>
+    <div class="reply pop" style="--in:8.43s; --rim:9s" data-sfx="ping rimshot:rim"><i class="av">🙂</i><div><b>a client</b><p>can I still get the old price?</p></div></div>
   </div>
 
   <!-- 11–13s: the payoff -->
   <div class="scene center">
-    <div class="cap hl pop" style="--in:11.05s" data-sfx="chime"><span>your rates. your rules. 💸</span></div>
-    <div class="small fade" style="--in:11.5s; margin-top: 24px">follow for more freelancer life</div>
+    <div class="cap hl pop" style="--in:11s" data-sfx="chime"><span>your rates. your rules. 💸</span></div>
+    <div class="small fade" style="--in:11.43s; margin-top: 24px">follow for more freelancer life</div>
   </div>
 
 </body>

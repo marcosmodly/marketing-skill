@@ -711,6 +711,7 @@ scripts/
     footage.js           # reads a finished video as numbers: cuts, stills, flashes, detail, and sound
     card.js              # a widescreen video as a vertical short: a card cut into zoomed beats, lines, graphics, an end card
     beats.js             # a music track's tempo, beats, bars, and drops, to cut a video on its beat
+    onbeat.py            # puts a page's cuts and sounds on its music's beat, after you've changed its scenes
     reference.js         # how a reference video is edited (cuts, pacing, palette, tempo, stops), and a plan or a shot list to match it
     gallery.js           # rebuilds the template gallery in docs/gallery
     templates/           # 8 marketing + 22 everyday + 3D (the mascot: templates/mascot.py; the product demo's screens: templates/demo.py) and pixel-art starting pages, built by templates/build.py

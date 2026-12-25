@@ -7,6 +7,11 @@
   Pairs should be evenly split, with no right answer and nothing that
   makes either side look bad. The brand's own picks at the end give it a
   personality.
+
+  On the beat at 100.5 BPM: a beat is 0.6s. Recorded music takes its tempo from
+  the cuts and the sounds, so after changing times run onbeat.py on the page: it
+  puts everything back on the beat.
+
   Page conventions (canvas, safe area, timing vars, backgrounds, data-sfx
   cues, music, assets): see the comment at the top of promo.html.
 -->
@@ -903,39 +908,39 @@
 </script>
 </head>
 <body class="fyp" data-duration="14" data-drop="1.0" data-music="mallets" data-energy="4">
-  <div class="field f-a sh-disc first" data-lint="off" style="--in:0s; --dur:12.1s"><i></i></div>
-  <div class="field f-b sh-arches w-up" data-lint="off" style="--in:11.6s; --dur:2.7s"><i></i></div>
-  <!-- background, 0–11.8s -->
-  <div class="bg now" style="--in:0s; --out:11.6s; --dur:12.25s"></div>
-  <!-- background, 11.8–14s -->
-  <div class="bg" style="--in:11.55s; --dur:2.45s"></div>
+  <div class="field f-a sh-disc first" data-lint="off" style="--in:0s; --dur:12.05s"><i></i></div>
+  <div class="field f-b sh-arches w-up" data-lint="off" style="--in:11.51s; --dur:2.79s"><i></i></div>
+  <!-- background, 0–11.75s -->
+  <div class="bg now" style="--in:0s; --out:11.65s; --dur:12.2s"></div>
+  <!-- background, 11.75–14s -->
+  <div class="bg" style="--in:11.6s; --dur:2.4s"></div>
 
-  <!-- 0–11.8s: three rounds -->
+  <!-- 0–11.75s: three rounds -->
   <div class="scene top" style="--out:11.6s">
     <div class="cap now" style="--in:.1s" data-sfx="pop"><span>this or that: freelancer edition</span></div>
     <div class="stack" style="flex: 1">
-      <div class="round swap" style="--in:1.0s; --out:4.4s; --end:4.2s" data-sfx="swish tick:end">
+      <div class="round swap" style="--in:1.0s; --out:4.43s; --end:4.28s" data-sfx="swish tick:end">
         <div class="label accent">round 1 of 3</div>
         <div class="vs"><div class="pick"><div class="e">🌅</div>early bird</div><div class="or">or</div><div class="pick"><div class="e">🌙</div>night owl</div></div>
-        <div class="timerbar" style="--in:1.4s; --for:2.8s"></div>
+        <div class="timerbar" style="--in:1.45s; --for:2.84s"></div>
       </div>
-      <div class="round swap" style="--in:4.6s; --out:8.0s; --end:7.8s" data-sfx="swish tick:end">
+      <div class="round swap" style="--in:4.58s; --out:8.01s; --end:7.87s" data-sfx="swish tick:end">
         <div class="label accent">round 2 of 3</div>
         <div class="vs"><div class="pick"><div class="e">📞</div>a call</div><div class="or">or</div><div class="pick"><div class="e">💬</div>an email</div></div>
-        <div class="timerbar" style="--in:5.0s; --for:2.8s"></div>
+        <div class="timerbar" style="--in:5.03s; --for:2.84s"></div>
       </div>
-      <div class="round swap" style="--in:8.2s; --out:11.6s; --end:11.4s" data-sfx="swish tick:end">
+      <div class="round swap" style="--in:8.16s; --out:11.6s; --end:11.45s" data-sfx="swish tick:end">
         <div class="label accent">round 3 of 3</div>
         <div class="vs"><div class="pick"><div class="e">🎶</div>music on</div><div class="or">or</div><div class="pick"><div class="e">🤫</div>total silence</div></div>
-        <div class="timerbar" style="--in:8.6s; --for:2.8s"></div>
+        <div class="timerbar" style="--in:8.61s; --for:2.84s"></div>
       </div>
     </div>
   </div>
 
-  <!-- 11.8–14s: comment prompt -->
+  <!-- 11.75–14s: comment prompt -->
   <div class="scene center">
-    <div class="cap pop" style="--in:11.85s" data-sfx="pop"><span>comment your 3 picks 👇</span></div>
-    <div class="small fade" style="--in:12.4s; margin-top: 24px">ours: night owl, email, music on</div>
+    <div class="cap pop" style="--in:11.75s" data-sfx="pop"><span>comment your 3 picks 👇</span></div>
+    <div class="small fade" style="--in:12.34s; margin-top: 24px">ours: night owl, email, music on</div>
   </div>
 
 </body>

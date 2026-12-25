@@ -10,6 +10,11 @@
   the avatar with their photo:
     <img class="avatar" src="assets/customer.jpg" alt="">
   Stars are optional; keep them only if they reflect a real rating.
+
+  On the beat at 75.5 BPM: a beat is 0.79s. Recorded music takes its tempo from
+  the cuts and the sounds, so after changing times run onbeat.py on the page: it
+  puts everything back on the beat.
+
   Page conventions (canvas, safe area, timing vars, backgrounds, data-sfx
   cues, music, assets): see the comment at the top of promo.html.
 -->
@@ -911,72 +916,72 @@
   });
 </script>
 </head>
-<body data-duration="20" data-drop="3" data-music="piano" data-energy="2">
+<body data-duration="20" data-drop="3.2" data-music="piano" data-energy="2">
   <div class="field f-ink sh-ring first" data-lint="off" style="--in:0s; --dur:3.5s"><i></i></div>
-  <div class="field f-paper sh-corner w-iris" data-lint="off" style="--in:3.0s; --dur:5.3s"><i></i></div>
-  <div class="field f-ink sh-band w-right" data-lint="off" style="--in:7.8s; --dur:6.0s"><i></i></div>
-  <div class="field f-accent sh-disc w-up" data-lint="off" style="--in:13.3s; --dur:4.5s"><i></i></div>
-  <div class="field f-ink sh-arches w-left" data-lint="off" style="--in:17.3s; --dur:3.0s"><i></i></div>
+  <div class="field f-paper sh-corner w-iris" data-lint="off" style="--in:2.96s; --dur:5.31s"><i></i></div>
+  <div class="field f-ink sh-band w-right" data-lint="off" style="--in:7.73s; --dur:6.1s"><i></i></div>
+  <div class="field f-accent sh-disc w-up" data-lint="off" style="--in:13.29s; --dur:4.51s"><i></i></div>
+  <div class="field f-ink sh-arches w-left" data-lint="off" style="--in:17.27s; --dur:3.03s"><i></i></div>
   <!-- background, 0–3.2s -->
-  <div class="bg now" style="--in:0s; --out:3.0s; --dur:3.65s"></div>
-  <!-- background, 3.2–8s -->
-  <div class="bg" style="--in:2.95s; --out:7.8s; --dur:5.5s"></div>
-  <!-- background, 8–13.5s -->
-  <div class="bg" style="--in:7.75s; --out:13.3s; --dur:6.2s"></div>
-  <!-- background, 13.5–17.5s -->
-  <div class="bg" style="--in:13.25s; --out:17.3s; --dur:4.7s"></div>
+  <div class="bg now" style="--in:0s; --out:3.1s; --dur:3.65s"></div>
+  <!-- background, 3.2–7.97s -->
+  <div class="bg" style="--in:3.05s; --out:7.87s; --dur:5.37s"></div>
+  <!-- background, 7.97–13.53s -->
+  <div class="bg" style="--in:7.82s; --out:13.43s; --dur:6.16s"></div>
+  <!-- background, 13.53–17.5s -->
+  <div class="bg" style="--in:13.38s; --out:17.4s; --dur:4.57s"></div>
   <!-- background, 17.5–20s -->
-  <div class="bg" style="--in:17.25s; --dur:2.75s"></div>
+  <div class="bg" style="--in:17.36s; --dur:2.64s"></div>
 
   <!-- 0–3.2s: the result, in their words -->
   <div class="scene x-cut" style="--out:3.0s">
     <div class="quote-mark now" style="--in:.05s" data-lint="off">“</div>
-    <div class="quote now" style="--in:.15s" data-sfx="pop">[The result,</div>
-    <div class="quote swipe" style="--in:.55s" data-sfx="swish">in their own</div>
-    <div class="quote swipe accent" style="--in:1.05s" data-sfx="swish">words.]”</div>
+    <div class="quote now" style="--in:0.22s">[The result,</div>
+    <div class="quote swipe" style="--in:0.62s">in their own</div>
+    <div class="quote swipe accent" style="--in:1.01s">words.]”</div>
   </div>
 
-  <!-- 3.2–8s: who they are -->
-  <div class="scene on-paper x-right" style="--out:7.8s" data-sfx="whoosh:out">
-    <div class="avatar pop" style="--in:3.3s"><svg viewBox="0 0 100 100"><circle cx="50" cy="38" r="18" fill="#ffffff55"/><path d="M18 92c4-20 18-30 32-30s28 10 32 30z" fill="#ffffff55"/></svg></div>
-    <div class="big rise" style="--in:3.7s; margin-top: 44px">[Customer name]</div>
+  <!-- 3.2–7.97s: who they are -->
+  <div class="scene on-paper x-right" style="--out:7.77s">
+    <div class="avatar pop" style="--in:3.2s"><svg viewBox="0 0 100 100"><circle cx="50" cy="38" r="18" fill="#ffffff55"/><path d="M18 92c4-20 18-30 32-30s28 10 32 30z" fill="#ffffff55"/></svg></div>
+    <div class="big rise" style="--in:3.8s; margin-top: 44px">[Customer name]</div>
     <div class="small fade" style="--in:4.0s; margin-top: 16px">[Role], [Company]</div>
     <div class="stars">
       <span class="pop" style="--in:4.6s" data-sfx="tick">★</span>
-      <span class="pop" style="--in:4.75s" data-sfx="tick">★</span>
-      <span class="pop" style="--in:4.9s" data-sfx="tick">★</span>
-      <span class="pop" style="--in:5.05s" data-sfx="tick">★</span>
-      <span class="pop" style="--in:5.2s" data-sfx="tick">★</span>
+      <span class="pop" style="--in:4.8s" data-sfx="tick">★</span>
+      <span class="pop" style="--in:4.99s" data-sfx="tick">★</span>
+      <span class="pop" style="--in:5.19s" data-sfx="tick">★</span>
+      <span class="pop" style="--in:5.39s" data-sfx="tick">★</span>
     </div>
   </div>
 
-  <!-- 8–13.5s: before and after -->
-  <div class="scene" style="--out:13.3s" data-sfx="whoosh:out">
-    <div class="ba swipe" style="--in:8.2s" data-sfx="swish">
+  <!-- 7.97–13.53s: before and after -->
+  <div class="scene" style="--out:13.33s" data-sfx="whoosh:out">
+    <div class="ba swipe" style="--in:8.17s">
       <div class="label" style="color: var(--bad)">Before</div>
       <div class="mid">[What it was like before]</div>
     </div>
-    <div class="ba good swipe" style="--in:10.0s; margin-top: 90px" data-sfx="swish">
+    <div class="ba good swipe" style="--in:9.95s; margin-top: 90px" data-sfx="swish">
       <div class="label" style="color: var(--ok)">After</div>
       <div class="mid">[What changed]</div>
     </div>
   </div>
 
-  <!-- 13.5–17.5s: the numbers -->
-  <div class="scene on-accent x-left" style="--out:17.3s" data-sfx="whoosh:out">
-    <div class="rise" style="--in:13.6s">
-      <div class="stat"><span class="num count" style="--in:13.7s; --to:6; --land:14.9s" data-sfx="pop:land"></span><span class="unit">hrs</span></div>
+  <!-- 13.53–17.5s: the numbers -->
+  <div class="scene on-accent x-left" style="--out:17.3s">
+    <div class="rise" style="--in:13.53s">
+      <div class="stat"><span class="num count" style="--in:13.73s; --to:6; --land:14.72s" data-sfx="pop:land"></span><span class="unit">hrs</span></div>
       <div class="small" style="margin-top: 14px">[saved every week]</div>
     </div>
-    <div class="rise" style="--in:14.6s; margin-top: 50px">
-      <div class="stat"><span class="num count" style="--in:14.7s; --to:40; --land:15.9s" data-sfx="pop:land"></span><span class="unit">%</span></div>
+    <div class="rise" style="--in:14.52s; margin-top: 50px">
+      <div class="stat"><span class="num count" style="--in:14.52s; --to:40; --land:15.92s" data-sfx="pop:land"></span><span class="unit">%</span></div>
       <div class="small" style="margin-top: 14px">[fewer late payments]</div>
     </div>
   </div>
 
   <!-- 17.5–20s: CTA -->
   <div class="scene">
-    <div class="huge lift" style="--in:17.55s">Read the full story</div>
+    <div class="huge lift" style="--in:17.5s">Read the full story</div>
     <div class="mid rise accent" style="--in:17.9s; margin-top: 34px">Link in bio</div>
   </div>
 

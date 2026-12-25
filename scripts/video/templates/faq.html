@@ -9,6 +9,11 @@
   for the product today. Replace @username only with a real commenter's
   handle if you're replying to them (with the platform's reply feature,
   ideally); otherwise drop the handle line.
+
+  On the beat at 120 BPM: a beat is 0.5s. Recorded music takes its tempo from
+  the cuts and the sounds, so after changing times run onbeat.py on the page: it
+  puts everything back on the beat.
+
   Page conventions (canvas, safe area, timing vars, backgrounds, data-sfx
   cues, music, assets): see the comment at the top of promo.html.
 -->
@@ -911,50 +916,50 @@
 </head>
 <body data-duration="18" data-drop="2.5" data-music="mallets" data-energy="3">
   <div class="field f-ink sh-band first" data-lint="off" style="--in:0s; --dur:2.8s"><i></i></div>
-  <div class="field f-accent sh-disc w-right" data-lint="off" style="--in:2.3s; --dur:6.5s"><i></i></div>
-  <div class="field f-paper sh-arches w-up" data-lint="off" style="--in:8.3s; --dur:6.5s"><i></i></div>
-  <div class="field f-ink sh-ring w-left" data-lint="off" style="--in:14.3s; --dur:4.0s"><i></i></div>
+  <div class="field f-accent sh-disc w-right" data-lint="off" style="--in:2.26s; --dur:6.54s"><i></i></div>
+  <div class="field f-paper sh-arches w-up" data-lint="off" style="--in:8.26s; --dur:6.54s"><i></i></div>
+  <div class="field f-ink sh-ring w-left" data-lint="off" style="--in:14.26s; --dur:4.04s"><i></i></div>
   <!-- background, 0–2.5s -->
-  <div class="bg now" style="--in:0s; --out:2.3s; --dur:2.95s"></div>
+  <div class="bg now" style="--in:0s; --out:2.4s; --dur:2.95s"></div>
   <!-- background, 2.5–8.5s -->
-  <div class="bg" style="--in:2.25s; --out:8.3s; --dur:6.7s"></div>
+  <div class="bg" style="--in:2.35s; --out:8.4s; --dur:6.6s"></div>
   <!-- background, 8.5–14.5s -->
-  <div class="bg" style="--in:8.25s; --out:14.3s; --dur:6.7s"></div>
+  <div class="bg" style="--in:8.35s; --out:14.4s; --dur:6.6s"></div>
   <!-- background, 14.5–18s -->
-  <div class="bg" style="--in:14.25s; --dur:3.75s"></div>
+  <div class="bg" style="--in:14.35s; --dur:3.65s"></div>
 
   <!-- 0–2.5s: the question -->
   <div class="scene x-right" style="--out:2.35s">
-    <div class="bubble now" style="--in:.1s" data-sfx="pop">
+    <div class="bubble now" style="--in:.1s" data-sfx="ping">
       <div class="handle"><i></i>Reply to @username</div>
       <div class="q">Do I need a card to start the free trial?</div>
     </div>
   </div>
 
   <!-- 2.5–8.5s: the answer -->
-  <div class="scene on-accent" style="--out:8.3s" data-sfx="whoosh:out">
-    <div class="small rise" style="--in:2.6s">Short answer:</div>
-    <div class="huge slam" style="--in:2.9s; font-size: calc(420px * var(--disp-k)); line-height: .8; margin-left: -.05em" data-sfx="impact">No.</div>
-    <div class="point first swipe" style="--in:4.2s" data-sfx="swish">Sign up with just an email</div>
-    <div class="point swipe" style="--in:5.0s" data-sfx="swish">Every feature, for 14 days</div>
-    <div class="point swipe" style="--in:5.8s" data-sfx="swish">Add a card only if you stay</div>
+  <div class="scene on-accent" style="--out:8.3s">
+    <div class="small rise" style="--in:2.5s">Short answer:</div>
+    <div class="huge slam" style="--in:3s; font-size: calc(420px * var(--disp-k)); line-height: .8; margin-left: -.05em" data-sfx="impact">No.</div>
+    <div class="point first swipe" style="--in:4.25s" data-sfx="swish">Sign up with just an email</div>
+    <div class="point swipe" style="--in:5.0s">Every feature, for 14 days</div>
+    <div class="point swipe" style="--in:5.75s">Add a card only if you stay</div>
   </div>
 
   <!-- 8.5–14.5s: myth vs fact -->
-  <div class="scene on-paper x-left" style="--out:14.3s" data-sfx="whoosh:out">
-    <div class="label rise" style="--in:8.6s; color: var(--bad)">Myth</div>
-    <div class="rise" style="--in:8.8s; margin-top: 14px">
-      <span class="mid myth-text" data-big style="--cut:10.3s" data-sfx="click:cut">You get charged when the trial ends.</span>
+  <div class="scene on-paper x-left" style="--out:14.3s">
+    <div class="label rise" style="--in:8.5s; color: var(--bad)">Myth</div>
+    <div class="rise" style="--in:8.75s; margin-top: 14px">
+      <span class="mid myth-text" data-big style="--cut:10.25s" data-sfx="pencil:cut:.45">You get charged when the trial ends.</span>
     </div>
-    <div class="label rise" style="--in:11.2s; color: var(--ok); margin-top: 60px">Fact</div>
-    <div class="mid lift" data-big style="--in:11.4s; margin-top: 14px" data-sfx="pop">Nothing is charged unless you pick a plan.</div>
+    <div class="label rise" style="--in:11.25s; color: var(--ok); margin-top: 60px">Fact</div>
+    <div class="mid lift" data-big style="--in:11.5s; margin-top: 14px" data-sfx="ding">Nothing is charged unless you pick a plan.</div>
   </div>
 
   <!-- 14.5–18s: CTA -->
   <div class="scene">
-    <div class="huge lift" style="--in:14.55s">Got a question?</div>
-    <div class="mid rise accent" style="--in:14.9s; margin-top: 34px">Drop it in the comments.</div>
-    <div class="small fade" style="--in:15.6s; margin-top: 30px">We answer every one.</div>
+    <div class="huge lift" style="--in:14.5s">Got a question?</div>
+    <div class="mid rise accent" style="--in:14.88s; margin-top: 34px">Drop it in the comments.</div>
+    <div class="small fade" style="--in:15.62s; margin-top: 30px">We answer every one.</div>
   </div>
 
 </body>

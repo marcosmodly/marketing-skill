@@ -9,6 +9,11 @@
   brand's voice, each under about 12 words. Emoji are optional; drop them
   if brand-voice.md rules them out. A photo or clip of the moment in each
   background slot makes it feel filmed.
+
+  On the beat at 127.5 BPM: a beat is 0.47s. Recorded music takes its tempo from
+  the cuts and the sounds, so after changing times run onbeat.py on the page: it
+  puts everything back on the beat.
+
   Page conventions (canvas, safe area, timing vars, backgrounds, data-sfx
   cues, music, assets): see the comment at the top of promo.html.
 -->
@@ -895,46 +900,46 @@
   });
 </script>
 </head>
-<body class="fyp" data-duration="12" data-drop="1.5" data-music="jazz" data-energy="3" data-break="3.4-4.4">
-  <div class="field f-a sh-arches first" data-lint="off" style="--in:0s; --dur:3.7s"><i></i></div>
-  <div class="field f-b sh-ring w-left" data-lint="off" style="--in:3.2s; --dur:4.3s"><i></i></div>
-  <div class="field f-a sh-corner w-iris" data-lint="off" style="--in:7.0s; --dur:3.7s"><i></i></div>
+<body class="fyp" data-duration="12" data-drop="1.5" data-music="jazz" data-energy="3" data-break="3.38-4.32">
+  <div class="field f-a sh-arches first" data-lint="off" style="--in:0s; --dur:3.68s"><i></i></div>
+  <div class="field f-b sh-ring w-left" data-lint="off" style="--in:3.14s; --dur:4.31s"><i></i></div>
+  <div class="field f-a sh-corner w-iris" data-lint="off" style="--in:6.91s; --dur:3.83s"><i></i></div>
   <div class="field f-b sh-band w-right" data-lint="off" style="--in:10.2s; --dur:2.1s"><i></i></div>
-  <!-- background, 0–3.4s -->
-  <div class="bg now" style="--in:0s; --out:3.2s; --dur:3.85s"></div>
-  <!-- background, 3.4–7.2s -->
-  <div class="bg" style="--in:3.15s; --out:7.0s; --dur:4.5s"></div>
-  <!-- background, 7.2–10.4s -->
-  <div class="bg" style="--in:6.95s; --out:10.2s; --dur:3.9s"></div>
-  <!-- background, 10.4–12s -->
-  <div class="bg" style="--in:10.15s; --dur:1.85s"></div>
+  <!-- background, 0–3.38s -->
+  <div class="bg now" style="--in:0s; --out:3.28s; --dur:3.83s"></div>
+  <!-- background, 3.38–7.15s -->
+  <div class="bg" style="--in:3.23s; --out:7.05s; --dur:4.37s"></div>
+  <!-- background, 7.15–10.44s -->
+  <div class="bg" style="--in:7.0s; --out:10.34s; --dur:3.89s"></div>
+  <!-- background, 10.44–12s -->
+  <div class="bg" style="--in:10.29s; --dur:1.71s"></div>
 
-  <!-- 0–3.4s: the setup -->
-  <div class="scene center" style="--out:3.2s">
+  <!-- 0–3.38s: the setup -->
+  <div class="scene center" style="--out:3.18s">
     <div class="sticker now" style="--in:.1s" data-sfx="pop">POV</div>
-    <div class="cap now" style="--in:.45s; margin-top: 34px" data-sfx="swish"><span>you finally sent every invoice before Friday</span></div>
+    <div class="cap now" style="--in:0.56s; margin-top: 34px" data-sfx="swish"><span>you finally sent every invoice before Friday</span></div>
     <div class="emoji" style="--in:1.5s; margin-top: 30px">😌</div>
   </div>
 
-  <!-- 3.4–7.2s: the turn -->
-  <div class="scene center" style="--out:7.0s">
-    <div class="cap dark pop" style="--in:3.45s" data-sfx="scratch"><span>the client, four minutes later:</span></div>
-    <div class="cap pop" style="--in:4.4s; margin-top: 26px" data-sfx="ping"><span>"can we pay next month?"</span></div>
-    <div class="emoji" style="--in:5.3s; margin-top: 30px">🫠</div>
+  <!-- 3.38–7.15s: the turn -->
+  <div class="scene center" style="--out:6.95s">
+    <div class="cap dark pop" style="--in:3.38s" data-sfx="scratch"><span>the client, four minutes later:</span></div>
+    <div class="cap pop" style="--in:4.32s; margin-top: 26px" data-sfx="ping"><span>"can we pay next month?"</span></div>
+    <div class="emoji" style="--in:5.26s; margin-top: 30px">🫠</div>
   </div>
 
-  <!-- 7.2–10.4s: the punchline -->
-  <div class="scene center" style="--out:10.2s">
-    <div class="hit" style="--hit:7.6s">
-      <div class="cap dark pop" style="--in:7.25s" data-sfx="swish"><span>me, with automatic reminders on:</span></div>
-      <div class="emoji" style="--in:7.6s; margin-top: 30px" data-sfx="boom">😎</div>
+  <!-- 7.15–10.44s: the punchline -->
+  <div class="scene center" style="--out:10.24s">
+    <div class="hit" style="--hit:7.62s">
+      <div class="cap dark pop" style="--in:7.15s" data-sfx="swish"><span>me, with automatic reminders on:</span></div>
+      <div class="emoji" style="--in:7.62s; margin-top: 30px" data-sfx="boom">😎</div>
     </div>
   </div>
 
-  <!-- 10.4–12s: soft close -->
+  <!-- 10.44–12s: soft close -->
   <div class="scene center">
     <div class="cap hl pop" style="--in:10.45s" data-sfx="chime"><span>reminders that send themselves</span></div>
-    <div class="small fade" style="--in:10.6s; margin-top: 24px">follow for more freelancer life</div>
+    <div class="small fade" style="--in:10.56s; margin-top: 24px">follow for more freelancer life</div>
   </div>
 
 </body>

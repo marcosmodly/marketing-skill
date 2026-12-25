@@ -263,6 +263,8 @@ function build(file, args) {
   const END = length;
   const DURATION = r2(END + outroLength + 0.15);
 
+  const zooms = beats.filter((b, i) => i > 0 && !b.cont && (b.zoom || beats[i - 1].zoom)); // where the picture cuts
+
   // ---- the music: none under the video's own sound unless asked; a silent recording gets the brand's sound
   let music = String(meta.music || (s.info.sound ? 'none' : 'identity')).trim();
   const musicAttrs = [];
@@ -275,7 +277,8 @@ function build(file, args) {
     if (music !== 'none' && !GENRES[music]) fail(`music: ${music}? Use none, a style (${Object.keys(GENRES).join(', ')}), or a track in assets/.`);
     const sound = chooseSound({ music: 'soul', energy: 3 }, sonicIdentity(), { music, quieter: s.info.sound ? 1 : 0 });
     musicAttrs.push(...Object.entries(sound).map(([k, v]) => `data-${k}="${esc(String(v))}"`));
-    if (music !== 'none') musicAttrs.push('data-drop="0.5"');
+    // the music comes in on the first zoom, and finds the tempo that lands the most of the others (score.js)
+    if (music !== 'none') musicAttrs.push(`data-drop="${(zooms[0] && zooms[0].at >= 1 && zooms[0].at <= 6 ? zooms[0].at : 0.5)}"`);
   }
   const sounds = !/^(no|off|false)$/i.test(String(meta.sounds || 'yes'));
 
@@ -308,7 +311,11 @@ function build(file, args) {
 
   // ---- the card: the stretch underneath with its sound, each zoom cut over it, a flash at each cut
   const shotHtml = shots.map((x) => `    <div class="shot${x.at === 0 ? ' first' : ''}" style="--in:${x.at}s; --out:${x.end}s"><video class="bg-media" src="${esc(x.src)}" data-loop="false"></video></div>`).join('\n');
-  const changes = beats.filter((b, i) => i > 0 && !b.cont && (b.zoom || beats[i - 1].zoom)).map((b) => `    <i class="flashcut" style="--in:${b.at}s"></i>`).join('\n');
+  const changes = zooms.map((b) => `    <i class="flashcut" style="--in:${b.at}s"></i>`).join('\n');
+  // every cut by name, for the music to keep time with and for the list of edits (render.js --handoff); a hit on the end card's
+  const lineAt = (b) => (lined.filter((x) => x.at <= b.at).pop() || { line: '-' }).line.replace(/^-$/, '') || `beat ${b.n}`;
+  const marks = [{ at: 0, name: meta.hook || lineAt(beats[0]) }, ...zooms.map((b) => ({ at: b.at, name: lineAt(b) })), { at: END, name: meta.tagline || brand || 'the end card', accent: ' data-accent="hard"' }]
+    .map((m) => `  <i hidden style="--in:${m.at}s" data-cut="${m.at}" data-name="${esc(m.name.replace(/\*/g, ''))}"${m.accent || ''}></i>`).join('\n');
   const cues = [];
   const cue = (t, sfx) => cues.push(`  <i class="cue" hidden style="--in:${r2(t)}s" data-sfx="${esc(sfx)}"></i>`);
   for (const b of beats) if (b.sfx) cue(b.at, b.sfx);
@@ -420,6 +427,7 @@ ${head}${css}</head>
 <body data-duration="${DURATION}" ${musicAttrs.join(' ')}>
   <div class="cbg" data-lint="off"><i></i></div>
 ${brand || logo ? `  <div class="ctop"><div class="chip">${logo ? `<img src="${esc(logo)}" alt="">` : ''}${esc(brand)}</div>${meta.progress === 'no' ? '' : '<div class="bar" data-lint="off"><i></i></div>'}</div>` : ''}
+${marks}
   <!-- the video, ${s.from}–${s.to}s of ${path.basename(s.video)}, in a floating card: its own sound throughout, each zoom cut over it -->
   <div class="cwrap"><div class="card">
     <div class="shot first" style="--in:0s; --out:${END}s"><video class="bg-media" id="video" src="${esc(rel(mainFile))}"${s.info.sound ? ' data-audio' : ''} data-loop="false"></video></div>

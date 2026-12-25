@@ -8,6 +8,11 @@
   the actual before and after photos in each .side as
   <img class="bg-media" src="...">. Never use stock, AI, or a mock-up for
   a result. The text-only default works for things anyone can relate to.
+
+  On the beat at 109 BPM: a beat is 0.55s. Recorded music takes its tempo from
+  the cuts and the sounds, so after changing times run onbeat.py on the page: it
+  puts everything back on the beat.
+
   Page conventions (canvas, safe area, timing vars, backgrounds, data-sfx
   cues, music, assets): see the comment at the top of promo.html.
 -->
@@ -894,29 +899,29 @@
   });
 </script>
 </head>
-<body class="fyp" data-duration="12" data-drop="1.0" data-music="soul" data-energy="3" data-slides="3.6,9.4,11.8">
-  <div class="field f-a sh-arches first" data-lint="off" style="--in:0s; --dur:10.1s"><i></i></div>
-  <div class="field f-b sh-ring w-left" data-lint="off" style="--in:9.6s; --dur:2.7s"><i></i></div>
-  <!-- background, 0–9.8s -->
-  <div class="bg now" style="--in:0s; --out:9.6s; --dur:10.25s"></div>
-  <!-- background, 9.8–12s -->
-  <div class="bg" style="--in:9.55s; --dur:2.45s"></div>
+<body class="fyp" data-duration="12" data-drop="1.0" data-music="soul" data-energy="3" data-slides="3.62,9.4,11.8">
+  <div class="field f-a sh-arches first" data-lint="off" style="--in:0s; --dur:10.11s"><i></i></div>
+  <div class="field f-b sh-ring w-left" data-lint="off" style="--in:9.57s; --dur:2.73s"><i></i></div>
+  <!-- background, 0–9.81s -->
+  <div class="bg now" style="--in:0s; --out:9.71s; --dur:10.26s"></div>
+  <!-- background, 9.81–12s -->
+  <div class="bg" style="--in:9.66s; --dur:2.34s"></div>
 
   <!-- 0–9.8s: before, wipe, after -->
   <div class="scene top" style="--out:9.6s">
     <div class="cap now" style="--in:.1s" data-sfx="pop"><span>my inbox: monday vs friday</span></div>
-    <div class="wipe rise" style="--in:.5s; --at:4.0s; margin-top: 34px" data-sfx="whoosh:at">
+    <div class="wipe rise" style="--in:0.45s; --at:4.03s; margin-top: 34px" data-sfx="whoosh:at">
       <div class="side"><div class="sticker light">monday</div>
-        <div class="emoji" style="--in:.9s">📥</div><div class="big">412 unread</div></div>
+        <div class="emoji" style="--in:0.86s">📥</div><div class="big">412 unread</div></div>
       <div class="side"><div class="sticker">friday</div>
-        <div class="emoji" style="--in:4.6s">📭</div><div class="big">0 unread</div>
+        <div class="emoji" style="--in:4.58s">📭</div><div class="big">0 unread</div>
         <div class="small">answer it or archive it.</div></div>
     </div>
   </div>
 
   <!-- 9.8–12s: question -->
   <div class="scene center">
-    <div class="cap pop" style="--in:9.85s" data-sfx="pop"><span>how close are you to zero? 👇</span></div>
+    <div class="cap pop" style="--in:9.81s" data-sfx="pop"><span>how close are you to zero? 👇</span></div>
   </div>
 
 </body>

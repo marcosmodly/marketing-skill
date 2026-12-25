@@ -518,8 +518,16 @@ Set the `<body>` music attributes from the Sonic Identity in
 - **The recorded styles are written to this page**: the players hit on its
   cuts, breathe before `data-drop`, and end on its last moment. Leave
   `data-bpm` out and the tempo is the one that lands the most cuts on a
-  beat; with the identity's tempo set, put scene changes on its beats (60
-  divided by the BPM, in seconds, counted from `data-drop`).
+  beat; with the identity's tempo set, set it on the page too.
+- **Then put the page on the beat:** `python3
+  ${CLAUDE_PLUGIN_ROOT}/scripts/video/onbeat.py <page>`, once its scenes and
+  music are set. Every scene change moves to a beat, every sound, tap, and
+  stamp to one or halfway, and the exits, captions, and timers along with
+  them, so write times as they read best and don't work out beats by hand.
+  Run it again after changing a scene's length, the style, or the tempo.
+  `render.js --check` lists the cuts that miss the beat (`Beat: ...`). It
+  leaves a page with a voiceover alone (that one follows the voice), and a
+  page a script wrote (change the script's times and run it again).
 - Testimonials and sensitive topics use `data-music="piano"`, keeping the
   project's key and hook.
 - Pixel art uses `data-music="chiptune"`, keeping the project's key and
@@ -841,10 +849,10 @@ each to `<page>.mp4`, every hook variant included.
   makes those frames slower to render; `--no-blur` leaves it out (`<body
   data-blur="off">` for good). A draft never has it, and neither do the 3D
   and pixel-art styles.
-- **For an editor to finish it:** `--handoff` writes the cuts as an EDL
-  (Premiere, Resolve, and Avid read it), every effect and musical hit with
-  its time as JSON, and the music, the effects, and the voice as separate
-  WAV files. `--stems` writes only the WAVs.
+- **For an editor to finish it:** `--handoff` writes every shot, by name,
+  as an EDL (Premiere, Resolve, and Avid read it), every effect and musical
+  hit with its time as JSON, and the music, the effects, and the voice as
+  separate WAV files. `--stems` writes only the WAVs.
 
 **Then check it for AI slop,** before it's shown as finished: `node
 ${CLAUDE_PLUGIN_ROOT}/scripts/video/slop.js <video>.mp4`, and before that

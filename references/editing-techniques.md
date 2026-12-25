@@ -192,7 +192,7 @@ one step.
 | Slow motion | `[speed: 0.5]`. Footage filmed at 60 or 120fps stays smooth (the renderer pulls frames at the faster rate); 30fps footage repeats frames at half speed, so ask for 60fps when filming |
 | Fast motion | `[speed: 2]` (a process, a timelapse feel) |
 | Time remapping | `[ramp: ...]` with any points; speed 0 holds a frame |
-| Beat sync | Every cut lands on the beat: of the generated music, or of a licensed track (`beats.js`). The recorded styles also work the other way round: with no `data-bpm`, they take the tempo that fits the cuts, and play their accents on them |
+| Beat sync | Every cut lands on the beat: of the generated music, or of a licensed track (`beats.js`). The recorded styles also work the other way round: with no `data-bpm`, they take the tempo that fits the cuts, and play their accents on them. `onbeat.py` puts a page written by hand on the beat. A cut counts as the moment half the picture has changed, so a fade or a wipe starts early enough to be seen on its beat |
 | Rhythmic cutting | A montage's `pace: 1 bar` or `[hold: 2 beats]` |
 | Micro-cuts | `hook-fx: montage`, `edit: fast` (`max-hold` 2.2), a montage `pace: 2 beats` |
 | Hold frame | A montage `[hold: 2 bars]`; a line holds as long as it's said. `render.js --check` notes a hold over 3s without a change |

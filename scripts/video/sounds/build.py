@@ -18,7 +18,14 @@ silence before the hit, measures the pitch and the loudness, finds the sync
 point (where the ear hears the attack), fades the tail, and packs it. It adds
 no effects: the character is the instrument's and the room's.
 """
-import argparse, glob, json, os, re, subprocess, sys, tempfile
+import argparse
+import glob
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
 from concurrent.futures import ProcessPoolExecutor
 from math import gcd
 
@@ -68,8 +75,10 @@ def drum(src, piece, name, close=1.0, over=1.0, room=0.4):
 
 def k_weight(x):
     """The loudness filter of ITU-R BS.1770, so levels are matched the way ears and platforms judge them."""
-    b1 = np.array([1.53512485958697, -2.69169618940638, 1.19839281085285]); a1 = np.array([1.0, -1.69065929318241, 0.73248077421585])
-    b2 = np.array([1.0, -2.0, 1.0]); a2 = np.array([1.0, -1.99004745483398, 0.99007225036621])
+    b1 = np.array([1.53512485958697, -2.69169618940638, 1.19839281085285])
+    a1 = np.array([1.0, -1.69065929318241, 0.73248077421585])
+    b2 = np.array([1.0, -2.0, 1.0])
+    a2 = np.array([1.0, -1.99004745483398, 0.99007225036621])
     return lfilter(b2, a2, lfilter(b1, a1, x, axis=0), axis=0)
 
 

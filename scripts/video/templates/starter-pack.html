@@ -7,6 +7,11 @@
   Six items, two to four words each; the funniest goes last. For real
   products, put an <img class="bg-media" src="..."> in a .cell in place of
   its emoji.
+
+  On the beat at 120.25 BPM: a beat is 0.5s. Recorded music takes its tempo from
+  the cuts and the sounds, so after changing times run onbeat.py on the page: it
+  puts everything back on the beat.
+
   Page conventions (canvas, safe area, timing vars, backgrounds, data-sfx
   cues, music, assets): see the comment at the top of promo.html.
 -->
@@ -894,30 +899,30 @@
 </script>
 </head>
 <body class="fyp" data-duration="12" data-drop="1.0" data-music="jazz" data-energy="4">
-  <div class="field f-a sh-arches first" data-lint="off" style="--in:0s; --dur:9.8s"><i></i></div>
-  <div class="field f-b sh-ring w-iris" data-lint="off" style="--in:9.3s; --dur:3.0s"><i></i></div>
-  <!-- background, 0–9.5s -->
-  <div class="bg now" style="--in:0s; --out:9.3s; --dur:9.95s"></div>
-  <!-- background, 9.5–12s -->
-  <div class="bg" style="--in:9.25s; --dur:2.75s"></div>
+  <div class="field f-a sh-arches first" data-lint="off" style="--in:0s; --dur:9.78s"><i></i></div>
+  <div class="field f-b sh-ring w-iris" data-lint="off" style="--in:9.24s; --dur:3.06s"><i></i></div>
+  <!-- background, 0–9.48s -->
+  <div class="bg now" style="--in:0s; --out:9.38s; --dur:9.93s"></div>
+  <!-- background, 9.48–12s -->
+  <div class="bg" style="--in:9.33s; --dur:2.67s"></div>
 
-  <!-- 0–9.5s: the pack -->
-  <div class="scene top" style="--out:9.3s">
+  <!-- 0–9.48s: the pack -->
+  <div class="scene top" style="--out:9.28s">
     <div class="cap now" style="--in:.1s" data-sfx="pop"><span>the freelancer starter pack</span></div>
     <div class="grid" style="margin-top: 40px">
       <div class="cell pop" style="--in:1.0s" data-sfx="pop"><div class="e">☕</div>the third coffee</div>
-      <div class="cell pop" style="--in:1.6s" data-sfx="pop"><div class="e">🎧</div>noise-cancelling everything</div>
-      <div class="cell pop" style="--in:2.2s" data-sfx="pop"><div class="e">🗂️</div>47 open tabs</div>
-      <div class="cell pop" style="--in:2.8s" data-sfx="pop"><div class="e">📈</div>a spreadsheet for everything</div>
-      <div class="cell pop" style="--in:3.4s" data-sfx="pop"><div class="e">🛋️</div>the "office" (the couch)</div>
-      <div class="cell pop" style="--in:4.0s" data-sfx="pop"><div class="e">📞</div>a "quick call" that takes an hour</div>
+      <div class="cell pop" style="--in:2.0s" data-sfx="pop"><div class="e">🎧</div>noise-cancelling everything</div>
+      <div class="cell pop" style="--in:3.0s" data-sfx="pop"><div class="e">🗂️</div>47 open tabs</div>
+      <div class="cell pop" style="--in:4.0s" data-sfx="pop"><div class="e">📈</div>a spreadsheet for everything</div>
+      <div class="cell pop" style="--in:5.0s" data-sfx="pop"><div class="e">🛋️</div>the "office" (the couch)</div>
+      <div class="cell pop" style="--in:6.0s" data-sfx="pop"><div class="e">📞</div>a "quick call" that takes an hour</div>
     </div>
   </div>
 
-  <!-- 9.5–12s: what's missing -->
+  <!-- 9.48–12s: what's missing -->
   <div class="scene center">
-    <div class="stamp" style="--in:9.55s" data-sfx="boom">accurate?</div>
-    <div class="cap pop" style="--in:10.2s; margin-top: 50px" data-sfx="pop"><span>what's missing? 👇</span></div>
+    <div class="stamp" style="--in:9.48s" data-sfx="boom">accurate?</div>
+    <div class="cap pop" style="--in:10.23s; margin-top: 50px" data-sfx="pop"><span>what's missing? 👇</span></div>
   </div>
 
 </body>

@@ -1661,7 +1661,7 @@ SHOTS.title = async (el, shot) => {
       if (!l.space) {
         l.group.scale.setScalar(size);
         scene.add(l.group);
-        const delay = (shot.first ? 0 : 0.25) + order * 0.14;
+        const delay = (shot.first ? 0 : 0.33) + order * 0.15; // the first lands .75s in, and they follow in step
         letters.push({ ...l, x: x + lw / 2, y: baseY, z: 0.35, delay, tilt: (rng(order + 5)() - 0.5) * 0.5 });
         order++;
       }

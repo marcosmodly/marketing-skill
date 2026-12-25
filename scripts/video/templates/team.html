@@ -9,6 +9,11 @@
   photo (with their permission):
     <img class="avatar" src="assets/name.jpg" alt="">
   To feature more people, copy a person scene and shift the later times.
+
+  On the beat at 100 BPM: a beat is 0.6s. Recorded music takes its tempo from
+  the cuts and the sounds, so after changing times run onbeat.py on the page: it
+  puts everything back on the beat.
+
   Page conventions (canvas, safe area, timing vars, backgrounds, data-sfx
   cues, music, assets): see the comment at the top of promo.html.
 -->
@@ -907,69 +912,69 @@
 </head>
 <body data-duration="18" data-drop="2.6" data-music="soul" data-energy="2">
   <div class="field f-ink sh-corner first" data-lint="off" style="--in:0s; --dur:2.9s"><i></i></div>
-  <div class="field f-paper sh-band w-left" data-lint="off" style="--in:2.4s; --dur:3.5s"><i></i></div>
-  <div class="field f-accent sh-disc w-iris" data-lint="off" style="--in:5.4s; --dur:3.5s"><i></i></div>
-  <div class="field f-ink sh-arches w-right" data-lint="off" style="--in:8.4s; --dur:3.5s"><i></i></div>
-  <div class="field f-paper sh-ring w-up" data-lint="off" style="--in:11.4s; --dur:3.9s"><i></i></div>
-  <div class="field f-ink sh-corner w-left" data-lint="off" style="--in:14.8s; --dur:3.5s"><i></i></div>
+  <div class="field f-paper sh-band w-left" data-lint="off" style="--in:2.36s; --dur:3.54s"><i></i></div>
+  <div class="field f-accent sh-disc w-iris" data-lint="off" style="--in:5.36s; --dur:3.54s"><i></i></div>
+  <div class="field f-ink sh-arches w-right" data-lint="off" style="--in:8.36s; --dur:3.54s"><i></i></div>
+  <div class="field f-paper sh-ring w-up" data-lint="off" style="--in:11.36s; --dur:4.14s"><i></i></div>
+  <div class="field f-ink sh-corner w-left" data-lint="off" style="--in:14.96s; --dur:3.34s"><i></i></div>
   <!-- background, 0–2.6s -->
-  <div class="bg now" style="--in:0s; --out:2.4s; --dur:3.05s"></div>
+  <div class="bg now" style="--in:0s; --out:2.5s; --dur:3.05s"></div>
   <!-- background, 2.6–5.6s -->
-  <div class="bg" style="--in:2.35s; --out:5.4s; --dur:3.7s"></div>
+  <div class="bg" style="--in:2.45s; --out:5.5s; --dur:3.6s"></div>
   <!-- background, 5.6–8.6s -->
-  <div class="bg" style="--in:5.35s; --out:8.4s; --dur:3.7s"></div>
+  <div class="bg" style="--in:5.45s; --out:8.5s; --dur:3.6s"></div>
   <!-- background, 8.6–11.6s -->
-  <div class="bg" style="--in:8.35s; --out:11.4s; --dur:3.7s"></div>
-  <!-- background, 11.6–15s -->
-  <div class="bg" style="--in:11.35s; --out:14.8s; --dur:4.1s"></div>
-  <!-- background, 15–18s -->
-  <div class="bg" style="--in:14.75s; --dur:3.25s"></div>
+  <div class="bg" style="--in:8.45s; --out:11.5s; --dur:3.6s"></div>
+  <!-- background, 11.6–15.2s -->
+  <div class="bg" style="--in:11.45s; --out:15.1s; --dur:4.2s"></div>
+  <!-- background, 15.2–18s -->
+  <div class="bg" style="--in:15.05s; --dur:2.95s"></div>
 
   <!-- 0–2.6s: hook -->
   <div class="scene x-left" style="--out:2.4s">
-    <div class="huge now" style="--in:.1s" data-sfx="pop">The people</div>
-    <div class="huge lift accent" style="--in:.55s" data-sfx="swish">behind [Brand]</div>
+    <div class="huge now" style="--in:.1s">The people</div>
+    <div class="huge lift accent" style="--in:0.5s">behind [Brand]</div>
   </div>
 
   <!-- 2.6–5.6s: person 1 -->
-  <div class="scene on-paper x-cut" style="--out:5.4s" data-sfx="whoosh:out">
-    <div class="avatar face swipe" style="--in:2.65s" data-sfx="swish"><svg viewBox="0 0 100 100"><circle cx="50" cy="38" r="18" fill="#ffffff55"/><path d="M18 92c4-20 18-30 32-30s28 10 32 30z" fill="#ffffff55"/></svg></div>
-    <div class="big lift" style="--in:3.00s; margin-top: 36px">[Name]</div>
-    <div class="small fade" style="--in:3.30s; margin-top: 12px">[Role]</div>
+  <div class="scene on-paper x-cut" style="--out:5.4s">
+    <div class="avatar face swipe" style="--in:2.6s" data-sfx="swish"><svg viewBox="0 0 100 100"><circle cx="50" cy="38" r="18" fill="#ffffff55"/><path d="M18 92c4-20 18-30 32-30s28 10 32 30z" fill="#ffffff55"/></svg></div>
+    <div class="big lift" style="--in:3.05s; margin-top: 36px">[Name]</div>
+    <div class="small fade" style="--in:3.35s; margin-top: 12px">[Role]</div>
     <div class="mid rise" style="--in:3.80s; margin-top: 30px">“[One human detail, in their words]”</div>
   </div>
 
   <!-- 5.6–8.6s: person 2 -->
-  <div class="scene on-accent x-right" style="--out:8.4s" data-sfx="whoosh:out">
-    <div class="avatar face swipe" style="--in:5.65s" data-sfx="swish"><svg viewBox="0 0 100 100"><circle cx="50" cy="38" r="18" fill="#ffffff55"/><path d="M18 92c4-20 18-30 32-30s28 10 32 30z" fill="#ffffff55"/></svg></div>
-    <div class="big lift" style="--in:6.00s; margin-top: 36px">[Name]</div>
-    <div class="small fade" style="--in:6.30s; margin-top: 12px">[Role]</div>
+  <div class="scene on-accent x-right" style="--out:8.4s">
+    <div class="avatar face swipe" style="--in:5.6s"><svg viewBox="0 0 100 100"><circle cx="50" cy="38" r="18" fill="#ffffff55"/><path d="M18 92c4-20 18-30 32-30s28 10 32 30z" fill="#ffffff55"/></svg></div>
+    <div class="big lift" style="--in:6.05s; margin-top: 36px">[Name]</div>
+    <div class="small fade" style="--in:6.35s; margin-top: 12px">[Role]</div>
     <div class="mid rise" style="--in:6.80s; margin-top: 30px">“[One human detail, in their words]”</div>
   </div>
 
   <!-- 8.6–11.6s: person 3 -->
-  <div class="scene" style="--out:11.4s" data-sfx="whoosh:out">
-    <div class="avatar face swipe" style="--in:8.65s" data-sfx="swish"><svg viewBox="0 0 100 100"><circle cx="50" cy="38" r="18" fill="#ffffff55"/><path d="M18 92c4-20 18-30 32-30s28 10 32 30z" fill="#ffffff55"/></svg></div>
-    <div class="big lift" style="--in:9.00s; margin-top: 36px">[Name]</div>
-    <div class="small fade" style="--in:9.30s; margin-top: 12px">[Role]</div>
+  <div class="scene" style="--out:11.4s">
+    <div class="avatar face swipe" style="--in:8.6s"><svg viewBox="0 0 100 100"><circle cx="50" cy="38" r="18" fill="#ffffff55"/><path d="M18 92c4-20 18-30 32-30s28 10 32 30z" fill="#ffffff55"/></svg></div>
+    <div class="big lift" style="--in:9.05s; margin-top: 36px">[Name]</div>
+    <div class="small fade" style="--in:9.35s; margin-top: 12px">[Role]</div>
     <div class="mid rise" style="--in:9.80s; margin-top: 30px">“[One human detail, in their words]”</div>
   </div>
 
-  <!-- 11.6–15s: the group -->
-  <div class="scene on-paper x-left" style="--out:14.8s" data-sfx="whoosh:out">
-    <div class="huge lift" style="--in:11.7s">One team.</div>
+  <!-- 11.6–15.2s: the group -->
+  <div class="scene on-paper x-left" style="--out:15.0s">
+    <div class="huge lift" style="--in:11.6s">One team.</div>
     <div class="row">
-      <div class="avatar rise" style="--in:12.1s" data-sfx="tick"><svg viewBox="0 0 100 100"><circle cx="50" cy="38" r="18" fill="#ffffff55"/><path d="M18 92c4-20 18-30 32-30s28 10 32 30z" fill="#ffffff55"/></svg></div>
-      <div class="avatar rise" style="--in:12.3s" data-sfx="tick"><svg viewBox="0 0 100 100"><circle cx="50" cy="38" r="18" fill="#ffffff55"/><path d="M18 92c4-20 18-30 32-30s28 10 32 30z" fill="#ffffff55"/></svg></div>
-      <div class="avatar rise" style="--in:12.5s" data-sfx="tick"><svg viewBox="0 0 100 100"><circle cx="50" cy="38" r="18" fill="#ffffff55"/><path d="M18 92c4-20 18-30 32-30s28 10 32 30z" fill="#ffffff55"/></svg></div>
+      <div class="avatar rise" style="--in:12.05s" data-sfx="tick"><svg viewBox="0 0 100 100"><circle cx="50" cy="38" r="18" fill="#ffffff55"/><path d="M18 92c4-20 18-30 32-30s28 10 32 30z" fill="#ffffff55"/></svg></div>
+      <div class="avatar rise" style="--in:12.35s" data-sfx="tick"><svg viewBox="0 0 100 100"><circle cx="50" cy="38" r="18" fill="#ffffff55"/><path d="M18 92c4-20 18-30 32-30s28 10 32 30z" fill="#ffffff55"/></svg></div>
+      <div class="avatar rise" style="--in:12.65s" data-sfx="tick"><svg viewBox="0 0 100 100"><circle cx="50" cy="38" r="18" fill="#ffffff55"/><path d="M18 92c4-20 18-30 32-30s28 10 32 30z" fill="#ffffff55"/></svg></div>
     </div>
-    <div class="mid rise" style="--in:13.0s; margin-top: 44px">[N] people, [City].</div>
+    <div class="mid rise" style="--in:13.25s; margin-top: 44px">[N] people, [City].</div>
   </div>
 
-  <!-- 15–18s: CTA -->
+  <!-- 15.2–18s: CTA -->
   <div class="scene">
-    <div class="huge slam" style="--in:15.05s" data-sfx="chime">We're hiring.</div>
-    <div class="mid rise accent" style="--in:15.4s; margin-top: 34px">Open roles: link in bio</div>
+    <div class="huge slam" style="--in:15.2s" data-sfx="chime">We're hiring.</div>
+    <div class="mid rise accent" style="--in:15.65s; margin-top: 34px">Open roles: link in bio</div>
   </div>
 
 </body>

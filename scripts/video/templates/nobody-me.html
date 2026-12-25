@@ -7,6 +7,11 @@
   The joke is a habit your audience will recognize as their own; keep it
   affectionate. Swap the file names for any small escalating ritual
   (tabs, coffee orders, renamed folders).
+
+  On the beat at 130.25 BPM: a beat is 0.46s. Recorded music takes its tempo from
+  the cuts and the sounds, so after changing times run onbeat.py on the page: it
+  puts everything back on the beat.
+
   Page conventions (canvas, safe area, timing vars, backgrounds, data-sfx
   cues, music, assets): see the comment at the top of promo.html.
 -->
@@ -899,38 +904,38 @@
 </head>
 <body class="fyp" data-duration="10" data-drop="3.4" data-music="jazz" data-energy="4">
   <div class="field f-a sh-corner first" data-lint="off" style="--in:0s; --dur:3.7s"><i></i></div>
-  <div class="field f-b sh-band w-iris" data-lint="off" style="--in:3.2s; --dur:5.1s"><i></i></div>
-  <div class="field f-a sh-disc w-right" data-lint="off" style="--in:7.8s; --dur:2.5s"><i></i></div>
+  <div class="field f-b sh-band w-iris" data-lint="off" style="--in:3.16s; --dur:5.15s"><i></i></div>
+  <div class="field f-a sh-disc w-right" data-lint="off" style="--in:7.77s; --dur:2.53s"><i></i></div>
   <!-- background, 0–3.4s -->
-  <div class="bg now" style="--in:0s; --out:3.2s; --dur:3.85s"></div>
-  <!-- background, 3.4–8s -->
-  <div class="bg" style="--in:3.15s; --out:7.8s; --dur:5.3s"></div>
-  <!-- background, 8–10s -->
-  <div class="bg" style="--in:7.75s; --dur:2.25s"></div>
+  <div class="bg now" style="--in:0s; --out:3.3s; --dur:3.85s"></div>
+  <!-- background, 3.4–8.01s -->
+  <div class="bg" style="--in:3.25s; --out:7.91s; --dur:5.21s"></div>
+  <!-- background, 8.01–10s -->
+  <div class="bg" style="--in:7.86s; --dur:2.14s"></div>
 
   <!-- 0–3.4s: the setup, building into the drop -->
   <div class="scene" style="--out:3.2s">
     <div class="cap out left now" style="--in:.1s" data-sfx="pop">nobody:</div>
-    <div class="cap out left rise" style="--in:.8s; margin-top: 34px" data-sfx="pop">absolutely no one:</div>
-    <div class="cap out left rise" style="--in:1.6s; margin-top: 34px" data-sfx="pop">me at 2am:</div>
+    <div class="cap out left rise" style="--in:0.87s; margin-top: 34px" data-sfx="pop">absolutely no one:</div>
+    <div class="cap out left rise" style="--in:1.56s; margin-top: 34px" data-sfx="pop">me at 2am:</div>
   </div>
 
   <!-- 3.4–8s: the habit, escalating -->
   <div class="scene center" style="--out:7.8s">
-    <div class="hit" style="--hit:6.15s">
+    <div class="hit" style="--hit:6.16s">
       <div class="stack">
-        <div class="fname swap" style="--in:3.45s; --out:4.3s" data-sfx="typing">invoice.pdf</div>
-        <div class="fname swap" style="--in:4.35s; --out:5.2s" data-sfx="typing">invoice_final.pdf</div>
-        <div class="fname swap" style="--in:5.25s; --out:6.1s" data-sfx="typing">invoice_final_v2.pdf</div>
-        <div class="fname swap" style="--in:6.15s" data-sfx="boom">invoice_FINAL_final_v3.pdf</div>
+        <div class="fname swap" style="--in:3.4s; --out:4.27s" data-sfx="typing">invoice.pdf</div>
+        <div class="fname swap" style="--in:4.32s; --out:5.2s" data-sfx="typing">invoice_final.pdf</div>
+        <div class="fname swap" style="--in:5.25s; --out:6.11s" data-sfx="typing">invoice_final_v2.pdf</div>
+        <div class="fname swap" style="--in:6.16s" data-sfx="boom">invoice_FINAL_final_v3.pdf</div>
       </div>
     </div>
-    <div class="emoji" style="--in:6.6s; margin-top: 40px">🫠</div>
+    <div class="emoji" style="--in:6.62s; margin-top: 40px">🫠</div>
   </div>
 
   <!-- 8–10s: comment prompt -->
   <div class="scene center">
-    <div class="cap pop" style="--in:8.05s" data-sfx="pop"><span>be honest: how many versions? 👇</span></div>
+    <div class="cap pop" style="--in:8.01s" data-sfx="pop"><span>be honest: how many versions? 👇</span></div>
   </div>
 
 </body>

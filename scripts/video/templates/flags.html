@@ -6,6 +6,11 @@
   Flags are behaviors, never kinds of people. Keep the red flags
   light and widely shared, so the comments fill with "this one" rather
   than with an argument.
+
+  On the beat at 113 BPM: a beat is 0.53s. Recorded music takes its tempo from
+  the cuts and the sounds, so after changing times run onbeat.py on the page: it
+  puts everything back on the beat.
+
   Page conventions (canvas, safe area, timing vars, backgrounds, data-sfx
   cues, music, assets): see the comment at the top of promo.html.
 -->
@@ -899,35 +904,35 @@
 </script>
 </head>
 <body class="fyp" data-duration="14" data-drop="1.0" data-music="soul" data-energy="3">
-  <div class="field f-a sh-band first" data-lint="off" style="--in:0s; --dur:6.1s"><i></i></div>
-  <div class="field f-b sh-disc w-iris" data-lint="off" style="--in:5.6s; --dur:6.3s"><i></i></div>
-  <div class="field f-a sh-arches w-right" data-lint="off" style="--in:11.4s; --dur:2.9s"><i></i></div>
-  <!-- background, 0–5.8s -->
-  <div class="bg now" style="--in:0s; --out:5.6s; --dur:6.25s"></div>
-  <!-- background, 5.8–11.6s -->
-  <div class="bg" style="--in:5.55s; --out:11.4s; --dur:6.5s"></div>
-  <!-- background, 11.6–14s -->
-  <div class="bg" style="--in:11.35s; --dur:2.65s"></div>
+  <div class="field f-a sh-band first" data-lint="off" style="--in:0s; --dur:6.08s"><i></i></div>
+  <div class="field f-b sh-disc w-iris" data-lint="off" style="--in:5.54s; --dur:6.38s"><i></i></div>
+  <div class="field f-a sh-arches w-right" data-lint="off" style="--in:11.38s; --dur:2.92s"><i></i></div>
+  <!-- background, 0–5.78s -->
+  <div class="bg now" style="--in:0s; --out:5.68s; --dur:6.23s"></div>
+  <!-- background, 5.78–11.62s -->
+  <div class="bg" style="--in:5.63s; --out:11.52s; --dur:6.44s"></div>
+  <!-- background, 11.62–14s -->
+  <div class="bg" style="--in:11.47s; --dur:2.53s"></div>
 
-  <!-- 0–5.8s: green flags -->
-  <div class="scene top" style="--out:5.6s">
+  <!-- 0–5.78s: green flags -->
+  <div class="scene top" style="--out:5.57s">
     <div class="cap now" style="--in:.1s" data-sfx="pop"><span>green flags in a client</span></div>
     <div class="flag slide" style="--in:1.0s" data-sfx="ding">pays the deposit without asking</div>
-    <div class="flag slide" style="--in:2.1s" data-sfx="ding">sends all the feedback in one email</div>
-    <div class="flag slide" style="--in:3.2s" data-sfx="ding">says "take your time" and means it</div>
+    <div class="flag slide" style="--in:2.06s" data-sfx="ding">sends all the feedback in one email</div>
+    <div class="flag slide" style="--in:3.12s" data-sfx="ding">says "take your time" and means it</div>
   </div>
 
-  <!-- 5.8–11.6s: red flags -->
-  <div class="scene top" style="--out:11.4s">
-    <div class="cap red pop" style="--in:5.85s" data-sfx="buzzer"><span>red flags</span></div>
-    <div class="flag red slide" style="--in:6.8s" data-sfx="pop">"it's just a quick change"</div>
+  <!-- 5.78–11.62s: red flags -->
+  <div class="scene top" style="--out:11.42s">
+    <div class="cap red pop" style="--in:5.78s" data-sfx="buzzer"><span>red flags</span></div>
+    <div class="flag red slide" style="--in:6.84s" data-sfx="pop">"it's just a quick change"</div>
     <div class="flag red slide" style="--in:7.9s" data-sfx="pop">"we can pay you in exposure"</div>
-    <div class="flag red slide" style="--in:9.0s" data-sfx="pop">"can you hop on a call? now?"</div>
+    <div class="flag red slide" style="--in:8.96s" data-sfx="pop">"can you hop on a call? now?"</div>
   </div>
 
-  <!-- 11.6–14s: comment prompt -->
+  <!-- 11.62–14s: comment prompt -->
   <div class="scene center">
-    <div class="cap pop" style="--in:11.65s" data-sfx="pop"><span>add one: 🟢 or 🚩? 👇</span></div>
+    <div class="cap pop" style="--in:11.62s" data-sfx="pop"><span>add one: 🟢 or 🚩? 👇</span></div>
   </div>
 
 </body>

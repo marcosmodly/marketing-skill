@@ -202,7 +202,7 @@ SHOTS.boss = async () => {
   const sky = gradient([[0, PAL.night], [0.7, PAL.purple], [1, PAL.red]], GROUND);
   const far = ridge(270, 120, 14, 2.2, PAL.dark, PAL.purple);
   const soil = ground(270, PAL.slate, PAL.dark, PAL.night);
-  const HITS = [0.7, 1.3, 1.9], KO = 2.3;
+  const HITS = [0.6, 1.2, 1.8], KO = 2.2; // on the beat or halfway between two, at the 150 BPM of the music
   const BX = 96, BW = 22;
   const slime = (lt, flash) => {
     const squash = 1 + 0.06 * Math.sin(lt * 7);
@@ -500,7 +500,7 @@ LINES = [
     (3.0, "The first boss? Invoices paid late."),
     (6.2, "Send yours the day the work ends, and the coins roll in."),
     (9.8, "One habit, one level up."),
-    (12.3, "Follow for one money habit a week."),
+    (12.2, "Follow for one money habit a week."),
 ]
 
 PIXEL_TEMPLATES = {}
@@ -556,6 +556,6 @@ PIXEL_TEMPLATES["pixel.html"] = dict(
          (3.0, "boss", ' data-sfx="hurt:hit hurt:ko"'),
          (6.2, "coins", ' data-sfx="coin:open"'),
          (9.8, "levelup", ' data-sfx="powerup:up"'),
-         (12.3, "space", "")],
+         (12.2, "space", "")],
         LINES, "freelancing is basically a video game", "one money habit a week"),
 )

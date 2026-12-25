@@ -7,6 +7,11 @@
   A tier list works because people disagree with it, so rank honestly and
   leave one placement that's a little spicy. Each item is a "now ranking"
   card (.swap) and a chip (.item) in its row, 1.2s later.
+
+  On the beat at 120.25 BPM: a beat is 0.5s. Recorded music takes its tempo from
+  the cuts and the sounds, so after changing times run onbeat.py on the page: it
+  puts everything back on the beat.
+
   Page conventions (canvas, safe area, timing vars, backgrounds, data-sfx
   cues, music, assets): see the comment at the top of promo.html.
 -->
@@ -897,42 +902,42 @@
 </script>
 </head>
 <body class="fyp" data-duration="16" data-drop="1.0" data-music="percussion" data-energy="4">
-  <div class="field f-a sh-corner first" data-lint="off" style="--in:0s; --dur:14.3s"><i></i></div>
-  <div class="field f-b sh-band w-right" data-lint="off" style="--in:13.8s; --dur:2.5s"><i></i></div>
-  <!-- background, 0–14s -->
-  <div class="bg now" style="--in:0s; --out:13.8s; --dur:14.45s"></div>
-  <!-- background, 14–16s -->
-  <div class="bg" style="--in:13.75s; --dur:2.25s"></div>
+  <div class="field f-a sh-corner first" data-lint="off" style="--in:0s; --dur:14.27s"><i></i></div>
+  <div class="field f-b sh-band w-right" data-lint="off" style="--in:13.73s; --dur:2.57s"><i></i></div>
+  <!-- background, 0–13.97s -->
+  <div class="bg now" style="--in:0s; --out:13.87s; --dur:14.42s"></div>
+  <!-- background, 13.97–16s -->
+  <div class="bg" style="--in:13.82s; --dur:2.18s"></div>
 
-  <!-- 0–14s: the list -->
-  <div class="scene top" style="--out:13.8s">
+  <!-- 0–13.97s: the list -->
+  <div class="scene top" style="--out:13.78s">
     <div class="cap now" style="--in:.1s" data-sfx="pop"><span>ranking ways to get paid faster</span></div>
     <div class="stack now">
-      <div class="cap dark swap" style="--in:1.0s; --out:2.6s" data-sfx="swish"><span>🔔 auto reminders</span></div>
-      <div class="cap dark swap" style="--in:3.0s; --out:4.6s" data-sfx="swish"><span>💰 a deposit up front</span></div>
-      <div class="cap dark swap" style="--in:5.0s; --out:6.6s" data-sfx="swish"><span>📨 a polite nudge</span></div>
-      <div class="cap dark swap" style="--in:7.0s; --out:8.6s" data-sfx="swish"><span>⏳ net 30</span></div>
-      <div class="cap dark swap" style="--in:9.0s; --out:10.6s" data-sfx="swish"><span>🐌 net 90</span></div>
-      <div class="cap dark swap" style="--in:11.0s; --out:12.6s" data-sfx="swish"><span>📬 "it's in the mail"</span></div>
+      <div class="cap dark swap" style="--in:1.0s; --out:2.62s"><span>🔔 auto reminders</span></div>
+      <div class="cap dark swap" style="--in:3.0s; --out:4.62s"><span>💰 a deposit up front</span></div>
+      <div class="cap dark swap" style="--in:5.0s; --out:6.61s"><span>📨 a polite nudge</span></div>
+      <div class="cap dark swap" style="--in:6.99s; --out:8.6s"><span>⏳ net 30</span></div>
+      <div class="cap dark swap" style="--in:8.98s; --out:10.6s"><span>🐌 net 90</span></div>
+      <div class="cap dark swap" style="--in:10.98s; --out:12.61s"><span>📬 "it's in the mail"</span></div>
     </div>
     <div class="tiers">
       <div class="tier s"><b>S</b><div class="items">
-        <span class="item pop" style="--in:2.2s" data-sfx="ding">🔔 reminders</span>
-        <span class="item pop" style="--in:4.2s" data-sfx="ding">💰 deposits</span></div></div>
+        <span class="item pop" style="--in:2.25s" data-sfx="ding">🔔 reminders</span>
+        <span class="item pop" style="--in:4.24s" data-sfx="ding">💰 deposits</span></div></div>
       <div class="tier a"><b>A</b><div class="items">
-        <span class="item pop" style="--in:6.2s" data-sfx="pop">📨 nudge</span></div></div>
+        <span class="item pop" style="--in:6.24s" data-sfx="pop">📨 nudge</span></div></div>
       <div class="tier b"><b>B</b><div class="items">
-        <span class="item pop" style="--in:8.2s" data-sfx="pop">⏳ net 30</span></div></div>
+        <span class="item pop" style="--in:8.23s" data-sfx="pop">⏳ net 30</span></div></div>
       <div class="tier c"><b>C</b><div class="items"></div></div>
       <div class="tier d"><b>D</b><div class="items">
-        <span class="item pop" style="--in:10.2s" data-sfx="buzzer">🐌 net 90</span>
-        <span class="item pop" style="--in:12.2s" data-sfx="buzzer">📬 the mail</span></div></div>
+        <span class="item pop" style="--in:10.23s" data-sfx="buzzer">🐌 net 90</span>
+        <span class="item pop" style="--in:12.23s" data-sfx="buzzer">📬 the mail</span></div></div>
     </div>
   </div>
 
-  <!-- 14–16s: comment prompt -->
+  <!-- 13.97–16s: comment prompt -->
   <div class="scene center">
-    <div class="cap pop" style="--in:14.05s" data-sfx="pop"><span>rank it different? 👇</span></div>
+    <div class="cap pop" style="--in:13.97s" data-sfx="pop"><span>rank it different? 👇</span></div>
   </div>
 
 </body>

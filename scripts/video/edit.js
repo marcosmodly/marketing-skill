@@ -9,7 +9,10 @@
  */
 
 // How each transition comes in, on the incoming .bg slot. `dur` is how long it takes; `lead` is
-// how early the incoming slot starts before the cut (a crossfade starts early, a hard cut on it);
+// how early the incoming slot starts, so the cut the eye sees, the moment half the picture has
+// changed, falls on the cut itself, and so on the beat it's for (a zoom has changed the picture
+// after 0.06 s of its 0.5, a wipe after 0.29 of its 0.6, and a glitch's first strip jumps in at
+// once; smoke_render.js measures every one);
 // `covers` means the outgoing slot stays put underneath until the incoming one has covered it;
 // `overlay` is a full-frame element dropped on the cut (a flash, a light leak, a film burn); `sfx`
 // is the sound that sells it, when the edit style wants sounds on its cuts. `leaves` marks a
@@ -17,25 +20,30 @@
 // seconds before the incoming slot starts, so the cut falls where both are moving fastest and
 // nobody sees it. (render.js blurs them by how fast they really move.)
 const TRANSITIONS = {
-  fade: { dur: 0.45, lead: 0.25, covers: false },
+  fade: { dur: 0.45, lead: 0.15, covers: false },
   cut: { dur: 0, lead: 0, covers: true },
   flash: { dur: 0, lead: 0, covers: true, cls: 'cut', overlay: 'flash', sfx: 'impact' },
-  slide: { dur: 0.5, lead: 0.25, covers: true, sfx: 'swish' },
+  slide: { dur: 0.5, lead: 0.24, covers: true, sfx: 'swish' },
   whip: { dur: 0.4, lead: 0.2, covers: true, sfx: 'whoosh', leaves: 0 },
-  zoom: { dur: 0.5, lead: 0.25, covers: true, sfx: 'whoosh' },
+  zoom: { dur: 0.5, lead: 0.06, covers: true, sfx: 'whoosh' },
   punch: { dur: 0.32, lead: 0, covers: true, sfx: 'impact' },
-  wipe: { dur: 0.6, lead: 0.3, covers: true, sfx: 'swish' },
+  wipe: { dur: 0.6, lead: 0.29, covers: true, sfx: 'swish' },
   glitch: { dur: 0.42, lead: 0, covers: true, sfx: 'glitch' },
   spin: { dur: 0.36, lead: 0, covers: true, sfx: 'whoosh', leaves: 0.22 },
-  blur: { dur: 0.5, lead: 0.25, covers: true },
-  mask: { dur: 0.55, lead: 0.2, covers: true, sfx: 'swish' },
-  leak: { dur: 0.5, lead: 0.2, covers: true, overlay: 'leak' },
+  blur: { dur: 0.5, lead: 0.17, covers: true },
+  mask: { dur: 0.55, lead: 0.21, covers: true, sfx: 'swish' },
+  leak: { dur: 0.5, lead: 0.17, covers: true, overlay: 'leak' },
   burn: { dur: 0.01, lead: 0, covers: true, cls: 'cut', overlay: 'burn' },
   // graphic transitions: shapes in the brand's colors cover the frame, and the cut happens under
   // them; `pre` is how long before the cut the overlay starts, so it covers the frame on the cut
   bars: { dur: 0.01, lead: 0, covers: true, cls: 'cut', overlay: 'bars', pre: 0.33, sfx: 'whoosh' },
   blocks: { dur: 0.01, lead: 0, covers: true, cls: 'cut', overlay: 'blocks', pre: 0.54, sfx: 'swish' },
 };
+// The camera moves' way out, which take the outgoing picture with them (.o-whip and .o-spin in the CSS).
+const EXITS = { whip: 'whipAway .4s cubic-bezier(.86,0,.14,1)', spin: 'spinAway .22s cubic-bezier(.6,0,.9,.6)' };
+// How long after its --in the cut to a picture is seen, by its transition, and to a scene's color field
+// (.field), which wipes in.
+const SEEN_AFTER = { field: 0.24, ...Object.fromEntries(Object.entries(TRANSITIONS).map(([name, t]) => [name, t.lead])) };
 
 // What goes inside a graphic transition's overlay: the bands, or the tiles (with their place in a
 // 6x10 grid, and in a 10x6 one for a landscape frame).
@@ -251,9 +259,13 @@ function cameraAnimation({ hook = 'none', dropFx = 'none', drop = 0, drawn = fal
 
 // Slot timing for a run of shots with transitions: when slot i comes in and when it may go.
 // shots: [{ start, end, transition }]; returns [{ into, out, dur, leave }] (out null for the last;
-// leave is what leaving() says about the transition that follows it).
-function slotTimes(shots) {
-  const lead = (s) => Math.min(TRANSITIONS[s.transition].lead, Math.max(0, (s.end - s.start) / 3));
+// leave is what leaving() says about the transition that follows it). `ahead` lands every cut that
+// takes any time at all that much before its moment, and a camera move on it, where it's fastest.
+function slotTimes(shots, { ahead = 0 } = {}) {
+  const lead = (s) => {
+    const t = TRANSITIONS[s.transition];
+    return Math.min(t.lead && t.leaves === undefined ? t.lead + ahead : t.lead, Math.max(0, (s.end - s.start) / 3));
+  };
   return shots.map((s, i) => {
     const last = i === shots.length - 1;
     const next = shots[i + 1];
@@ -263,7 +275,7 @@ function slotTimes(shots) {
     if (!last) {
       const t = TRANSITIONS[next.transition];
       const nextIn = r2(next.start - lead(next));
-      out = t.covers ? r2(nextIn + t.dur + 0.06) : r2(s.end - 0.2);
+      out = t.covers ? r2(nextIn + t.dur + 0.06) : r2(nextIn + 0.05); // a crossfade: this one goes as that one comes
       leave = leaving(next.transition, nextIn);
     }
     const dur = r2((last ? s.end : (out ?? s.end) + 0.45) - into);
@@ -292,4 +304,4 @@ function overlayAt(name, t) {
 
 const r2 = (t) => Math.round(t * 100) / 100;
 
-module.exports = { TRANSITIONS, MOVES, HOOK_FX, DROP_FX, CAPTION_FX, EDIT_STYLES, MOTION, applyMotion, transitionFor, autoStyle, resolveStyle, parsePunch, pixelPunch, cameraAnimation, slotTimes, leaving, transitionClass, overlayAt };
+module.exports = { TRANSITIONS, EXITS, SEEN_AFTER, MOVES, HOOK_FX, DROP_FX, CAPTION_FX, EDIT_STYLES, MOTION, applyMotion, transitionFor, autoStyle, resolveStyle, parsePunch, pixelPunch, cameraAnimation, slotTimes, leaving, transitionClass, overlayAt };

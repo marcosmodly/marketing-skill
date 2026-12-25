@@ -8,6 +8,11 @@
   each moment in its background slot (Film, in video-types.md terms).
   Without them it's only text, so offer a shot list instead. Times and
   moments must be true to the person's day.
+
+  On the beat at 109.25 BPM: a beat is 0.55s. Recorded music takes its tempo from
+  the cuts and the sounds, so after changing times run onbeat.py on the page: it
+  puts everything back on the beat.
+
   Page conventions (canvas, safe area, timing vars, backgrounds, data-sfx
   cues, music, assets): see the comment at the top of promo.html.
 -->
@@ -896,58 +901,58 @@
 </head>
 <body class="fyp" data-duration="16" data-drop="2.2" data-music="soul" data-energy="2">
   <div class="field f-a sh-ring first" data-lint="off" style="--in:0s; --dur:2.5s"><i></i></div>
-  <div class="field f-b sh-corner w-right" data-lint="off" style="--in:2.0s; --dur:2.7s"><i></i></div>
-  <div class="field f-a sh-band w-up" data-lint="off" style="--in:4.2s; --dur:2.7s"><i></i></div>
-  <div class="field f-b sh-disc w-left" data-lint="off" style="--in:6.4s; --dur:2.7s"><i></i></div>
-  <div class="field f-a sh-arches w-iris" data-lint="off" style="--in:8.6s; --dur:2.7s"><i></i></div>
-  <div class="field f-b sh-ring w-right" data-lint="off" style="--in:10.8s; --dur:2.7s"><i></i></div>
-  <div class="field f-a sh-corner w-up" data-lint="off" style="--in:13.0s; --dur:3.3s"><i></i></div>
+  <div class="field f-b sh-corner w-right" data-lint="off" style="--in:1.96s; --dur:2.74s"><i></i></div>
+  <div class="field f-a sh-band w-up" data-lint="off" style="--in:4.16s; --dur:2.73s"><i></i></div>
+  <div class="field f-b sh-disc w-left" data-lint="off" style="--in:6.35s; --dur:2.74s"><i></i></div>
+  <div class="field f-a sh-arches w-iris" data-lint="off" style="--in:8.55s; --dur:2.74s"><i></i></div>
+  <div class="field f-b sh-ring w-right" data-lint="off" style="--in:10.75s; --dur:2.73s"><i></i></div>
+  <div class="field f-a sh-corner w-up" data-lint="off" style="--in:12.94s; --dur:3.36s"><i></i></div>
   <!-- background, 0–2.2s -->
-  <div class="bg now" style="--in:0s; --out:2.0s; --dur:2.65s"></div>
+  <div class="bg now" style="--in:0s; --out:2.1s; --dur:2.65s"></div>
   <!-- background, 2.2–4.4s -->
-  <div class="bg" style="--in:1.95s; --out:4.2s; --dur:2.9s"></div>
-  <!-- background, 4.4–6.6s -->
-  <div class="bg" style="--in:4.15s; --out:6.4s; --dur:2.9s"></div>
-  <!-- background, 6.6–8.8s -->
-  <div class="bg" style="--in:6.35s; --out:8.6s; --dur:2.9s"></div>
-  <!-- background, 8.8–11s -->
-  <div class="bg" style="--in:8.55s; --out:10.8s; --dur:2.9s"></div>
-  <!-- background, 11–13.2s -->
-  <div class="bg" style="--in:10.75s; --out:13.0s; --dur:2.9s"></div>
-  <!-- background, 13.2–16s -->
-  <div class="bg" style="--in:12.95s; --dur:3.05s"></div>
+  <div class="bg" style="--in:2.05s; --out:4.3s; --dur:2.8s"></div>
+  <!-- background, 4.4–6.59s -->
+  <div class="bg" style="--in:4.25s; --out:6.49s; --dur:2.79s"></div>
+  <!-- background, 6.59–8.79s -->
+  <div class="bg" style="--in:6.44s; --out:8.69s; --dur:2.8s"></div>
+  <!-- background, 8.79–10.99s -->
+  <div class="bg" style="--in:8.64s; --out:10.89s; --dur:2.8s"></div>
+  <!-- background, 10.99–13.18s -->
+  <div class="bg" style="--in:10.84s; --out:13.08s; --dur:2.79s"></div>
+  <!-- background, 13.18–16s -->
+  <div class="bg" style="--in:13.03s; --dur:2.97s"></div>
 
   <!-- 0–2.2s: title -->
-  <div class="scene center" style="--out:2.0s">
+  <div class="scene center" style="--out:2.01s">
     <div class="sticker now" style="--in:.1s" data-sfx="pop">day in my life</div>
-    <div class="cap now" style="--in:.45s; margin-top: 30px" data-sfx="swish"><span>freelance designer edition</span></div>
+    <div class="cap now" style="--in:0.55s; margin-top: 30px" data-sfx="swish"><span>freelance designer edition</span></div>
   </div>
 
-  <!-- 2.2–13.2s: five moments -->
+  <!-- 2.2–13.18s: five moments -->
   <div class="scene bottom" style="--out:4.2s">
-    <div class="sticker light pop" style="--in:2.25s" data-sfx="shutter">7:30am</div>
-    <div class="cap left pop" style="--in:2.55s; margin-top: 24px"><span>coffee first, emails second ☕</span></div>
+    <div class="sticker light pop" style="--in:2.2s" data-sfx="shutter">7:30am</div>
+    <div class="cap left pop" style="--in:2.61s; margin-top: 24px"><span>coffee first, emails second ☕</span></div>
   </div>
   <div class="scene bottom" style="--out:6.4s">
-    <div class="sticker light pop" style="--in:4.45s" data-sfx="shutter">9:00am</div>
-    <div class="cap left pop" style="--in:4.75s; margin-top: 24px"><span>deep work. phone in the other room.</span></div>
+    <div class="sticker light pop" style="--in:4.4s" data-sfx="shutter">9:00am</div>
+    <div class="cap left pop" style="--in:4.81s; margin-top: 24px"><span>deep work. phone in the other room.</span></div>
   </div>
   <div class="scene bottom" style="--out:8.6s">
-    <div class="sticker light pop" style="--in:6.65s" data-sfx="shutter">12:30pm</div>
-    <div class="cap left pop" style="--in:6.95s; margin-top: 24px"><span>lunch away from the desk 🥗</span></div>
+    <div class="sticker light pop" style="--in:6.59s" data-sfx="shutter">12:30pm</div>
+    <div class="cap left pop" style="--in:7.01s; margin-top: 24px"><span>lunch away from the desk 🥗</span></div>
   </div>
   <div class="scene bottom" style="--out:10.8s">
-    <div class="sticker light pop" style="--in:8.85s" data-sfx="shutter">3:00pm</div>
-    <div class="cap left pop" style="--in:9.15s; margin-top: 24px"><span>client call, camera on 🎥</span></div>
+    <div class="sticker light pop" style="--in:8.79s" data-sfx="shutter">3:00pm</div>
+    <div class="cap left pop" style="--in:9.2s; margin-top: 24px"><span>client call, camera on 🎥</span></div>
   </div>
   <div class="scene bottom" style="--out:13.0s">
-    <div class="sticker light pop" style="--in:11.05s" data-sfx="shutter">5:45pm</div>
-    <div class="cap left pop" style="--in:11.35s; margin-top: 24px"><span>invoices out. laptop closed. ✅</span></div>
+    <div class="sticker light pop" style="--in:10.99s" data-sfx="shutter">5:45pm</div>
+    <div class="cap left pop" style="--in:11.4s; margin-top: 24px"><span>invoices out. laptop closed. ✅</span></div>
   </div>
 
-  <!-- 13.2–16s: question -->
+  <!-- 13.18–16s: question -->
   <div class="scene center">
-    <div class="cap pop" style="--in:13.25s" data-sfx="pop"><span>what does your day look like? 👇</span></div>
+    <div class="cap pop" style="--in:13.18s" data-sfx="pop"><span>what does your day look like? 👇</span></div>
   </div>
 
 </body>

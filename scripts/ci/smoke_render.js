@@ -3,11 +3,12 @@
 /*
  * Checks what render.js makes, by rendering small pages and measuring the files: the colors on the
  * page are the colors in the video, fast movement is blurred and still frames aren't, a cut stays a
- * cut with no blank frame at it, a page can be looked at out of order, the recorded music and effects
- * play and land where the picture does, every style of music thins out on the beat it's told to and
- * ends on its beat or on the brand's end card, the mix keeps its level with a voice, with a licensed
- * track, and with neither, and the stems add up.
- *   node scripts/ci/smoke_render.js [part ...]     # picture, cuts, music, endings, effects, mix (default: all)
+ * cut with no blank frame at it, a page can be looked at out of order, every transition is seen on its
+ * cut, every template is on its music's beat and onbeat.py puts a page back on it, the recorded music
+ * and effects play and land where the picture does, every style of music thins out on the beat it's
+ * told to and ends on its beat or on the brand's end card, the mix keeps its level with a voice, with a
+ * licensed track, and with neither, and the stems add up.
+ *   node scripts/ci/smoke_render.js [part ...]     # picture, cuts, seen, beat, music, endings, effects, mix (default: all)
  * The parts don't share anything, so several can run at once.
  */
 const fs = require('fs');
@@ -17,8 +18,10 @@ const { spawnSync } = require('child_process');
 
 const VIDEO = path.join(__dirname, '..', 'video');
 const { STYLES, buildScore, closing } = require(path.join(VIDEO, 'score'));
-const { GENRES, buildSoundtrack } = require(path.join(VIDEO, 'soundtrack'));
-const { playFoley, RECORDED } = require(path.join(VIDEO, 'foley'));
+const { GENRES, buildSoundtrack, tempoFor } = require(path.join(VIDEO, 'soundtrack'));
+const { playFoley, RECORDED, strikes } = require(path.join(VIDEO, 'foley'));
+const { tempoOn } = require(path.join(VIDEO, 'brand'));
+const EDIT = require(path.join(VIDEO, 'edit'));
 const { index, takes, ready } = require(path.join(VIDEO, 'kit'));
 const { probe, colorOf } = require(path.join(VIDEO, 'footage'));
 const desk = require(path.join(VIDEO, 'mix'));
@@ -146,6 +149,120 @@ const parts = {
       await browser.close();
     }
   },
+
+  // a cut belongs to the beat it's seen on, which is when half the picture has changed (or when a glitch's
+  // first strip jumps in, a third of the picture at once): a black shot into a white one, the frame before the
+  // cut and the frame after it
+  async seen() {
+    const template = fs.readFileSync(path.join(VIDEO, 'templates', 'narrated.html'), 'utf8');
+    const style = template.slice(template.indexOf('<html'), template.indexOf('</head>'));
+    const flat = (color) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920"><rect width="1080" height="1920" fill="${color}"/></svg>`)}`;
+    const browser = await R.launchBrowser(R.loadPlaywright().chromium);
+    const off = [];
+    try {
+      for (const name of Object.keys(EDIT.TRANSITIONS)) {
+        const slots = EDIT.slotTimes([{ start: 0, end: 2, transition: 'cut' }, { start: 2, end: 5, transition: name }]);
+        const slot = ({ into, out, dur, leave }, cls, color) => `<div class="bg ${cls} ${leave ? leave.cls : ''}" style="--in:${into}s; ${out === null ? '' : `--out:${out}s; `}${leave ? `--go:${leave.go}s; ` : ''}--dur:${dur}s; --kb:none; --shade:0; --grade:none"><img class="bg-media" src="${flat(color)}" alt=""></div>`;
+        fs.writeFileSync(at(`seen-${name}.html`), `<!doctype html>${style}<style>.bg::before, .bg::after { display: none !important; }</style></head><body data-duration="5" data-music="none"><div class="cam">${slot(slots[0], 'now', '#000')}${slot(slots[1], EDIT.transitionClass(name), '#fff')}</div></body></html>`);
+        const { page: tab } = await R.openPage(browser, at(`seen-${name}.html`));
+        const light = async (time) => {
+          await R.seek(tab, time);
+          return spawnSync('ffmpeg', ['-v', 'error', '-i', '-', '-vf', 'scale=1:1:flags=area,format=gray', '-f', 'rawvideo', '-'], { input: await tab.screenshot() }).stdout[0] / 255;
+        };
+        const [before, after] = [await light(2 - 1 / 30), await light(2 + 1 / 30)];
+        const [least, most] = name === 'glitch' ? [0.02, 0.25] : [0.5, 0.5];
+        if (!(before < least && after > most)) off.push(`${name}: ${Math.round(before * 100)}% changed a frame before its cut, ${Math.round(after * 100)}% a frame after`);
+        await tab.close();
+      }
+    } finally {
+      await browser.close();
+    }
+    check(`each of the ${Object.keys(EDIT.TRANSITIONS).length} transitions is seen on its cut, to the frame`, !off.length, off.join('; '));
+  },
+
+  // the templates are cut to their own music, a page changed by hand is told when it isn't, and onbeat.py puts it back
+  async beat() {
+    const templates = fs.readdirSync(path.join(VIDEO, 'templates')).filter((f) => f.endsWith('.html')).sort();
+    const onbeat = (...args) => run('python3', [path.join(VIDEO, 'onbeat.py'), ...args]);
+    const said = (r) => `${r.stdout}${r.stderr}`.trim();
+    const browser = await R.launchBrowser(R.loadPlaywright().chromium);
+    const read = async (file) => {
+      const { page: tab, settings } = await R.preparePage(browser, file, {}, null);
+      await tab.close();
+      const duration = settings.duration;
+      const bpm = tempoFor(settings.cues, { ...settings, duration });
+      const miss = (t, part) => { const n = ((t - settings.drop) / (60 / bpm)) * part; return (Math.abs(n - Math.round(n)) / part) * (60 / bpm) * 1000; };
+      return { settings, duration, bpm, miss, notes: R.beatNotes(settings, duration).map((n) => `${n.kind} (${n.detail})`) };
+    };
+    try {
+      const wrong = { cuts: [], sounds: [], tempo: [], notes: [], moved: [] };
+      let cuts = 0;
+      const queue = [...templates];
+      await Promise.all([1, 2, 3].map(async () => {
+        for (let name = queue.shift(); name; name = queue.shift()) {
+          const { settings, duration, bpm, miss, notes } = await read(path.join(VIDEO, 'templates', name));
+          cuts += settings.cuts.length;
+          for (const t of settings.cuts) if (miss(t, 1) > 10) wrong.cuts.push(`${name} ${t}s by ${Math.round(miss(t, 1))} ms`);
+          // (in a drawn world a sound is on the movement that makes it, wherever that falls)
+          for (const c of settings.cues) if (strikes(c.sound) && c.time > 0.2 && c.time < duration && miss(c.time, 4) > 30) wrong.sounds.push(`${name} ${c.sound} at ${c.time.toFixed(2)}s by ${Math.round(miss(c.time, 4))} ms`);
+          const html = fs.readFileSync(path.join(VIDEO, 'templates', name), 'utf8');
+          const guess = settings.bpm || (GENRES[settings.music].recorded ? tempoOn(html, { style: settings.music, duration, drop: settings.drop }) : GENRES[settings.music].bpm);
+          if (guess !== bpm) wrong.tempo.push(`${name}: ${guess}, and the music plays at ${bpm}`);
+          if (notes.length) wrong.notes.push(`${name}: ${notes.join('; ')}`);
+          fs.writeFileSync(at(name), html);
+          const r = onbeat(name);
+          if (r.status !== 0 || fs.readFileSync(at(name), 'utf8') !== html) wrong.moved.push(`${name}: ${said(r)}`);
+        }
+      }));
+      check(`all ${cuts} cuts in the ${templates.length} templates are on the beat of their music`, cuts > 60 && !wrong.cuts.length, wrong.cuts.join(', '));
+      check('and every sound that strikes is on the beat, or a half or a quarter of one', !wrong.sounds.length, wrong.sounds.join(', '));
+      check('brand.js reads the tempo the music picks out of the page', !wrong.tempo.length, wrong.tempo.join(', '));
+      check('the check has nothing to say about them, and onbeat.py leaves them as they are', !wrong.notes.length && !wrong.moved.length, [...wrong.notes, ...wrong.moved].join('; '));
+
+      // a template with its second half moved, and one at a tempo of the page's own
+      const promo = fs.readFileSync(path.join(VIDEO, 'templates', 'promo.html'), 'utf8');
+      const start = promo.indexOf('<body', promo.indexOf('</head>'));
+      const changed = (name, edit) => fs.writeFileSync(at(name), promo.slice(0, start) + edit(promo.slice(start)));
+      const card = '<div class="endcard" style="--in:24.2s"><div class="handle">@acme</div></div>';
+      changed('later.html', (body) => body.replace('data-duration="24"', 'data-duration="26.4" data-brand-base="24"').replace('</body>', `${card}</body>`).replace(/--([\w-]+):(\s*)([\d.]+)s/g, (all, name, gap, t) => (/^(dur|for)$/.test(name) || +t < 8 ? all : `--${name}:${gap}${(+t + 0.17).toFixed(2)}s`)));
+      changed('faster.html', (body) => body.replace('data-music="percussion"', 'data-music="percussion" data-bpm="112"'));
+      for (const [name, why] of [['later.html', 'moved by hand'], ['faster.html', 'given another tempo']]) {
+        const before = await read(at(name));
+        const r = onbeat(name);
+        const after = await read(at(name));
+        const worst = Math.max(...after.settings.cuts.map((t) => after.miss(t, 1)));
+        check(`a page ${why} is told its cuts miss the beat, and onbeat.py puts them back`, /cuts? miss/.test(before.notes.join()) && r.status === 0 && !after.notes.length && worst < 12
+          && after.settings.cuts.length === before.settings.cuts.length && after.settings.cues.length === before.settings.cues.length, `${before.notes.join('; ')} | ${said(r)} | ${after.notes.join('; ')} ${worst} ms`);
+        if (name === 'later.html') check('the end card goes with them, on the beat, and stays up as long as it did', after.miss(after.settings.card, 1) < 12 && Math.abs(after.duration - after.settings.card - (before.duration - before.settings.card)) < 0.011, `${before.settings.card} of ${before.duration}, then ${after.settings.card} of ${after.duration}`);
+        const top = /On the beat at ([\d.]+) BPM/.exec(fs.readFileSync(at(name), 'utf8'))[1];
+        check('and the note at the top of it says the tempo it has now', Math.abs(top - after.bpm) < 0.3, `${top}, and it plays at ${after.bpm}`);
+      }
+      for (const [name, edit, why] of [
+        ['spoken.html', (body) => body.replace('<div class="scene', '<div class="say auto" data-voice="a.wav">Hello.</div><div class="scene'), 'follows a voiceover'],
+        ['filmed.html', (body) => body.replace('<div class="scene', '<div class="bg now"><video class="bg-media" src="a.mp4" data-audio></video></div><div class="scene'), 'its own sound'],
+        ['still.html', (body) => body.replace('data-music="percussion"', 'data-music="none"'), 'no music'],
+        ['licensed.html', (body) => body.replace('data-music="percussion"', 'data-music-src="track.mp3"'), 'beats.js'],
+      ]) {
+        changed(name, edit);
+        const whole = fs.readFileSync(at(name), 'utf8');
+        const r = onbeat(name);
+        check(`onbeat.py leaves a page alone when there's nothing to go by, and says why (${why})`, r.status === 1 && r.stderr.includes(why) && !/Traceback/.test(r.stderr) && fs.readFileSync(at(name), 'utf8') === whole, said(r));
+      }
+      fs.writeFileSync(at('built.html'), promo.replace('<!--', '<!--\n  A launch film, written by scripts/video/film.js from shots.md.'));
+      const built = onbeat('built.html');
+      check('and sends a page a script wrote back to the script', built.status === 1 && /written by film\.js/.test(built.stderr), said(built));
+
+      // the list of edits an editing program opens
+      fs.writeFileSync(at('promo.html'), promo);
+      const { settings } = await read(at('promo.html'));
+      const r = render('promo.html', 'promo.m4a', '--audio-only', '--handoff');
+      const shots = r.status === 0 ? JSON.parse(fs.readFileSync(at('promo-timeline.json'), 'utf8')).shots : [];
+      check('the list of edits has every shot of a template, each with a name', shots.length === settings.cuts.length + 1 && shots.every((s) => s.name) && settings.cuts.every((t, i) => Math.abs(shots[i + 1].start - t) < 0.02), `${JSON.stringify(shots)} ${settings.cuts} ${r.stderr}`);
+    } finally {
+      await browser.close();
+    }
+  },
+
 
   music() {
     check('the recorded instruments load', ready());

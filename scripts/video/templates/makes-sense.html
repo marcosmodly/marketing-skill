@@ -6,6 +6,11 @@
 
   Each item should get a nod, not a laugh: small, true, and a little
   smug. The product can be one of the five, never all of them.
+
+  On the beat at 128 BPM: a beat is 0.47s. Recorded music takes its tempo from
+  the cuts and the sounds, so after changing times run onbeat.py on the page: it
+  puts everything back on the beat.
+
   Page conventions (canvas, safe area, timing vars, backgrounds, data-sfx
   cues, music, assets): see the comment at the top of promo.html.
 -->
@@ -893,33 +898,33 @@
 </script>
 </head>
 <body class="fyp" data-duration="14" data-drop="1.2" data-music="jazz" data-energy="2">
-  <div class="field f-a sh-band first" data-lint="off" style="--in:0s; --dur:12.3s"><i></i></div>
-  <div class="field f-b sh-disc w-left" data-lint="off" style="--in:11.8s; --dur:2.5s"><i></i></div>
-  <!-- background, 0–12s -->
-  <div class="bg now" style="--in:0s; --out:11.8s; --dur:12.45s"></div>
-  <!-- background, 12–14s -->
-  <div class="bg" style="--in:11.75s; --dur:2.25s"></div>
+  <div class="field f-a sh-band first" data-lint="off" style="--in:0s; --dur:12.28s"><i></i></div>
+  <div class="field f-b sh-disc w-left" data-lint="off" style="--in:11.74s; --dur:2.56s"><i></i></div>
+  <!-- background, 0–11.98s -->
+  <div class="bg now" style="--in:0s; --out:11.88s; --dur:12.43s"></div>
+  <!-- background, 11.98–14s -->
+  <div class="bg" style="--in:11.83s; --dur:2.17s"></div>
 
-  <!-- 0–12s: the title, with five items swapping in under it -->
-  <div class="scene top" style="--out:11.8s">
+  <!-- 0–11.98s: the title, with five items swapping in under it -->
+  <div class="scene top" style="--out:11.79s">
     <div class="cap now" style="--in:.1s" data-sfx="pop"><span>things that just make sense ✨</span></div>
     <div class="stack" style="flex: 1">
       <div class="swap" style="--in:1.2s; --out:3.1s" data-sfx="ding">
         <div class="emoji" style="--in:1.2s; margin: 0 auto 20px">🧾</div><div class="cap dark"><span>invoices that send themselves</span></div></div>
-      <div class="swap" style="--in:3.3s; --out:5.2s" data-sfx="ding">
+      <div class="swap" style="--in:3.3s; --out:5.22s" data-sfx="ding">
         <div class="emoji" style="--in:3.3s; margin: 0 auto 20px">🗓️</div><div class="cap dark"><span>no meetings before 10am</span></div></div>
-      <div class="swap" style="--in:5.4s; --out:7.3s" data-sfx="ding">
-        <div class="emoji" style="--in:5.4s; margin: 0 auto 20px">🗂️</div><div class="cap dark"><span>one tab open. just one.</span></div></div>
-      <div class="swap" style="--in:7.5s; --out:9.4s" data-sfx="ding">
-        <div class="emoji" style="--in:7.5s; margin: 0 auto 20px">✅</div><div class="cap dark"><span>"done" instead of "will do"</span></div></div>
-      <div class="swap" style="--in:9.6s; --out:11.6s" data-sfx="ding">
-        <div class="emoji" style="--in:9.6s; margin: 0 auto 20px">💸</div><div class="cap dark"><span>getting paid on day one</span></div></div>
+      <div class="swap" style="--in:5.42s; --out:7.33s" data-sfx="ding">
+        <div class="emoji" style="--in:5.42s; margin: 0 auto 20px">🗂️</div><div class="cap dark"><span>one tab open. just one.</span></div></div>
+      <div class="swap" style="--in:7.53s; --out:9.44s" data-sfx="ding">
+        <div class="emoji" style="--in:7.53s; margin: 0 auto 20px">✅</div><div class="cap dark"><span>"done" instead of "will do"</span></div></div>
+      <div class="swap" style="--in:9.64s; --out:11.6s" data-sfx="ding">
+        <div class="emoji" style="--in:9.64s; margin: 0 auto 20px">💸</div><div class="cap dark"><span>getting paid on day one</span></div></div>
     </div>
   </div>
 
-  <!-- 12–14s: add one -->
+  <!-- 11.98–14s: add one -->
   <div class="scene center">
-    <div class="cap pop" style="--in:12.05s" data-sfx="pop"><span>add one to the list 👇</span></div>
+    <div class="cap pop" style="--in:11.98s" data-sfx="pop"><span>add one to the list 👇</span></div>
   </div>
 
 </body>

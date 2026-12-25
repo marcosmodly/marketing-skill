@@ -3,8 +3,9 @@
 /*
  * Checks the page builders (film.js, compose.js, montage.js, cut.js, card.js) on made-up pictures,
  * clips, and recordings: each builds its page, the page passes its own layout check, a stretch of it
- * renders with a picture, and its soundtrack comes out at the right level. For film.js, also that the
- * cuts are on the beat and on a frame, that a full stop is silent, and that the list of edits is right.
+ * renders with a picture, its soundtrack comes out at the right level, and the list of edits it hands
+ * to an editing program has every shot. For film.js, also that the cuts are on the beat and on a frame,
+ * and that a full stop is silent; for cut.js, that a cutaway is seen on its word and gone at its end.
  * And with a Visual Identity and a Sonic Identity filled in (in a copy of the plugin, never in this one),
  * that each video ends on the brand's card, on the beat, with the music's last hit on the cut to it.
  * And that a graphic timed to a word shows at the word, with each of its sounds on its own movement.
@@ -79,13 +80,16 @@ const seconds = (file) => parseFloat(run('ffprobe', ['-v', 'error', '-show_entri
 // one frame at a small size: how many different grays it has says whether there's a picture in it
 const shades = (file, t) => new Set(spawnSync('ffmpeg', ['-v', 'error', '-ss', String(t), '-i', at(file), '-frames:v', '1', '-vf', 'scale=96:-2,format=gray', '-f', 'rawvideo', '-'], { maxBuffer: 1 << 24 }).stdout).size;
 
-/** What every page a builder writes has to do: pass its check, render a stretch, and have its sound at the right level. */
-function works(name, page, [from, to]) {
+/** What every page a builder writes has to do: pass its check, render a stretch, have its sound at the right level,
+ *  and list its shots (how many of them there are). */
+function works(name, page, [from, to], shots) {
   const lint = tool('render.js', page, '--check');
   check(`${name}: its page passes the layout check`, lint.status === 0, said(lint));
   const base = page.replace(/\.html$/, '');
-  const sound = tool('render.js', page, `${base}.m4a`, '--audio-only');
+  const sound = tool('render.js', page, `${base}.m4a`, '--audio-only', '--handoff');
   const l = sound.status === 0 ? level(`${base}.m4a`) : {};
+  const listed = sound.status === 0 ? JSON.parse(fs.readFileSync(at(`${base}-timeline.json`), 'utf8')).shots : [];
+  check(`${name}: its list of edits has every shot, each with a name`, listed.length === shots && listed.every((s) => s.name), `${shots} expected; ${JSON.stringify(listed)}`);
   check(`${name}: its soundtrack is at -14 LUFS, with its peaks under -1`, Math.abs(l.lufs + 14) < 1 && l.peak <= -0.9, `${l.lufs} LUFS, ${l.peak} dBTP ${said(sound)}`);
   const video = tool('render.js', page, `${base}.mp4`, '--draft', '--part', `${from}-${to}`);
   check(`${name}: a stretch of it renders, with a picture`, video.status === 0 && Math.abs(seconds(`${base}.mp4`) - (to - from)) < 0.12 && shades(`${base}.mp4`, (to - from) / 2) > 12, said(video));
@@ -150,7 +154,7 @@ bpm: 112
     check('film.js: the music is silent through a full stop, and the keys are heard', loudest('film/shots-music.wav', stop[0] + 0.6, stop[1] - 0.05) < -45 && loudest('film/shots-effects.wav', stop[0], stop[1]) > -30, `${loudest('film/shots-music.wav', stop[0] + 0.6, stop[1] - 0.05)} and ${loudest('film/shots-effects.wav', stop[0], stop[1])} dB`);
     const hits = line.shots.slice(0, 4).map((s) => Math.min(...line.music.notes.filter((n) => n.strength > 0.5).map((n) => Math.abs(n.time - s.start))));
     check('film.js: the music hits on every cut of the hook', Math.max(...hits) < 0.04, hits.join(' '));
-    works('film.js', 'film/shots.html', [line.shots[7].start - 0.3, line.shots[7].start + 0.5]);
+    works('film.js', 'film/shots.html', [line.shots[7].start - 0.3, line.shots[7].start + 0.5], 11);
     const refused = tool('render.js', 'film/shots.html', 'film/x.mp4', '--part', '3-900');
     check('render.js: a part past the end is refused', refused.status === 2 && !fs.existsSync(at('film/x.mp4')), said(refused));
   },
@@ -164,7 +168,7 @@ bpm: 112
     for (const [name, more] of [['photo', ''], ['pixel', 'style: pixel\n']]) {
       write(`${name}.md`, `---\ntitle: late invoices\nhook: you lose money here\ncta: one habit a week\nrecordings: assets/take-{n}.wav\nmusic: lofi\n${more}---\n1. Most freelancers lose *money* on late invoices. ${more ? '' : '[bg: assets/desk.png]'}\n2. Send it the day the work ends. ${more ? '' : '[bg: assets/street.png]'}\n3. Follow for one habit a week. ${more ? '' : '[bg: assets/desk.png]'}\n`);
       const r = tool('compose.js', `${name}.md`, '--out', `${name}.html`, '--no-media', '--no-check');
-      if (check(`compose.js: a ${name} page builds from a script and three takes`, r.status === 0 && fs.existsSync(at(`${name}.html`)), said(r))) works(`compose.js (${name})`, `${name}.html`, [0, 2.4]);
+      if (check(`compose.js: a ${name} page builds from a script and three takes`, r.status === 0 && fs.existsSync(at(`${name}.html`)), said(r))) works(`compose.js (${name})`, `${name}.html`, [0, 2.4], 3);
     }
     const srt = fs.existsSync(at('photo.srt')) ? fs.readFileSync(at('photo.srt'), 'utf8') : 'no photo.srt';
     check('compose.js: the first line is captioned, all of it', /Most/.test(srt) && /invoices/.test(srt), srt);
@@ -277,7 +281,7 @@ edit: ${edit}
     if (!check('montage.js: inspect brings the files in and starts a script', seen.status === 0 && !!list && fs.existsSync(at('assets/maple-04.mp4')), said(seen))) return;
     write('maple.md', `---\ntitle: 42 maple st\nkind: property\nhook: just listed\nprice: $1\nspecs: 4 bd\ncta: book a showing\nmusic: acoustic\nvoice: none\ndepth: off\npace: 2 beats\n---\n1. assets/maple-01.jpg  The front  [move: pull-out]\n2. assets/maple-02.jpg  The hall  [move: pan-up] [transition: whip]\n3. assets/maple-04.mp4  The yard  [from: 1]\n4. assets/maple-03.jpg  The kitchen  [facts]\n`);
     const r = tool('montage.js', 'maple.md', '--no-check');
-    if (check('montage.js: the page builds', r.status === 0 && fs.existsSync(at('maple.html')), said(r))) works('montage.js', 'maple.html', [0.8, 2]);
+    if (check('montage.js: the page builds', r.status === 0 && fs.existsSync(at('maple.html')), said(r))) works('montage.js', 'maple.html', [0.8, 2], 4);
   },
 
   cut() {
@@ -289,14 +293,38 @@ edit: ${edit}
     check('cut.js: the take is shorter without its pauses', cut && seconds(`assets/${cut}`) < 6.6 && seconds(`assets/${cut}`) > 4, cut && seconds(`assets/${cut}`));
     const size = cut && sizeOf(at('assets', cut));
     check('cut.js: a take filmed upright stays upright', size && size.w === 720 && size.h === 1280, JSON.stringify(size));
-    works('cut.js', 'talk.html', [0.5, 1.3]);
+    works('cut.js', 'talk.html', [0.5, 1.3], 3);
+    // a cutaway under the talking: how much of the frame is it, a frame before and after each end
+    ffmpeg('-f', 'lavfi', '-i', 'color=white:s=1080x1920', '-frames:v', '1', at('assets/white.png'));
+    for (const [edit, how] of [['fast', 'a whip'], ['clean', 'a crossfade']]) {
+      const page = `away-${edit}.html`;
+      const away = tool('cut.js', 'take.mp4', '--text', 'We rebuilt invoicing from *scratch*. It took a whole year. Try it this week.', '--edit', edit, '--broll', 'assets/white.png@2+1', '--page', page);
+      const times = [1.4, 2 - 1 / 30, 2 + 1 / 30, 2.5, 3 - 1 / 30, 3 + 1 / 30, 3.6];
+      const stills = tool('render.js', page, '--stills', times.join(','), '--outdir', `away-${edit}`);
+      const light = times.map((t) => run('ffmpeg', ['-v', 'info', '-i', at(`away-${edit}/still_${t.toFixed(2)}s.png`), '-vf', 'crop=iw:ih/3:0:ih/4,signalstats,metadata=print:key=lavfi.signalstats.YAVG', '-f', 'null', '-']).stderr.match(/YAVG=([\d.]+)/)?.[1] / 255);
+      const share = light.map((v, i) => (v - light[i < 4 ? 0 : 6]) / (light[3] - light[i < 4 ? 0 : 6]));
+      check(`cut.js: a cutaway on ${how} is seen on its word, and gone at its end`, away.status === 0 && stills.status === 0 && share[1] < 0.5 && share[2] > 0.5 && share[4] > 0.5 && share[5] < 0.5, `${share.map((x) => x.toFixed(2)).join(' ')} ${said(away)} ${said(stills)}`);
+      if (edit !== 'fast') continue;
+      const list = tool('render.js', page, `away-${edit}.m4a`, '--audio-only', '--handoff');
+      const shots = list.status === 0 ? JSON.parse(fs.readFileSync(at(`away-${edit}-timeline.json`), 'utf8')).shots : [];
+      check('cut.js: the list of edits has the cutaway, and the cut back to the take', [2, 3].every((t) => shots.some((s) => Math.abs(s.start - t) < 0.02 && s.name)), JSON.stringify(shots));
+    }
   },
 
   card() {
     clip('assets/demo.mp4', '1280x720', 6, [[0.2, 2.2], [2.8, 5.2]]);
     write('card.md', '---\nvideo: assets/demo.mp4\nhook: Will it *fit*?\nbrand: Acme\ntagline: See it first.\ncta: Try it\nurl: acme.example\n---\n1. 0 [zoom: 100,80,900,506]\n2. 2.5 They *return* it. [anim: pop] [gfx: icon cross 72%,44% @0.4 color=red]\n3. 4.2 - [shake]\n');
     const r = tool('card.js', 'card.md', '--no-check');
-    if (check('card.js: the page builds', r.status === 0 && fs.existsSync(at('card.html')), said(r))) works('card.js', 'card.html', [2.2, 3.2]);
+    if (check('card.js: the page builds', r.status === 0 && fs.existsSync(at('card.html')), said(r))) works('card.js', 'card.html', [2.2, 3.2], 3);
+    // a silent screen recording gets music, which comes in on the first zoom and hits on the end card
+    ffmpeg('-i', at('assets/demo.mp4'), '-an', '-c:v', 'copy', at('assets/quiet.mp4'));
+    write('quiet.md', fs.readFileSync(at('card.md'), 'utf8').replace('demo.mp4', 'quiet.mp4'));
+    const quiet = tool('card.js', 'quiet.md', '--no-check');
+    const sound = tool('render.js', 'quiet.html', 'quiet.m4a', '--audio-only', '--handoff');
+    const line = sound.status === 0 ? JSON.parse(fs.readFileSync(at('quiet-timeline.json'), 'utf8')) : { shots: [], music: {} };
+    const beat = 60 / line.music.bpm;
+    const off = line.shots.slice(1).map((s) => { const n = (s.start - line.music.drop) / beat; return Math.abs(n - Math.round(n)) * beat; });
+    check('card.js: a silent recording gets music that keeps time with its cuts', quiet.status === 0 && off.length === 2 && Math.max(...off) < 0.045, `${off.map((x) => x.toFixed(3)).join(' ')} at ${line.music.bpm} bpm ${said(quiet)} ${said(sound)}`);
   },
 
   // the plugin as someone uses it once it's set up: a brand's colors, logo, handle, and hook

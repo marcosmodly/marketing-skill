@@ -36,7 +36,11 @@ They're written to the picture, the way a composer works from a finished
 cut:
 
 - **The tempo** is the one, within the style's range, that lands the most
-  cuts on a beat (set `data-bpm` to choose it yourself).
+  cuts on a beat, and the sounds that strike (a pop, a tick, a stamp) on one
+  or halfway (set `data-bpm` to choose it yourself). On a page written by
+  hand, `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/video/onbeat.py <page>` then
+  moves the times the rest of the way; the scripts that build a page do it
+  as they write it.
 - **The drop** (`data-drop`): an intro and a build lead to it, everything
   holds its breath just before, and the beat comes in on the cut.
 - **`data-break="8-14"`** thins the music out under a quieter stretch, from

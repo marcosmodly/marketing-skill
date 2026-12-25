@@ -37,8 +37,8 @@
  * render.js reads the page and calls buildSoundtrack(), then mixes the result (mix.js).
  */
 const { filter: eq } = require('./kit');
-const { buildScore, landing, scoreReady, tagTimes, LOGO, STYLES } = require('./score');
-const { playFoley, RECORDED, STAND_IN } = require('./foley');
+const { buildScore, landing, scoreReady, tagTimes, tempoOf, LOGO, STYLES } = require('./score');
+const { playFoley, RECORDED, STAND_IN, strikes } = require('./foley');
 
 const SR = 48000;
 const TAU = 2 * Math.PI;
@@ -1386,6 +1386,18 @@ function playLead(lead, send, rng, sound, midi, dur, t, energy) {
 
 // ---------- public ----------
 
+/** When each sound that strikes comes, for the music to find its tempo by. */
+const struck = (cues, duration) => cues.filter((c) => strikes(c.sound) && c.time < duration).map((c) => c.time);
+
+/** The tempo buildSoundtrack plays the same arguments at, without building anything: the page's own, its
+ *  style's, or for a recorded style the one that fits the cuts best. Null when there's no music. */
+function tempoFor(cues, opts) {
+  const style = opts.music === undefined || opts.music === false ? 'soul' : opts.music;
+  if (opts.bpm || !GENRES[style]) return opts.bpm || null;
+  if (!GENRES[style].recorded) return GENRES[style].bpm;
+  return scoreReady() ? tempoOf({ ...opts, style, marks: struck(cues, opts.duration) }) : GENRES[INSTEAD[style]].bpm;
+}
+
 /**
  * @param {Array<{sound: string, time: number}>} cues  sound effects to place, from the page's data-sfx;
  *        foley.js says what else a cue can carry
@@ -1420,7 +1432,7 @@ function buildSoundtrack(cues, opts) {
   if (genreSpec?.recorded) {
     let motif = null;
     if (opts.motif) try { motif = parseMotif(opts.motif); } catch { /* checkMusic has said so */ }
-    const score = buildScore({ ...opts, style: genreName, motif, seed: String(opts.motif || '') });
+    const score = buildScore({ ...opts, style: genreName, motif, marks: struck(cues, duration), seed: String(opts.motif || '') });
     music = { L: score.L, R: score.R };
     plan = { bpm: score.bpm, end: score.end, sections: score.sections, notes: score.notes };
   } else {
@@ -1559,4 +1571,4 @@ function synthesizeEffects(sfx, cues, { key, mode, chordAt, seed }) {
   }
 }
 
-module.exports = { buildSoundtrack, hushed, thinned, parseMotif, SOUNDS, RECORDED, GENRES, SAMPLE_RATE: SR };
+module.exports = { buildSoundtrack, tempoFor, hushed, thinned, parseMotif, SOUNDS, RECORDED, GENRES, SAMPLE_RATE: SR };

@@ -34,6 +34,10 @@ const STAND_IN = {
   knock: 'impact', thud: 'impact', clap: 'impact', stomp: 'impact', hit: 'boom', swell: 'riser', rumble: 'riser',
 };
 const MOVES = ['whoosh', 'swish', 'paper', 'cloth', 'breath'];
+// The ones that go on for a while, or build into their moment.
+const LASTING = ['typing', 'ticks', 'pencil', 'riser', 'swell', 'reverse', 'rumble', 'drumroll'];
+/** Whether a sound happens at one moment, the kind an editor puts on the beat. */
+const strikes = (sound) => !MOVES.includes(sound) && !LASTING.includes(sound);
 
 // ---------- hearing one sound over another ----------
 
@@ -294,4 +298,4 @@ function playFoley(cues, { duration, tonic = 0, music = null, seed = '' }) {
   return { bus, rest, placed };
 }
 
-module.exports = { playFoley, RECORDED: Object.keys(RECIPES), STAND_IN, MOVES, bandPower };
+module.exports = { playFoley, RECORDED: Object.keys(RECIPES), STAND_IN, MOVES, strikes, bandPower };

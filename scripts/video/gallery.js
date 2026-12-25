@@ -19,7 +19,7 @@ const GROUPS = {
   'comment-bait': ['tier-list', 'this-or-that', 'hot-take', 'flags', 'quiz', 'rating'],
   'skits-and-stories': ['text-chat', 'notifications', 'post-card', 'storytime', 'countdown', 'reveal', 'before-after'],
   // the drawn templates, a few shots each: "template@seconds"
-  animation: ['3d@1.2', '3d@4.6', '3d@8.5', '3d@12.3', '3d@15.6', 'pixel@1.2', 'pixel@3.6', 'pixel@7.7', 'pixel@10.6', 'pixel@13.5'],
+  animation: ['3d@1.2', '3d@4.6', '3d@8.5', '3d@12.3', '3d@15.6', 'pixel@1.2', 'pixel@3.5', 'pixel@7.7', 'pixel@10.6', 'pixel@13.5'],
 };
 const TILE = { w: 270, h: 480 };
 // where a template's middle scene isn't its best face: a time in seconds, or a scene number (0-based)

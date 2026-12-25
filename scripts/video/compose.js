@@ -457,12 +457,12 @@ function bgSlot(i, shot, slot, extraClass = '') {
   return `  <!-- ${shot.card ? 'text card' : 'background'}, ${r2(shot.start)}–${r2(shot.end)}s${i > 0 ? `, ${shot.transition}` : ''} -->\n  <div class="${cls}" style="${style}">${inner}</div>`;
 }
 
-// What a script with no pictures at all plays over: a flat color per line, wiping in on the cut
-// (the .field grounds in templates/build.py), with the base color last, under the end card.
+// What a script with no pictures at all plays over: a flat color per line, halfway through its wipe on
+// the cut (the .field grounds in templates/build.py), with the base color last, under the end card.
 const FIELD_SHAPES = ['disc', 'arches', 'ring', 'corner', 'band'];
 const FIELD_WIPES = ['w-up', 'w-left', 'w-iris', 'w-right'];
 function groundField(i, s, last) {
-  const at = i === 0 ? 0 : r2(Math.max(0, s.start - 0.2));
+  const at = i === 0 ? 0 : r2(Math.max(0, s.start - EDIT.SEEN_AFTER.field));
   return `  <div class="field f-${last ? 'ink' : ['ink', 'a', 'b'][i % 3]} sh-${FIELD_SHAPES[i % FIELD_SHAPES.length]} ${i === 0 ? 'first' : FIELD_WIPES[i % FIELD_WIPES.length]}" data-lint="off" style="--in:${at}s; --dur:${r2(s.end - at + 0.3)}s"><i></i></div>`;
 }
 

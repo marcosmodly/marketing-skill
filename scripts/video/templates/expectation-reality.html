@@ -7,6 +7,11 @@
   Keep both panes about the same thing, so the gap is the joke. For real
   photos, put an <img class="bg-media" src="..."> inside each .pane; the
   pane keeps its label and caption on top.
+
+  On the beat at 129.5 BPM: a beat is 0.46s. Recorded music takes its tempo from
+  the cuts and the sounds, so after changing times run onbeat.py on the page: it
+  puts everything back on the beat.
+
   Page conventions (canvas, safe area, timing vars, backgrounds, data-sfx
   cues, music, assets): see the comment at the top of promo.html.
 -->
@@ -895,25 +900,25 @@
   });
 </script>
 </head>
-<body class="fyp" data-duration="12" data-drop="1.2" data-music="jazz" data-energy="3" data-break="4.2-5.6">
+<body class="fyp" data-duration="12" data-drop="1.2" data-music="jazz" data-energy="3" data-break="4.21-5.56">
   <div class="field f-a sh-disc first" data-lint="off" style="--in:0s; --dur:10.3s"><i></i></div>
-  <div class="field f-b sh-arches w-right" data-lint="off" style="--in:9.8s; --dur:2.5s"><i></i></div>
+  <div class="field f-b sh-arches w-right" data-lint="off" style="--in:9.76s; --dur:2.54s"><i></i></div>
   <!-- background, 0–10s -->
-  <div class="bg now" style="--in:0s; --out:9.8s; --dur:10.45s"></div>
+  <div class="bg now" style="--in:0s; --out:9.9s; --dur:10.45s"></div>
   <!-- background, 10–12s -->
-  <div class="bg" style="--in:9.75s; --dur:2.25s"></div>
+  <div class="bg" style="--in:9.85s; --dur:2.15s"></div>
 
   <!-- 0–10s: expectation, then reality -->
   <div class="scene" style="--out:9.8s">
     <div class="split">
       <div class="pane now" style="--in:.1s" data-sfx="swish">
         <div class="sticker light">expectation</div>
-        <div class="emoji" style="--in:.6s">😎</div>
+        <div class="emoji" style="--in:0.62s">😎</div>
         <div class="cap"><span>working for yourself: set your own hours</span></div>
       </div>
-      <div class="pane pop" style="--in:4.2s" data-sfx="scratch">
+      <div class="pane pop" style="--in:4.21s" data-sfx="scratch">
         <div class="sticker">reality</div>
-        <div class="emoji" style="--in:4.5s">🫠</div>
+        <div class="emoji" style="--in:4.44s">🫠</div>
         <div class="cap"><span>set your own hours. all of them.</span></div>
       </div>
     </div>
@@ -921,7 +926,7 @@
 
   <!-- 10–12s: comment prompt -->
   <div class="scene center">
-    <div class="cap pop" style="--in:10.05s" data-sfx="pop"><span>tag the friend who's living this 👇</span></div>
+    <div class="cap pop" style="--in:10s" data-sfx="pop"><span>tag the friend who's living this 👇</span></div>
   </div>
 
 </body>

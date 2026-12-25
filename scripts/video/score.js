@@ -100,10 +100,15 @@ const PLAYERS = {
 // ---------- tempo ----------
 
 /** The tempo, within what suits the style, that lands the most of the picture's moments on a beat.
- *  moments: [{ time, weight }]. The drop always falls on the first beat of a bar. */
-function findTempo(style, { drop = 0, moments = [], end = null } = {}) {
+ *  moments: [{ time, weight }]; marks: when a sound effect strikes, which sits as well halfway between two
+ *  beats as on one (all of them together count for half of what the moments do, so they only settle what the
+ *  cuts leave open). The drop always falls on the first beat of a bar. */
+function findTempo(style, { drop = 0, moments = [], marks = [], end = null } = {}) {
   const { bpm: usual, range } = STYLES[style];
   const all = [...moments.filter((m) => Math.abs(m.time - drop) > 0.05), ...(end ? [{ time: end, weight: 2 }] : [])];
+  const cuts = all.reduce((s, m) => s + (m.weight || 1), 0);
+  const strikes = marks.filter((time) => time > 0.2 && Math.abs(time - drop) > 0.05); // (the first frame's isn't on anything)
+  all.push(...strikes.map((time) => ({ time, weight: cuts ? Math.min(0.5, cuts / 2 / strikes.length) : 1, per: 2 })));
   if (!all.length) return usual;
   const total = all.reduce((s, m) => s + (m.weight || 1), 0);
   let best = usual;
@@ -112,14 +117,26 @@ function findTempo(style, { drop = 0, moments = [], end = null } = {}) {
     const beat = 60 / bpm;
     let miss = 0;
     for (const m of all) {
-      const beats = (m.time - drop) / beat;
-      const off = Math.abs(beats - Math.round(beats)) * beat;
+      const steps = (m.time - drop) / beat * (m.per || 1);
+      const off = Math.abs(steps - Math.round(steps)) * beat / (m.per || 1);
       miss += (m.weight || 1) * Math.min(1, (off / 0.09) ** 2); // within about 30 ms sounds together
     }
-    const cost = miss / total + 0.12 * Math.abs(bpm - usual) / (range[1] - range[0]);
+    const cost = miss / total + 0.05 * Math.abs(bpm - usual) / (range[1] - range[0]);
     if (cost < least - 1e-9) { least = cost; best = bpm; }
   }
   return best;
+}
+
+/** The accents that are played: in the video, clear of its end, and not on the drop, which is one already. */
+const accents = ({ duration, drop = 0, hits = [] }) => hits.filter((h) => h.time >= 0 && h.time < duration - 0.3 && Math.abs(h.time - drop) > 0.08);
+/** When the brand's end card comes up, if it's short enough for the last hit to land on it. */
+const endCard = ({ duration, card }) => (card && duration - card < 3.8 ? card : null);
+/** The tempo buildScore plays its options at: the page's own, or the one that fits its cuts, accents, and
+ *  sound effects best. */
+function tempoOf(opts) {
+  if (opts.bpm) return opts.bpm;
+  const moments = [...(opts.cuts || []).map((time) => ({ time, weight: 1 })), ...accents(opts).map((h) => ({ time: h.time, weight: 1.5 }))];
+  return findTempo(opts.style, { drop: Math.max(0, opts.drop || 0), moments, marks: opts.marks, end: opts.end || endCard(opts) });
 }
 
 // ---------- the plan ----------
@@ -875,19 +892,19 @@ const slice = (bus, a, b) => ({ L: bus.L.subarray(Math.max(0, Math.floor(a * SR)
 /**
  * @param {{style: string, duration: number, drop?: number, bpm?: number, key?: string, mode?: string,
  *          energy?: number, motif?: {notes: object[], beats: number}|null, breaks?: Array<[number, number]>,
- *          hush?: Array<[number, number]>, intro?: string, end?: number, cuts?: number[],
+ *          hush?: Array<[number, number]>, intro?: string, end?: number, cuts?: number[], marks?: number[],
  *          hits?: Array<{time: number, strength: string}>, seed?: string}} opts  breaks (thinner), hush (a full
- *        stop) and end in seconds; cuts are the scene changes, to choose a tempo by
+ *        stop) and end in seconds; cuts are the scene changes, and marks when a sound effect strikes, to
+ *        choose a tempo by
  * @returns {{L: Float32Array, R: Float32Array, stems: object, bpm: number, end: number, sections: object[], notes: object[]}}
  */
 function buildScore(opts) {
   const spec = STYLES[opts.style];
   if (!spec) throw new Error(`no recorded style called "${opts.style}"`);
   const drop = Math.max(0, opts.drop || 0);
-  const hits = (opts.hits || []).filter((h) => h.time >= 0 && h.time < opts.duration - 0.3 && Math.abs(h.time - drop) > 0.08);
-  const moments = [...(opts.cuts || []).map((time) => ({ time, weight: 1 })), ...hits.map((h) => ({ time: h.time, weight: 1.5 }))];
-  const card = opts.card && opts.duration - opts.card < 3.8 ? opts.card : null;
-  const bpm = opts.bpm || findTempo(opts.style, { drop, moments, end: opts.end || card });
+  const hits = accents(opts);
+  const card = endCard(opts);
+  const bpm = tempoOf(opts);
   const energy = Math.min(5, Math.max(1, Math.round(opts.energy || 3)));
   const key = opts.key || spec.key;
   const mode = opts.mode === 'major' || opts.mode === 'minor' ? opts.mode : spec.mode;
@@ -995,4 +1012,4 @@ function buildScore(opts) {
     notes: played.sort((a, b) => a.time - b.time) };
 }
 
-module.exports = { STYLES, LOGO, buildScore, closing, findTempo, layOut, landing, tagTimes, scoreReady: ready };
+module.exports = { STYLES, LOGO, buildScore, closing, tempoOf, layOut, landing, tagTimes, scoreReady: ready };

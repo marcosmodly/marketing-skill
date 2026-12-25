@@ -11,7 +11,8 @@
  * - every hook variant (data-variant) separately
  * - every data-sfx cue and music setting resolves, and media and fonts load
  * - a contact sheet of each scene's settled frame, to look over by eye
- * - the soundtrack, measured: about -14 LUFS, true peak at or under -1 dBTP
+ * - the soundtrack, measured: about -14 LUFS, true peak at or under -1 dBTP;
+ *   and the cuts against its beat
  *
  * Usage: node check.js [page.html ...] [--out dir] [--no-audio]
  * With no pages, checks every template in templates/. Exits 1 if anything
@@ -70,7 +71,8 @@ async function checkPage(browser, pagePath, outDir, withAudio, variant) {
     result.cues = settings.cues.length;
 
     // layout and pacing over the timeline, then contrast against the real pixels, flashing, and shake
-    const lint = [...await r.lintTimeline(page, duration), ...await r.visualProblems(page, duration)];
+    // (and the cuts against the music's beat)
+    const lint = [...await r.lintTimeline(page, duration), ...await r.visualProblems(page, duration), ...r.beatNotes(settings, duration)];
     result.lint = lint.filter((p) => !p.advice);
     result.pacing = lint.filter((p) => p.advice);
 

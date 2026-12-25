@@ -172,6 +172,7 @@ node media.js search "cozy coffee shop morning" --out assets --count 3     # sto
 node media.js search "upbeat acoustic" --type music --out assets          # Creative Commons music, with tempo and credits
 node check.js                                            # QA every template: layout, cues, fonts, loudness
 node beats.js assets/track.mp3 --align 2 --duration 24   # a track's tempo and beats, started so its drop hits 2s
+python3 onbeat.py page.html                              # put a page's cuts and sounds on its music's beat (--dry-run to see first)
 node voice.js script.md --out assets --voice af_heart     # a free voiceover, one WAV per script line
 node voice.js --audition samples "One line to try."       # the same line in four voices, to pick one
 node compose.js script.md                                 # a narrated video page from a script: voice, backgrounds, synced captions
@@ -287,7 +288,9 @@ styles and how they map to audiences, and has a library of hooks.
 How a video's soundtrack is put together:
 - **Written to the picture:** the recorded styles take the tempo that lands
   your cuts on a beat, build under the hook, hold their breath, and come in
-  as it ends. They can thin out under one line or stop dead for the one that
+  as it ends. Every template's cuts, pops, and stamps are on that beat to
+  start with, and `onbeat.py` puts them back on it once you've changed the
+  scenes. The music can thin out under one line or stop dead for the one that
   matters (`[quiet]` or `[hush]` on a script's line or a montage's shot),
   and hit with a word or a cut you mark (`data-accent`).
 - **The hook:** your signature melody comes in once the beat has dropped,

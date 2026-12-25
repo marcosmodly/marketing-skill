@@ -7,6 +7,11 @@
   or messages, and never write a fake review.
   The chat is a generic design in the brand's accent, not any real app's.
   Keep bubbles to one or two short lines; the lint flags any that spill.
+
+  On the beat at 124 BPM: a beat is 0.48s. Recorded music takes its tempo from
+  the cuts and the sounds, so after changing times run onbeat.py on the page: it
+  puts everything back on the beat.
+
   Page conventions (canvas, safe area, timing vars, backgrounds, data-sfx
   cues, music, assets): see the comment at the top of promo.html.
 -->
@@ -894,35 +899,35 @@
 </script>
 </head>
 <body class="fyp" data-duration="15" data-drop="1.0" data-music="jazz" data-energy="2">
-  <div class="field f-a sh-disc first" data-lint="off" style="--in:0s; --dur:12.9s"><i></i></div>
-  <div class="field f-b sh-arches w-left" data-lint="off" style="--in:12.4s; --dur:2.9s"><i></i></div>
-  <!-- background, 0–12.6s -->
-  <div class="bg now" style="--in:0s; --out:12.4s; --dur:13.05s"></div>
-  <!-- background, 12.6–15s -->
-  <div class="bg" style="--in:12.35s; --dur:2.65s"></div>
+  <div class="field f-a sh-disc first" data-lint="off" style="--in:0s; --dur:12.91s"><i></i></div>
+  <div class="field f-b sh-arches w-left" data-lint="off" style="--in:12.37s; --dur:2.93s"><i></i></div>
+  <!-- background, 0–12.61s -->
+  <div class="bg now" style="--in:0s; --out:12.51s; --dur:13.06s"></div>
+  <!-- background, 12.61–15s -->
+  <div class="bg" style="--in:12.46s; --dur:2.54s"></div>
 
-  <!-- 0–12.6s: the chat -->
-  <div class="scene top" style="--out:12.4s">
+  <!-- 0–12.61s: the chat -->
+  <div class="scene top" style="--out:12.41s">
     <div class="chat now" style="--in:.1s">
       <div class="chat-head"><i class="av">🙂</i><div><b>client</b><small>online</small></div></div>
       <div class="chat-body">
-        <div class="msg them"><div class="bub" style="--in:.8s" data-sfx="ping">hey! quick change on the logo</div></div>
+        <div class="msg them"><div class="bub" style="--in:0.76s" data-sfx="ping">hey! quick change on the logo</div></div>
         <div class="msg me"><div class="bub" style="--in:2.2s" data-sfx="pop">sure, what's up?</div></div>
-        <div class="msg them"><div class="typing" style="--in:2.9s; --out:4.1s"><i></i><i></i><i></i></div>
-          <div class="bub" style="--in:4.1s" data-sfx="ping">can you make it bigger</div></div>
-        <div class="msg them"><div class="bub" style="--in:5.2s" data-sfx="ping">but also smaller</div></div>
+        <div class="msg them"><div class="typing" style="--in:2.94s; --out:4.15s"><i></i><i></i><i></i></div>
+          <div class="bub" style="--in:4.15s" data-sfx="ping">can you make it bigger</div></div>
+        <div class="msg them"><div class="bub" style="--in:5.11s" data-sfx="ping">but also smaller</div></div>
         <div class="msg me"><div class="bub" style="--in:6.8s" data-sfx="pop">bigger… but smaller?</div></div>
-        <div class="msg them" style="--rim:9.3s" data-sfx="rimshot:rim"><div class="typing" style="--in:7.5s; --out:8.7s"><i></i><i></i><i></i></div>
-          <div class="bub" style="--in:8.7s" data-sfx="ping">exactly 🙏</div></div>
-        <div class="msg me"><div class="bub" style="--in:10.4s" data-sfx="pop">on it 🙂</div></div>
+        <div class="msg them" style="--rim:9.23s" data-sfx="rimshot:rim"><div class="typing" style="--in:7.53s; --out:8.74s"><i></i><i></i><i></i></div>
+          <div class="bub" style="--in:8.74s" data-sfx="ping">exactly 🙏</div></div>
+        <div class="msg me"><div class="bub" style="--in:10.44s" data-sfx="pop">on it 🙂</div></div>
       </div>
     </div>
   </div>
 
-  <!-- 12.6–15s: the payoff -->
+  <!-- 12.61–15s: the payoff -->
   <div class="scene center">
-    <div class="cap dark pop" style="--in:12.65s" data-sfx="swish"><span>nine rounds later, the logo:</span></div>
-    <div class="stamp" style="--in:13.4s; margin-top: 50px" data-sfx="boom">same size</div>
+    <div class="cap dark pop" style="--in:12.61s" data-sfx="swish"><span>nine rounds later, the logo:</span></div>
+    <div class="stamp" style="--in:13.34s; margin-top: 50px" data-sfx="boom">same size</div>
   </div>
 
 </body>

@@ -556,8 +556,8 @@ LINES = [
     (0.2, "Marketing is a hundred small jobs a week."),
     (3.4, "This plugin does them in one place."),
     (6.4, "It even renders your videos, right on your machine."),
-    (10.0, "Then sends them to TikTok, Reels, and Shorts when you approve."),
-    (14.0, "Free and open source. Link in bio."),
+    (9.9, "Then sends them to TikTok, Reels, and Shorts when you approve."),
+    (13.9, "Free and open source. Link in bio."),
 ]
 
 SCENE3D_TEMPLATES = {}
@@ -605,7 +605,7 @@ SCENE3D_TEMPLATES["3d.html"] = dict(
         [(0, "mascot", ' data-do="wave"'),
          (3.4, "desk", ' data-sfx="whoosh:enter"'),
          (6.4, "mascot", ' data-do="present" data-prop="screen"'),
-         (10.0, "title", ' data-text="Posted" data-sfx="pop:letter-1 pop:done"'),
-         (14.0, "mascot", ' data-do="cheer" data-sfx="pop:land"')],
+         (9.9, "title", ' data-text="Posted" data-sfx="pop:letter-1 pop:done"'),
+         (13.9, "mascot", ' data-do="cheer" data-sfx="pop:land"')],
         LINES, "your whole week of marketing, done", "free on GitHub · link in bio"),
 )

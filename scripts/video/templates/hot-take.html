@@ -7,6 +7,11 @@
   The take should be about the work, defensible, and something the brand
   actually believes; never about people or groups. The poll is a visual,
   not data: only show percentages from a real poll you ran.
+
+  On the beat at 100.25 BPM: a beat is 0.6s. Recorded music takes its tempo from
+  the cuts and the sounds, so after changing times run onbeat.py on the page: it
+  puts everything back on the beat.
+
   Page conventions (canvas, safe area, timing vars, backgrounds, data-sfx
   cues, music, assets): see the comment at the top of promo.html.
 -->
@@ -883,8 +888,8 @@
 
   .tug .opt::before { animation: tugA 3s ease-in-out var(--in) both; }
   .tug .opt.alt::before { animation-name: tugB; }
-  @keyframes tugA { 0% { width: 0; } 30% { width: 72%; } 55% { width: 38%; } 80% { width: 58%; } 100% { width: 50%; } }
-  @keyframes tugB { 0% { width: 0; } 30% { width: 30%; } 55% { width: 64%; } 80% { width: 44%; } 100% { width: 50%; } }
+  @keyframes tugA { 0% { width: 0; } 30% { width: 72%; } 60% { width: 38%; } 80% { width: 58%; } 100% { width: 50%; } }
+  @keyframes tugB { 0% { width: 0; } 30% { width: 30%; } 60% { width: 64%; } 80% { width: 44%; } 100% { width: 50%; } }
 
 </style>
 <script>
@@ -900,35 +905,35 @@
 </head>
 <body class="fyp" data-duration="12" data-drop="4.8" data-music="percussion" data-energy="4">
   <div class="field f-a sh-ring first" data-lint="off" style="--in:0s; --dur:5.1s"><i></i></div>
-  <div class="field f-b sh-corner w-left" data-lint="off" style="--in:4.6s; --dur:5.7s"><i></i></div>
-  <div class="field f-a sh-band w-iris" data-lint="off" style="--in:9.8s; --dur:2.5s"><i></i></div>
+  <div class="field f-b sh-corner w-left" data-lint="off" style="--in:4.56s; --dur:5.93s"><i></i></div>
+  <div class="field f-a sh-band w-iris" data-lint="off" style="--in:9.95s; --dur:2.35s"><i></i></div>
   <!-- background, 0–4.8s -->
-  <div class="bg now" style="--in:0s; --out:4.6s; --dur:5.25s"></div>
-  <!-- background, 4.8–10s -->
-  <div class="bg" style="--in:4.55s; --out:9.8s; --dur:5.9s"></div>
-  <!-- background, 10–12s -->
-  <div class="bg" style="--in:9.75s; --dur:2.25s"></div>
+  <div class="bg now" style="--in:0s; --out:4.7s; --dur:5.25s"></div>
+  <!-- background, 4.8–10.19s -->
+  <div class="bg" style="--in:4.65s; --out:10.09s; --dur:5.99s"></div>
+  <!-- background, 10.19–12s -->
+  <div class="bg" style="--in:10.04s; --dur:1.96s"></div>
 
   <!-- 0–4.8s: the take -->
   <div class="scene center" style="--out:4.6s">
     <div class="sticker yellow now" style="--in:.1s" data-sfx="horn">unpopular opinion</div>
-    <div class="cap now" style="--in:.7s; margin-top: 34px" data-sfx="swish"><span>invoices should go out the day the work ends.</span></div>
-    <div class="cap dark pop" style="--in:2.3s; margin-top: 18px" data-sfx="pop"><span>not "at the end of the month."</span></div>
+    <div class="cap now" style="--in:0.61s; margin-top: 34px" data-sfx="swish"><span>invoices should go out the day the work ends.</span></div>
+    <div class="cap dark pop" style="--in:2.41s; margin-top: 18px" data-sfx="pop"><span>not "at the end of the month."</span></div>
   </div>
 
-  <!-- 4.8–10s: the poll swings, then ties -->
-  <div class="scene" style="--out:9.8s">
-    <div class="cap pop" style="--in:4.85s" data-sfx="pop"><span>so: agree or disagree?</span></div>
-    <div class="poll tug" style="margin-top: 50px; --in:5.4s; --t1:6.3s; --t2:7.05s; --t3:7.8s" data-sfx="tick:t1 tick:t2 tick:t3">
+  <!-- 4.8–10.19s: the poll swings, then ties -->
+  <div class="scene" style="--out:9.99s">
+    <div class="cap pop" style="--in:4.8s" data-sfx="pop"><span>so: agree or disagree?</span></div>
+    <div class="poll tug" style="margin-top: 50px; --in:5.4s; --t1:6.3s; --t2:7.2s; --t3:7.8s" data-sfx="tick:t1 tick:t2 tick:t3">
       <div class="opt"><span>👍 agree</span></div>
       <div class="opt alt"><span>👎 disagree</span></div>
     </div>
-    <div class="stamp" style="--in:8.5s; margin: 60px auto 0" data-sfx="boom">it's a tie</div>
+    <div class="stamp" style="--in:8.4s; margin: 60px auto 0" data-sfx="boom">it's a tie</div>
   </div>
 
-  <!-- 10–12s: comment prompt -->
+  <!-- 10.19–12s: comment prompt -->
   <div class="scene center">
-    <div class="cap pop" style="--in:10.05s" data-sfx="pop"><span>break the tie 👇</span></div>
+    <div class="cap pop" style="--in:10.19s" data-sfx="pop"><span>break the tie 👇</span></div>
   </div>
 
 </body>

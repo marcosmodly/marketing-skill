@@ -252,8 +252,15 @@ function writePage(page, clipSrc, length, args, { bounds = [], words = [] } = {}
     const media = /\.(mp4|mov|webm|m4v)$/i.test(b.file) ? `<video class="bg-media" src="${esc(src)}" data-loop="false"></video>` : `<img class="bg-media" src="${esc(src)}" alt="">`;
     const move = edit.moves[k % edit.moves.length];
     b.tr = tr;
-    return `  <!-- b-roll, ${b.at}–${b.end}s (${tr}), the take's sound under it -->\n  <div class="bg${tr === 'fade' ? '' : ` ${EDIT.transitionClass(tr)}`}" style="--in:${b.at}s; --out:${b.end}s; --dur:${r2(b.end - b.at + 0.5)}s; --kb:${move}; --shade:.2">${media}</div>`;
+    b.into = r2(Math.max(0, b.at - EDIT.TRANSITIONS[tr].lead)); // it starts ahead, so the cut is seen on the word
+    return `  <!-- b-roll, ${b.at}–${b.end}s (${tr}), the take's sound under it -->\n  <div class="bg${tr === 'fade' ? '' : ` ${EDIT.transitionClass(tr)}`}" style="--in:${b.into}s; --out:${tr === 'fade' ? r2(b.end - 0.3) : b.end}s; --dur:${r2(b.end - b.into + 0.5)}s; --kb:${move}; --shade:.2">${media}</div>`;
   }).join('\n');
+  // on a whip or a spin the camera takes the take with it, and it's back in place by the time the cutaway goes
+  const swings = brolls.map((b) => ({ b, leave: EDIT.leaving(b.tr, b.into) })).filter((x) => x.leave).map(({ b, leave }) => `${EDIT.EXITS[b.tr]} ${leave.go}s`);
+  // the cuts inside the take, for the list of them render.js --handoff writes: the jump cuts, and back from each cutaway
+  const said = (t) => words.filter((w) => w.start >= t - 0.1).slice(0, 5).map((w) => w.text).join(' ') || 'the take';
+  const marks = [...bounds.filter((t) => !brolls.some((b) => t > b.at - 0.1 && t < b.end + 0.1)), ...brolls.filter((b, k) => b.end < length - 0.1 && !(brolls[k + 1]?.at < b.end + 0.1)).map((b) => b.end)]
+    .sort((a, b) => a - b).map((t) => `  <i hidden data-cut="${t}" data-name="${esc(said(t))}"></i>`);
   const cues = [];
   if (edit.cutSfx) for (const b of brolls) if (EDIT.TRANSITIONS[b.tr].sfx) cues.push(`  <i class="cue" hidden style="--in:${b.at}s" data-sfx="${EDIT.TRANSITIONS[b.tr].sfx}"></i>`);
   const hookSfx = { shake: 'impact', glitch: 'glitch', flash: 'impact' }[edit.hook];
@@ -288,9 +295,9 @@ ${head}
 <body ${attrs}>
 ${camOpen}
   <!-- the take, the whole video long; a light scrim so the captions read without hiding faces -->
-  ${tail ? `<div class="hold" style="--in:${r2(length)}s; --dur:${tail}s">` : ''}<div class="bg now" style="--in:0s; ${takeKb}; --shade:.12"><video class="bg-media" id="take" src="${esc(clipSrc)}" data-audio data-loop="false" style="transform-origin: ${esc(fx0)} ${esc(fy0 || '32%')}"></video></div>${tail ? '</div>' : ''}
+  ${tail ? `<div class="hold" style="--in:${r2(length)}s; --dur:${tail}s">` : ''}<div class="bg now" style="--in:0s; ${takeKb}; --shade:.12${swings.length ? `; --leave: ${swings.join(', ')}` : ''}"><video class="bg-media" id="take" src="${esc(clipSrc)}" data-audio data-loop="false" style="transform-origin: ${esc(fx0)} ${esc(fy0 || '32%')}"></video></div>${tail ? '</div>' : ''}
 ${brollHtml ? `${brollHtml}\n` : ''}  </div>
-${gfxHtml}${overlays.length ? `${overlays.join('\n')}\n` : ''}${cues.length ? `${cues.join('\n')}\n` : ''}${corners}
+${marks.length ? `${marks.join('\n')}\n` : ''}${gfxHtml}${overlays.length ? `${overlays.join('\n')}\n` : ''}${cues.length ? `${cues.join('\n')}\n` : ''}${corners}
 
   <div class="scene narr center">
 ${parts.join('\n')}

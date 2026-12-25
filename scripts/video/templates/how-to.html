@@ -14,6 +14,11 @@
   and move its .tap ring onto the thing the viewer should tap. To add or
   drop a step, copy or remove a .step-title / .screen pair and shift the
   later --in / --out / --tap times.
+
+  On the beat at 120.25 BPM: a beat is 0.5s. Recorded music takes its tempo from
+  the cuts and the sounds, so after changing times run onbeat.py on the page: it
+  puts everything back on the beat.
+
   Page conventions (canvas, safe area, timing vars, backgrounds, data-sfx
   cues, music, assets): see the comment at the top of promo.html.
 -->
@@ -926,66 +931,66 @@
 </head>
 <body data-duration="20" data-drop="2.5" data-music="mallets" data-energy="3">
   <div class="field f-accent sh-disc first" data-lint="off" style="--in:0s; --dur:2.8s"><i></i></div>
-  <div class="field f-paper sh-arches w-left" data-lint="off" style="--in:2.3s; --dur:14.0s"><i></i></div>
-  <div class="field f-ink sh-ring w-iris" data-lint="off" style="--in:15.8s; --dur:4.5s"><i></i></div>
+  <div class="field f-paper sh-arches w-left" data-lint="off" style="--in:2.26s; --dur:14.01s"><i></i></div>
+  <div class="field f-ink sh-ring w-iris" data-lint="off" style="--in:15.73s; --dur:4.57s"><i></i></div>
   <!-- background, 0–2.5s -->
-  <div class="bg now" style="--in:0s; --out:2.3s; --dur:2.95s"></div>
-  <!-- background, 2.5–16s -->
-  <div class="bg" style="--in:2.25s; --out:15.8s; --dur:14.2s"></div>
-  <!-- background, 16–20s -->
-  <div class="bg" style="--in:15.75s; --dur:4.25s"></div>
+  <div class="bg now" style="--in:0s; --out:2.4s; --dur:2.95s"></div>
+  <!-- background, 2.5–15.97s -->
+  <div class="bg" style="--in:2.35s; --out:15.87s; --dur:14.07s"></div>
+  <!-- background, 15.97–20s -->
+  <div class="bg" style="--in:15.82s; --dur:4.18s"></div>
 
   <!-- 0–2.5s: hook -->
   <div class="scene on-accent x-left" style="--out:2.3s">
-    <div class="huge now" style="--in:.05s" data-sfx="pop">How to set up</div>
-    <div class="huge lift" style="--in:.35s" data-sfx="swish">recurring</div>
+    <div class="huge now" style="--in:.05s">How to set up</div>
+    <div class="huge lift" style="--in:0.38s">recurring</div>
     <div class="huge lift" style="--in:.5s">invoices</div>
     <div class="huge slam accent" style="--in:1s" data-sfx="pop">in 3 steps.</div>
   </div>
 
-  <!-- 2.5–16s: three steps, 4.5s each -->
+  <!-- 2.5–15.97s: three steps, 4.5s each -->
   <div class="stage on-paper">
     <div class="titles">
-      <div class="step-title gone" style="--in:2.55s; --out:6.9s" data-sfx="whoosh:out">
+      <div class="step-title gone" style="--in:2.5s; --out:6.91s">
         <div class="label">Step 1 of 3</div><div class="disp">Open Invoices, tap +</div></div>
-      <div class="step-title gone" style="--in:7.1s; --out:11.4s" data-sfx="whoosh:out">
+      <div class="step-title gone" style="--in:7.12s; --out:11.41s">
         <div class="label">Step 2 of 3</div><div class="disp">Pick "Monthly"</div></div>
-      <div class="step-title gone" style="--in:11.6s; --out:15.8s">
+      <div class="step-title gone" style="--in:11.6s; --out:15.78s">
         <div class="label">Step 3 of 3</div><div class="disp">Hit Save</div></div>
     </div>
-    <div class="phone" style="--in:2.6s; --out:15.8s" data-sfx="whoosh:out">
+    <div class="phone" style="--in:2.5s; --out:15.78s" data-sfx="whoosh">
       <div class="notch"></div>
-      <div class="screen gone" style="--in:2.6s; --out:6.9s">
+      <div class="screen gone" style="--in:2.5s; --out:6.91s">
         <div class="ui-bar">Invoices</div>
         <div class="ui-row"><i></i><b></b></div>
         <div class="ui-row"><i></i><b></b></div>
         <div class="ui-row"><i></i><b></b></div>
         <div class="ui-fab">+</div>
-        <div class="tap" style="--tap:5.0s; left:316px; top:736px" data-sfx="click:tap"></div>
+        <div class="tap" style="--tap:5.0s; left:316px; top:736px" data-sfx="tap:tap"></div>
       </div>
-      <div class="screen gone" style="--in:7.1s; --out:11.4s">
+      <div class="screen gone" style="--in:7.12s; --out:11.41s">
         <div class="ui-bar">New invoice</div>
         <div class="ui-row">Client<b></b></div>
         <div class="ui-row">Amount<b></b></div>
         <div style="padding: 20px 28px 0; font-size: 26px; font-weight: 700; color: #3a3a44;">Repeat</div>
         <div style="padding: 16px 28px;"><span class="ui-chip">Weekly</span><span class="ui-chip on">Monthly</span><span class="ui-chip">Yearly</span></div>
-        <div class="tap" style="--tap:9.4s; left:270px; top:461px" data-sfx="click:tap"></div>
+        <div class="tap" style="--tap:9.49s; left:270px; top:461px" data-sfx="tap:tap"></div>
       </div>
-      <div class="screen gone" style="--in:11.6s; --out:15.8s">
+      <div class="screen gone" style="--in:11.6s; --out:15.78s">
         <div class="ui-bar">Review</div>
         <div class="ui-row">Repeats monthly, on the 1st</div>
         <div class="ui-row">Reminder 3 days after due</div>
         <div class="ui-btn">Save</div>
-        <div class="tap" style="--tap:13.9s; left:204px; top:752px" data-sfx="click:tap"></div>
+        <div class="tap" style="--tap:13.98s; left:204px; top:752px" data-sfx="tap:tap"></div>
       </div>
     </div>
   </div>
 
-  <!-- 16–20s: payoff + CTA -->
+  <!-- 15.97–20s: payoff + CTA -->
   <div class="scene">
-    <div class="huge slam accent" style="--in:16.1s; font-size: calc(270px * var(--disp-k))" data-sfx="chime">Done.</div>
+    <div class="huge slam accent" style="--in:15.97s; font-size: calc(270px * var(--disp-k))" data-sfx="chime">Done.</div>
     <div class="mid rise" style="--in:16.6s; margin-top: 24px">Your invoices now send themselves.</div>
-    <div class="small fade" style="--in:17.4s; margin-top: 40px">Save this for later. Follow for more.</div>
+    <div class="small fade" style="--in:17.34s; margin-top: 40px">Save this for later. Follow for more.</div>
   </div>
 
 </body>

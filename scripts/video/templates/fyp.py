@@ -172,9 +172,9 @@ FYP_TEMPLATES["tell-me-without.html"] = dict(
     <div class="stack">
       <div class="swap" style="--in:2.85s; --out:4.65s" data-sfx="swish">
         <div class="emoji" style="--in:2.85s; margin: 0 auto 20px">📂</div><div class="cap"><span>a folder called "taxes (real)"</span></div></div>
-      <div class="swap" style="--in:4.75s; --out:6.55s" data-sfx="swish">
+      <div class="swap" style="--in:4.75s; --out:6.55s">
         <div class="emoji" style="--in:4.75s; margin: 0 auto 20px">☕</div><div class="cap"><span>four coffees, zero lunch breaks</span></div></div>
-      <div class="swap" style="--in:6.65s; --out:8.45s" data-sfx="swish">
+      <div class="swap" style="--in:6.65s; --out:8.45s">
         <div class="emoji" style="--in:6.65s; margin: 0 auto 20px">🗓️</div><div class="cap"><span>"circling back" on a Saturday</span></div></div>
       <div class="swap" style="--in:8.55s; --out:10.1s" data-sfx="swish">
         <div class="emoji" style="--in:8.55s; margin: 0 auto 20px">🛋️</div><div class="cap"><span>my commute: couch to desk</span></div></div>
@@ -240,11 +240,11 @@ FYP_TEMPLATES["starter-pack.html"] = dict(
     <div class="cap now" style="--in:.1s" data-sfx="pop"><span>the freelancer starter pack</span></div>
     <div class="grid" style="margin-top: 40px">
       <div class="cell pop" style="--in:1.0s" data-sfx="pop"><div class="e">☕</div>the third coffee</div>
-      <div class="cell pop" style="--in:1.6s" data-sfx="pop"><div class="e">🎧</div>noise-cancelling everything</div>
-      <div class="cell pop" style="--in:2.2s" data-sfx="pop"><div class="e">🗂️</div>47 open tabs</div>
-      <div class="cell pop" style="--in:2.8s" data-sfx="pop"><div class="e">📈</div>a spreadsheet for everything</div>
-      <div class="cell pop" style="--in:3.4s" data-sfx="pop"><div class="e">🛋️</div>the "office" (the couch)</div>
-      <div class="cell pop" style="--in:4.0s" data-sfx="pop"><div class="e">📞</div>a "quick call" that takes an hour</div>
+      <div class="cell pop" style="--in:2.0s" data-sfx="pop"><div class="e">🎧</div>noise-cancelling everything</div>
+      <div class="cell pop" style="--in:3.0s" data-sfx="pop"><div class="e">🗂️</div>47 open tabs</div>
+      <div class="cell pop" style="--in:4.0s" data-sfx="pop"><div class="e">📈</div>a spreadsheet for everything</div>
+      <div class="cell pop" style="--in:5.0s" data-sfx="pop"><div class="e">🛋️</div>the "office" (the couch)</div>
+      <div class="cell pop" style="--in:6.0s" data-sfx="pop"><div class="e">📞</div>a "quick call" that takes an hour</div>
     </div>
   </div>
 
@@ -277,12 +277,12 @@ FYP_TEMPLATES["tier-list.html"] = dict(
   <div class="scene top" style="--out:13.8s">
     <div class="cap now" style="--in:.1s" data-sfx="pop"><span>ranking ways to get paid faster</span></div>
     <div class="stack now">
-      <div class="cap dark swap" style="--in:1.0s; --out:2.6s" data-sfx="swish"><span>🔔 auto reminders</span></div>
-      <div class="cap dark swap" style="--in:3.0s; --out:4.6s" data-sfx="swish"><span>💰 a deposit up front</span></div>
-      <div class="cap dark swap" style="--in:5.0s; --out:6.6s" data-sfx="swish"><span>📨 a polite nudge</span></div>
-      <div class="cap dark swap" style="--in:7.0s; --out:8.6s" data-sfx="swish"><span>⏳ net 30</span></div>
-      <div class="cap dark swap" style="--in:9.0s; --out:10.6s" data-sfx="swish"><span>🐌 net 90</span></div>
-      <div class="cap dark swap" style="--in:11.0s; --out:12.6s" data-sfx="swish"><span>📬 "it's in the mail"</span></div>
+      <div class="cap dark swap" style="--in:1.0s; --out:2.6s"><span>🔔 auto reminders</span></div>
+      <div class="cap dark swap" style="--in:3.0s; --out:4.6s"><span>💰 a deposit up front</span></div>
+      <div class="cap dark swap" style="--in:5.0s; --out:6.6s"><span>📨 a polite nudge</span></div>
+      <div class="cap dark swap" style="--in:7.0s; --out:8.6s"><span>⏳ net 30</span></div>
+      <div class="cap dark swap" style="--in:9.0s; --out:10.6s"><span>🐌 net 90</span></div>
+      <div class="cap dark swap" style="--in:11.0s; --out:12.6s"><span>📬 "it's in the mail"</span></div>
     </div>
     <div class="tiers">
       <div class="tier s"><b>S</b><div class="items">
@@ -357,7 +357,7 @@ FYP_TEMPLATES["this-or-that.html"] = dict(
 """)
 
 FYP_TEMPLATES["hot-take.html"] = dict(
-    bgs=[(0, 4.8), (4.8, 10), (10, 12)],
+    bgs=[(0, 4.8), (4.8, 10.2), (10.2, 12)],
     g1="#a52a24", g2="#0b5c4a",
     doc="""  Template: hot take / unpopular opinion (references/fyp-formats.md,
   comment bait). 12 seconds: the take, a poll that swings back and forth
@@ -370,8 +370,8 @@ FYP_TEMPLATES["hot-take.html"] = dict(
     css="""
   .tug .opt::before { animation: tugA 3s ease-in-out var(--in) both; }
   .tug .opt.alt::before { animation-name: tugB; }
-  @keyframes tugA { 0% { width: 0; } 30% { width: 72%; } 55% { width: 38%; } 80% { width: 58%; } 100% { width: 50%; } }
-  @keyframes tugB { 0% { width: 0; } 30% { width: 30%; } 55% { width: 64%; } 80% { width: 44%; } 100% { width: 50%; } }
+  @keyframes tugA { 0% { width: 0; } 30% { width: 72%; } 60% { width: 38%; } 80% { width: 58%; } 100% { width: 50%; } }
+  @keyframes tugB { 0% { width: 0; } 30% { width: 30%; } 60% { width: 64%; } 80% { width: 44%; } 100% { width: 50%; } }
 """,
     body="""
   <!-- 0–4.8s: the take -->
@@ -381,19 +381,19 @@ FYP_TEMPLATES["hot-take.html"] = dict(
     <div class="cap dark pop" style="--in:2.3s; margin-top: 18px" data-sfx="pop"><span>not "at the end of the month."</span></div>
   </div>
 
-  <!-- 4.8–10s: the poll swings, then ties -->
-  <div class="scene" style="--out:9.8s">
+  <!-- 4.8–10.2s: the poll swings, then ties -->
+  <div class="scene" style="--out:10.0s">
     <div class="cap pop" style="--in:4.85s" data-sfx="pop"><span>so: agree or disagree?</span></div>
-    <div class="poll tug" style="margin-top: 50px; --in:5.4s; --t1:6.3s; --t2:7.05s; --t3:7.8s" data-sfx="tick:t1 tick:t2 tick:t3">
+    <div class="poll tug" style="margin-top: 50px; --in:5.4s; --t1:6.3s; --t2:7.2s; --t3:7.8s" data-sfx="tick:t1 tick:t2 tick:t3">
       <div class="opt"><span>👍 agree</span></div>
       <div class="opt alt"><span>👎 disagree</span></div>
     </div>
-    <div class="stamp" style="--in:8.5s; margin: 60px auto 0" data-sfx="boom">it's a tie</div>
+    <div class="stamp" style="--in:8.4s; margin: 60px auto 0" data-sfx="boom">it's a tie</div>
   </div>
 
-  <!-- 10–12s: comment prompt -->
+  <!-- 10.2–12s: comment prompt -->
   <div class="scene center">
-    <div class="cap pop" style="--in:10.05s" data-sfx="pop"><span>break the tie 👇</span></div>
+    <div class="cap pop" style="--in:10.25s" data-sfx="pop"><span>break the tie 👇</span></div>
   </div>
 """)
 
@@ -438,7 +438,7 @@ FYP_TEMPLATES["flags.html"] = dict(
 """)
 
 FYP_TEMPLATES["quiz.html"] = dict(
-    bgs=[(0, 6.8), (6.8, 13.2), (13.2, 15)],
+    bgs=[(0, 7), (7, 13.5), (13.5, 15)], bpm=120,
     g1="#2742a0", g2="#5f2150",
     doc="""  Template: guess it in 3 seconds (references/fyp-formats.md, comment
   bait). 15 seconds: two emoji puzzles, each with a 3-2-1 ring and a ding
@@ -453,38 +453,38 @@ FYP_TEMPLATES["quiz.html"] = dict(
   .answer { height: 290px; margin-top: 40px; }
 """,
     body="""
-  <!-- 0–6.8s: puzzle 1 -->
-  <div class="scene center" style="--out:6.6s">
+  <!-- 0–7s: puzzle 1 -->
+  <div class="scene center" style="--out:6.8s">
     <div class="sticker yellow now" style="--in:.1s" data-sfx="pop">guess it in 3 seconds</div>
-    <div class="puzzle now" style="--in:.6s" data-sfx="swish">📧 ☝️ 📧</div>
+    <div class="puzzle now" style="--in:.5s" data-sfx="swish">📧 ☝️ 📧</div>
     <div class="cap dark fade" style="--in:1.0s"><span>a phrase every inbox knows</span></div>
     <div class="stack answer">
-      <div class="gone" style="--in:1.6s; --out:4.6s">
-        <div class="ring" style="--in:1.6s; --t1:2.6s; --t2:3.6s" data-sfx="tick tick:t1 tick:t2"><b></b></div></div>
-      <div class="cap hl swap" style="--in:4.7s" data-sfx="ding"><span>"per my last email"</span></div>
+      <div class="gone" style="--in:1.5s; --out:4.4s">
+        <div class="ring" style="--in:1.5s; --t1:2.5s; --t2:3.5s" data-sfx="tick tick:t1 tick:t2"><b></b></div></div>
+      <div class="cap hl swap" style="--in:4.5s" data-sfx="ding"><span>"per my last email"</span></div>
     </div>
   </div>
 
-  <!-- 6.8–13.2s: puzzle 2 -->
-  <div class="scene center" style="--out:13.0s">
-    <div class="sticker yellow pop" style="--in:6.85s" data-sfx="pop">round 2</div>
-    <div class="puzzle pop" style="--in:7.3s" data-sfx="swish">⏰ ➡️ 💸</div>
-    <div class="cap dark fade" style="--in:7.7s"><span>it gets you paid</span></div>
+  <!-- 7–13.5s: puzzle 2 -->
+  <div class="scene center" style="--out:13.3s">
+    <div class="sticker yellow pop" style="--in:7.05s" data-sfx="pop">round 2</div>
+    <div class="puzzle pop" style="--in:7.5s" data-sfx="swish">⏰ ➡️ 💸</div>
+    <div class="cap dark fade" style="--in:8s"><span>it gets you paid</span></div>
     <div class="stack answer">
-      <div class="gone" style="--in:8.3s; --out:11.3s">
-        <div class="ring" style="--in:8.3s; --t1:9.3s; --t2:10.3s" data-sfx="tick tick:t1 tick:t2"><b></b></div></div>
-      <div class="cap hl swap" style="--in:11.4s" data-sfx="ding"><span>a payment reminder</span></div>
+      <div class="gone" style="--in:8.5s; --out:11.4s">
+        <div class="ring" style="--in:8.5s; --t1:9.5s; --t2:10.5s" data-sfx="tick tick:t1 tick:t2"><b></b></div></div>
+      <div class="cap hl swap" style="--in:11.5s" data-sfx="ding"><span>a payment reminder</span></div>
     </div>
   </div>
 
-  <!-- 13.2–15s: score -->
+  <!-- 13.5–15s: score -->
   <div class="scene center">
-    <div class="cap pop" style="--in:13.25s" data-sfx="pop"><span>how many did you get? 👇</span></div>
+    <div class="cap pop" style="--in:13.55s" data-sfx="pop"><span>how many did you get? 👇</span></div>
   </div>
 """)
 
 FYP_TEMPLATES["rating.html"] = dict(
-    bgs=[(0, 11), (11, 13)],
+    bgs=[(0, 11.2), (11.2, 13)],
     g1="#9c3a20", g2="#13568f",
     doc="""  Template: rating things (references/fyp-formats.md, comment bait). 13
   seconds: four things, each rated with a stamp, then "what's yours?".
@@ -499,24 +499,24 @@ FYP_TEMPLATES["rating.html"] = dict(
   .rate { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 56px; }
 """,
     body="""
-  <!-- 0–11s: four sign-offs, rated -->
-  <div class="scene top" style="--out:10.8s">
+  <!-- 0–11.2s: four sign-offs, rated -->
+  <div class="scene top" style="--out:11.0s">
     <div class="cap now" style="--in:.1s" data-sfx="pop"><span>rating email sign-offs ✍️</span></div>
     <div class="stack" style="flex: 1">
       <div class="rate swap" style="--in:1.0s; --out:3.3s" data-sfx="swish">
         <div class="mail">Best,</div><div class="stamp" style="--in:1.9s" data-sfx="pop">6/10</div></div>
-      <div class="rate swap" style="--in:3.4s; --out:5.7s" data-sfx="swish">
+      <div class="rate swap" style="--in:3.4s; --out:5.7s">
         <div class="mail">Cheers!</div><div class="stamp ok" style="--in:4.3s" data-sfx="ding">8/10</div></div>
-      <div class="rate swap" style="--in:5.8s; --out:8.1s" data-sfx="swish">
+      <div class="rate swap" style="--in:5.8s; --out:8.1s">
         <div class="mail">Per my last email,</div><div class="stamp bad" style="--in:6.7s" data-sfx="buzzer">2/10</div></div>
-      <div class="rate swap" style="--in:8.2s; --out:10.6s" data-sfx="swish">
+      <div class="rate swap" style="--in:8.2s; --out:10.8s">
         <div class="mail">Sent from my phone</div><div class="stamp ok" style="--in:9.1s" data-sfx="boom">10/10</div></div>
     </div>
   </div>
 
-  <!-- 11–13s: comment prompt -->
+  <!-- 11.2–13s: comment prompt -->
   <div class="scene center">
-    <div class="cap pop" style="--in:11.05s" data-sfx="pop"><span>what's yours? 👇</span></div>
+    <div class="cap pop" style="--in:11.25s" data-sfx="pop"><span>what's yours? 👇</span></div>
   </div>
 """)
 
@@ -879,12 +879,12 @@ FYP_TEMPLATES["before-after.html"] = dict(
 slide = lambda n, total, t0, t1, text, last=False: f"""
   <!-- {t0}–{t1}s: slide {n} -->
   <div class="scene bottom" style="{'' if last else f'--out:{t1 - 0.15:.2f}s'}">
-    <div class="sticker pop" style="--in:{t0 + 0.05:.2f}s" data-sfx="swish">{n}/{total}</div>
+    <div class="sticker pop" style="--in:{t0 + 0.05:.2f}s"{' data-sfx="swish"' if n in (1, total) else ''}>{n}/{total}</div>
     <div class="cap left pop" style="--in:{t0 + 0.3:.2f}s; margin-top: 24px"><span>{text}</span></div>
   </div>"""
 
 FYP_TEMPLATES["slideshow.html"] = dict(
-    bgs=[(0, 2.5), (2.5, 5), (5, 7.5), (7.5, 10), (10, 12.5), (12.5, 15), (15, 17.5)],
+    bgs=[(0, 2.5), (2.5, 5), (5, 7.5), (7.5, 9.375), (9.375, 11.25), (11.25, 15), (15, 17.5)],
     g1="#1f5d3a", g2="#13568f",
     doc="""  Template: slideshow / photo carousel (references/fyp-formats.md, story
   & everyday). 17.5 seconds: a title slide, five tips one per photo, and
@@ -893,20 +893,22 @@ FYP_TEMPLATES["slideshow.html"] = dict(
   an Instagram carousel.
 
   One photo per slide in its background slot; the text sits low, over the
-  scrim. Keep each tip to one line you could read in a second.""",
+  scrim. Keep each tip to one line you could read in a second. The slides
+  aren't all the same length on purpose: the short tips go quicker and the
+  last one, the one to remember, is held (3, 4, and 6 beats).""",
     body_attrs=attrs(17.5, 2.5, "soul", 2),
     css="",
     body=f"""
   <!-- 0–2.5s: title slide -->
   <div class="scene bottom" style="--out:2.35s">
-    <div class="sticker yellow now" style="--in:.1s" data-sfx="pop">save this 📌</div>
-    <div class="cap left now" style="--in:.4s; margin-top: 24px" data-sfx="swish"><span>5 small habits that make freelancing easier</span></div>
+    <div class="sticker yellow now" style="--in:.1s">save this 📌</div>
+    <div class="cap left now" style="--in:.4s; margin-top: 24px"><span>5 small habits that make freelancing easier</span></div>
   </div>
 {slide(1, 5, 2.5, 5, "send the invoice the day you finish")}
 {slide(2, 5, 5, 7.5, "keep one day a week free of meetings")}
-{slide(3, 5, 7.5, 10, "keep a folder of your wins")}
-{slide(4, 5, 10, 12.5, "price the project, not the hour")}
-{slide(5, 5, 12.5, 15, "close the laptop at the same time every day")}
+{slide(3, 5, 7.5, 9.375, "keep a folder of your wins")}
+{slide(4, 5, 9.375, 11.25, "price the project, not the hour")}
+{slide(5, 5, 11.25, 15, "close the laptop at the same time every day")}
 
   <!-- 15–17.5s: question -->
   <div class="scene bottom">

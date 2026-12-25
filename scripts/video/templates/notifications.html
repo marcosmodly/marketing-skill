@@ -7,6 +7,11 @@
   or messages, and never write a fake review.
   App names stay generic (Calendar, Mail, a contact's role); the last
   notification can be the brand's own. Up to four fit on the lock screen.
+
+  On the beat at 112.75 BPM: a beat is 0.53s. Recorded music takes its tempo from
+  the cuts and the sounds, so after changing times run onbeat.py on the page: it
+  puts everything back on the beat.
+
   Page conventions (canvas, safe area, timing vars, backgrounds, data-sfx
   cues, music, assets): see the comment at the top of promo.html.
 -->
@@ -894,35 +899,35 @@
 </script>
 </head>
 <body class="fyp" data-duration="12" data-drop="2.6" data-music="percussion" data-energy="3">
-  <div class="field f-a sh-ring first" data-lint="off" style="--in:0s; --dur:9.3s"><i></i></div>
-  <div class="field f-b sh-corner w-iris" data-lint="off" style="--in:8.8s; --dur:3.5s"><i></i></div>
-  <!-- background, 0–9s -->
-  <div class="bg now" style="--in:0s; --out:8.8s; --dur:9.45s"></div>
-  <!-- background, 9–12s -->
-  <div class="bg" style="--in:8.75s; --dur:3.25s"></div>
+  <div class="field f-a sh-ring first" data-lint="off" style="--in:0s; --dur:9.29s"><i></i></div>
+  <div class="field f-b sh-corner w-iris" data-lint="off" style="--in:8.75s; --dur:3.55s"><i></i></div>
+  <!-- background, 0–8.99s -->
+  <div class="bg now" style="--in:0s; --out:8.89s; --dur:9.44s"></div>
+  <!-- background, 8.99–12s -->
+  <div class="bg" style="--in:8.84s; --dur:3.16s"></div>
 
-  <!-- 0–9s: the lock screen fills up -->
+  <!-- 0–8.99s: the lock screen fills up -->
   <div class="scene top" style="--out:8.8s">
     <div class="lock">
       <div class="clock now" style="--in:.1s">7:02</div>
-      <div class="date rise" style="--in:.25s">Monday</div>
+      <div class="date rise" style="--in:0.21s">Monday</div>
       <div class="notifs">
         <div class="notif" style="--in:1.0s" data-sfx="ping"><i class="app">🗓️</i>
           <div><div class="n-head"><span>Calendar</span><time>now</time></div><p>Standup moved to 7:30</p></div></div>
         <div class="notif" style="--in:2.6s" data-sfx="ping"><i class="app">💬</i>
           <div><div class="n-head"><span>Client</span><time>now</time></div><p>quick call?</p></div></div>
-        <div class="notif" style="--in:3.9s" data-sfx="ping"><i class="app">💬</i>
+        <div class="notif" style="--in:3.93s" data-sfx="ping"><i class="app">💬</i>
           <div><div class="n-head"><span>Client</span><time>now</time></div><p>actually, can it be now?</p></div></div>
-        <div class="notif" style="--in:5.2s" data-sfx="ping"><i class="app">📧</i>
+        <div class="notif" style="--in:5.26s" data-sfx="ping"><i class="app">📧</i>
           <div><div class="n-head"><span>Mail</span><time>now</time></div><p>Re: Re: Fwd: final_FINAL</p></div></div>
       </div>
     </div>
   </div>
 
-  <!-- 9–12s: the good one -->
+  <!-- 8.99–12s: the good one -->
   <div class="scene center">
-    <div class="cap dark pop" style="--in:9.05s" data-sfx="swish"><span>the only notification I want:</span></div>
-    <div class="notif" style="--in:9.8s; align-self: stretch" data-sfx="cash"><i class="app">🧾</i>
+    <div class="cap dark pop" style="--in:8.99s" data-sfx="swish"><span>the only notification I want:</span></div>
+    <div class="notif" style="--in:9.78s; align-self: stretch" data-sfx="cash"><i class="app">🧾</i>
       <div><div class="n-head"><span>Invoices</span><time>now</time></div><p>Invoice #1042 was paid ✅</p></div></div>
   </div>
 

@@ -3174,7 +3174,7 @@ SHOTS.title = async (el, shot) => {
       if (!l.space) {
         l.group.scale.setScalar(size);
         scene.add(l.group);
-        const delay = (shot.first ? 0 : 0.25) + order * 0.14;
+        const delay = (shot.first ? 0 : 0.33) + order * 0.15; // the first lands .75s in, and they follow in step
         letters.push({ ...l, x: x + lw / 2, y: baseY, z: 0.35, delay, tilt: (rng(order + 5)() - 0.5) * 0.5 });
         order++;
       }
@@ -4424,8 +4424,8 @@ if (!navigator.webdriver) {
   <div class="shot" data-shot="mascot" style="--in:0s" data-do="wave"></div>
   <div class="shot" data-shot="desk" style="--in:3.4s" data-sfx="whoosh:enter"></div>
   <div class="shot" data-shot="mascot" style="--in:6.4s" data-do="present" data-prop="screen"></div>
-  <div class="shot" data-shot="title" style="--in:10.0s" data-text="Posted" data-sfx="pop:letter-1 pop:done"></div>
-  <div class="shot" data-shot="mascot" style="--in:14.0s" data-do="cheer" data-sfx="pop:land"></div>
+  <div class="shot" data-shot="title" style="--in:9.9s" data-text="Posted" data-sfx="pop:letter-1 pop:done"></div>
+  <div class="shot" data-shot="mascot" style="--in:13.9s" data-do="cheer" data-sfx="pop:land"></div>
 
   <!-- line 1, 0.2–3.4s -->
   <div class="scene narr center" style="--out:3.25s">
@@ -4438,20 +4438,20 @@ if (!navigator.webdriver) {
     <div class="say auto" style="--voice:3.4s"><span class="cc" style="--in:3.40s; --out:4.36s"><i style="--in:3.40s; --done:3.64s">This</i> <i style="--in:3.64s; --done:3.88s">plugin</i> <i style="--in:3.88s; --done:4.12s">does</i> <i style="--in:4.12s; --done:4.36s">them</i></span> <span class="cc" style="--in:4.36s; --out:5.58s"><i style="--in:4.36s; --done:4.60s">in</i> <i style="--in:4.60s; --done:4.84s">one</i> <i style="--in:4.84s; --done:5.08s">place.</i></span></div>
   </div>
 
-  <!-- line 3, 6.4–10.0s -->
-  <div class="scene narr center" style="--out:9.85s">
+  <!-- line 3, 6.4–9.9s -->
+  <div class="scene narr center" style="--out:9.75s">
     <div class="say auto" style="--voice:6.4s"><span class="cc" style="--in:6.40s; --out:7.36s"><i style="--in:6.40s; --done:6.64s">It</i> <i style="--in:6.64s; --done:6.88s">even</i> <i style="--in:6.88s; --done:7.12s">renders</i> <i style="--in:7.12s; --done:7.36s">your</i></span> <span class="cc" style="--in:7.36s; --out:7.60s"><i style="--in:7.36s; --done:7.60s">videos,</i></span> <span class="cc" style="--in:7.60s; --out:9.06s"><i style="--in:7.60s; --done:7.84s">right</i> <i style="--in:7.84s; --done:8.08s">on</i> <i style="--in:8.08s; --done:8.32s">your</i> <i style="--in:8.32s; --done:8.56s">machine.</i></span></div>
   </div>
 
-  <!-- line 4, 10.0–14.0s -->
-  <div class="scene narr center" style="--out:13.85s">
-    <div class="say auto" style="--voice:10.0s"><span class="cc" style="--in:10.00s; --out:10.96s"><i style="--in:10.00s; --done:10.24s">Then</i> <i style="--in:10.24s; --done:10.48s">sends</i> <i style="--in:10.48s; --done:10.72s">them</i> <i style="--in:10.72s; --done:10.96s">to</i></span> <span class="cc" style="--in:10.96s; --out:11.20s"><i style="--in:10.96s; --done:11.20s">TikTok,</i></span> <span class="cc" style="--in:11.20s; --out:11.44s"><i style="--in:11.20s; --done:11.44s">Reels,</i></span> <span class="cc" style="--in:11.44s; --out:12.40s"><i style="--in:11.44s; --done:11.68s">and</i> <i style="--in:11.68s; --done:11.92s">Shorts</i> <i style="--in:11.92s; --done:12.16s">when</i> <i style="--in:12.16s; --done:12.40s">you</i></span> <span class="cc" style="--in:12.40s; --out:13.14s"><i style="--in:12.40s; --done:12.64s">approve.</i></span></div>
+  <!-- line 4, 9.9–13.9s -->
+  <div class="scene narr center" style="--out:13.75s">
+    <div class="say auto" style="--voice:9.9s"><span class="cc" style="--in:9.90s; --out:10.86s"><i style="--in:9.90s; --done:10.14s">Then</i> <i style="--in:10.14s; --done:10.38s">sends</i> <i style="--in:10.38s; --done:10.62s">them</i> <i style="--in:10.62s; --done:10.86s">to</i></span> <span class="cc" style="--in:10.86s; --out:11.10s"><i style="--in:10.86s; --done:11.10s">TikTok,</i></span> <span class="cc" style="--in:11.10s; --out:11.34s"><i style="--in:11.10s; --done:11.34s">Reels,</i></span> <span class="cc" style="--in:11.34s; --out:12.30s"><i style="--in:11.34s; --done:11.58s">and</i> <i style="--in:11.58s; --done:11.82s">Shorts</i> <i style="--in:11.82s; --done:12.06s">when</i> <i style="--in:12.06s; --done:12.30s">you</i></span> <span class="cc" style="--in:12.30s; --out:13.04s"><i style="--in:12.30s; --done:12.54s">approve.</i></span></div>
   </div>
 
-  <!-- line 5, 14.0s–end -->
+  <!-- line 5, 13.9s–end -->
   <div class="scene narr center">
-    <div class="end"><div class="cap hl pop" style="--in:14.0s" data-sfx="chime"><span>free on GitHub · link in bio</span></div></div>
-    <div class="say auto" style="--voice:14.0s"><span class="cc" style="--in:14.00s; --out:14.96s"><i style="--in:14.00s; --done:14.24s">Free</i> <i style="--in:14.24s; --done:14.48s">and</i> <i style="--in:14.48s; --done:14.72s">open</i> <i style="--in:14.72s; --done:14.96s">source.</i></span> <span class="cc" style="--in:14.96s; --out:16.18s"><i style="--in:14.96s; --done:15.20s">Link</i> <i style="--in:15.20s; --done:15.44s">in</i> <i style="--in:15.44s; --done:15.68s">bio.</i></span></div>
+    <div class="end"><div class="cap hl pop" style="--in:13.9s" data-sfx="chime"><span>free on GitHub · link in bio</span></div></div>
+    <div class="say auto" style="--voice:13.9s"><span class="cc" style="--in:13.90s; --out:14.86s"><i style="--in:13.90s; --done:14.14s">Free</i> <i style="--in:14.14s; --done:14.38s">and</i> <i style="--in:14.38s; --done:14.62s">open</i> <i style="--in:14.62s; --done:14.86s">source.</i></span> <span class="cc" style="--in:14.86s; --out:16.08s"><i style="--in:14.86s; --done:15.10s">Link</i> <i style="--in:15.10s; --done:15.34s">in</i> <i style="--in:15.34s; --done:15.58s">bio.</i></span></div>
   </div>
 
 </body>

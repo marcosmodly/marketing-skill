@@ -6,6 +6,11 @@
 
   Every tip must be correct and specific; number 1 is the strongest. A
   "save this" sticker up front is what makes this format get saved.
+
+  On the beat at 122.75 BPM: a beat is 0.49s. Recorded music takes its tempo from
+  the cuts and the sounds, so after changing times run onbeat.py on the page: it
+  puts everything back on the beat.
+
   Page conventions (canvas, safe area, timing vars, backgrounds, data-sfx
   cues, music, assets): see the comment at the top of promo.html.
 -->
@@ -896,41 +901,41 @@
 </head>
 <body class="fyp" data-duration="16" data-drop="2.0" data-music="percussion" data-energy="3">
   <div class="field f-a sh-disc first" data-lint="off" style="--in:0s; --dur:2.3s"><i></i></div>
-  <div class="field f-b sh-arches w-iris" data-lint="off" style="--in:1.8s; --dur:12.7s"><i></i></div>
-  <div class="field f-a sh-ring w-right" data-lint="off" style="--in:14.0s; --dur:2.3s"><i></i></div>
+  <div class="field f-b sh-arches w-iris" data-lint="off" style="--in:1.76s; --dur:12.76s"><i></i></div>
+  <div class="field f-a sh-ring w-right" data-lint="off" style="--in:13.98s; --dur:2.32s"><i></i></div>
   <!-- background, 0–2s -->
-  <div class="bg now" style="--in:0s; --out:1.8s; --dur:2.45s"></div>
-  <!-- background, 2–14.2s -->
-  <div class="bg" style="--in:1.75s; --out:14.0s; --dur:12.9s"></div>
-  <!-- background, 14.2–16s -->
-  <div class="bg" style="--in:13.95s; --dur:2.05s"></div>
+  <div class="bg now" style="--in:0s; --out:1.9s; --dur:2.45s"></div>
+  <!-- background, 2–14.22s -->
+  <div class="bg" style="--in:1.85s; --out:14.12s; --dur:12.82s"></div>
+  <!-- background, 14.22–16s -->
+  <div class="bg" style="--in:14.07s; --dur:1.93s"></div>
 
   <!-- 0–2s: the promise -->
   <div class="scene center" style="--out:1.9s">
     <div class="sticker yellow now" style="--in:.1s" data-sfx="pop">save this 📌</div>
-    <div class="cap now" style="--in:.45s; margin-top: 30px" data-sfx="swish"><span>5 ways to get paid faster</span></div>
+    <div class="cap now" style="--in:0.53s; margin-top: 30px" data-sfx="swish"><span>5 ways to get paid faster</span></div>
   </div>
 
-  <!-- 2–14.2s: 5 to 1 -->
-  <div class="scene center" style="--out:14.0s">
+  <!-- 2–14.22s: 5 to 1 -->
+  <div class="scene center" style="--out:14.02s">
     <div class="stack">
-      <div class="tip swap" style="--in:2.05s; --out:4.1s"><div class="stamp" style="--in:2.05s" data-sfx="pop">#5</div>
+      <div class="tip swap" style="--in:2s; --out:4.1s"><div class="stamp" style="--in:2s" data-sfx="pop">#5</div>
         <div class="cap"><span>send it the day you finish</span></div></div>
       <div class="tip swap" style="--in:4.2s; --out:6.3s"><div class="stamp" style="--in:4.2s" data-sfx="pop">#4</div>
         <div class="cap"><span>ask for a deposit up front</span></div></div>
       <div class="tip swap" style="--in:6.4s; --out:8.5s"><div class="stamp" style="--in:6.4s" data-sfx="pop">#3</div>
         <div class="cap"><span>put the due date in the subject line</span></div></div>
-      <div class="tip swap" style="--in:8.6s; --out:11.1s; --roll:10.0s" data-sfx="drumroll:roll"><div class="stamp" style="--in:8.6s" data-sfx="pop">#2</div>
+      <div class="tip swap" style="--in:8.6s; --out:11.08s; --roll:10.0s" data-sfx="drumroll:roll"><div class="stamp" style="--in:8.6s" data-sfx="pop">#2</div>
         <div class="cap"><span>make paying one click</span></div></div>
-      <div class="tip swap" style="--in:11.55s"><div class="stamp ok" style="--in:11.55s" data-sfx="boom">#1</div>
+      <div class="tip swap" style="--in:11.53s"><div class="stamp ok" style="--in:11.53s" data-sfx="boom">#1</div>
         <div class="cap hl"><span>turn on automatic reminders</span></div></div>
     </div>
   </div>
-  <div class="flash" style="--in:11.55s"></div>
+  <div class="flash" style="--in:11.53s"></div>
 
-  <!-- 14.2–16s: which first -->
+  <!-- 14.22–16s: which first -->
   <div class="scene center">
-    <div class="cap pop" style="--in:14.25s" data-sfx="pop"><span>which one are you trying first? 👇</span></div>
+    <div class="cap pop" style="--in:14.22s" data-sfx="pop"><span>which one are you trying first? 👇</span></div>
   </div>
 
 </body>
