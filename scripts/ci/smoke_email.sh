@@ -102,6 +102,28 @@ expect "a draft that fails the check is never sent" "wait  max@loch.example: fai
 expect "a draft addressed to someone else is never sent" "not this row's address"
 expect "a row with no address is never sent" "wait  linkedin.com/in/ray-cove: no real email address"
 
+# one person, two rows: one email
+with_mode approve
+printf 'To: dana@fernbank.example\n%s\n' "$(tail -n +2 "$tmp/q/state/outreach/a.md")" > "$tmp/q/state/outreach/twice.md"
+echo '| 2026-11-12 | Dana@Fernbank.example | Dana Kim, Fernbank | revops | Approved | B | | Thu 2026-11-12, 9:20am America/New_York | state/outreach/twice.md |' >> "$tmp/q/state/outreach-log.md"
+out=$(python3 scripts/outreach_queue.py --plugin-root "$tmp/q" --now $now)
+expect "two rows for one address send one email" "Send now (1):"
+expect "and say why the other waits" "wait  Dana@Fernbank.example: another row for this address goes out in this run"
+sed -i "s#| Approved | A | | Thu 2026-11-12, 9:10am America/New_York | state/outreach/a.md, draft:r-1, touch:1 |#| Sent | A | | | state/outreach/a.md, touch:1, sent:2026-11-12 |#" "$tmp/q/state/outreach-log.md"
+out=$(python3 scripts/outreach_queue.py --plugin-root "$tmp/q" --now 2026-12-01T20:00:00+00:00)
+expect "an address emailed in another row waits" "wait  Dana@Fernbank.example: another row emailed this address on 2026-11-12 (not again within 90 days)"
+out=$(python3 scripts/outreach_queue.py --plugin-root "$tmp/q" --now 2027-03-01T20:00:00+00:00)
+expect "until the re-contact window has passed" "SEND  Dana@Fernbank.example"
+printf '\n## Suppression Rules\n- Nobody again within 14 days of their last email.\n' >> "$tmp/q/references/outreach-strategy.md"
+out=$(python3 scripts/outreach_queue.py --plugin-root "$tmp/q" --now 2026-12-01T20:00:00+00:00)
+expect "which the strategy file sets" "SEND  Dana@Fernbank.example"
+# a follow-up is the same row again, so its own earlier email doesn't hold it back
+with_mode approve
+sed -i "s#draft:r-1, touch:1#sent:2026-11-06, draft:r-1, touch:2#" "$tmp/q/state/outreach-log.md"
+out=$(python3 scripts/outreach_queue.py --plugin-root "$tmp/q" --now $now)
+expect "a follow-up in the same row still goes" "SEND  dana@fernbank.example"
+
+with_mode auto
 sed -i "s/^- Sending domain checked: yes/- Sending domain checked: no/" "$tmp/q/references/outreach-strategy.md"
 out=$(python3 scripts/outreach_queue.py --plugin-root "$tmp/q" --now $now)
 expect "auto mode needs the sending domain confirmed" "BLOCKED  the sending domain's SPF, DKIM, and DMARC aren't confirmed"

@@ -675,6 +675,7 @@ state/
   clients/                # one profile per client (look, sound, contact details, notes); kept out of git
 scripts/
   publish_webhook.py     # stdlib-only webhook sender (see --help)
+  http_send.py           # how both publish scripts reach the network: a redirect is a failed send, and credentials stay out of previews
   publish_direct.py      # stdlib-only direct-to-platform scaffold (LinkedIn/X/Meta/Reddit/Discord/Slack/Telegram/dev.to/YouTube/Instagram/TikTok), needs your own API credentials (see --help); --metrics reads a post's numbers back
   email_check.py         # stdlib-only: checks drafted cold emails (length, subject, filler openers, placeholders, opt-out, address) and email sequences before they're queued
   outreach_queue.py      # stdlib-only: which queued cold emails may be sent now under your sending mode (drafts / approve / auto), and why the rest wait

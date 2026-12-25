@@ -250,8 +250,8 @@ function mouthSheet(file, info, out, face) {
   if (loud.length < 4 || quiet.length < 4) return null;
   const [x, y, w, h] = face;
   const seen = F.asSeen(file);
-  const chain = times.map((t, i) => `[${i}:v]trim=end_frame=1,crop=iw*${w}:ih*${h}:iw*${x}:ih*${y},scale=360:360:force_original_aspect_ratio=decrease,${seen},pad=360:360:(ow-iw)/2:(oh-ih)/2,`
-    + `drawtext=text='${i < 4 ? 'loud' : 'quiet'} ${t.toFixed(2)}s':x=8:y=8:fontsize=24:fontcolor=white:box=1:boxcolor=black@0.6:boxborderw=6[m${i}]`).join(';');
+  const chain = times.map((t, i) => `[${i}:v]trim=end_frame=1,crop=iw*${w}:ih*${h}:iw*${x}:ih*${y},scale=360:360:force_original_aspect_ratio=decrease,${seen},pad=360:360:(ow-iw)/2:(oh-ih)/2`
+    + `${F.caption(`${i < 4 ? 'loud' : 'quiet'} ${t.toFixed(2)}s`, { size: 24 })}[m${i}]`).join(';');
   const r = spawnSync('ffmpeg', ['-y', '-v', 'error', ...times.flatMap((t) => ['-ss', t.toFixed(3), '-i', file]), '-filter_complex',
     `${chain};[m0][m1][m2][m3]hstack=inputs=4[u];[m4][m5][m6][m7]hstack=inputs=4[d];[u][d]vstack[o]`, '-map', '[o]', '-frames:v', '1', '-q:v', '3', out], { encoding: 'utf8' });
   if (r.status !== 0) fail(`couldn't write ${out}: ${r.stderr.trim().split('\n').pop()}`);

@@ -121,6 +121,9 @@ command below.
      `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/publish_webhook.py --payload-file <tmp-path> --confirmed`
      to actually send. The script refuses to run without one of those two
      flags — there is no default-sends behavior to be careful about.
+   - **A redirect is a failed send.** If the script says the address moved
+     or answered with a redirect, nothing more is sent: tell the user where
+     it points, and send there only once they've approved that address.
    - Remove the temporary file afterward regardless of outcome.
    - If the source was a calendar row, update it to `Sent` in
      `state/content-calendar.md` immediately after a successful send
@@ -132,7 +135,8 @@ command below.
      else: Reddit, dev.to, LinkedIn, X, a Discord message), with the
      Go/No-Go verdict it went out under if it came from
      `community-post-generator`. Without that link its numbers can't be
-     looked up later. For a webhook hand-off, ask the user for the link
+     looked up later (`publish_direct.py --metrics --post-id <link> --log`
+     fills them in for X, Reddit, dev.to, and videos). For a webhook hand-off, ask the user for the link
      once it's live.
    - **Alternate path (optional, not the default): Make MCP.** If a Make
      MCP connector is connected in this session (tools like

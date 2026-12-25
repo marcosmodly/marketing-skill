@@ -23,6 +23,13 @@ or `--confirmed` (actually sends) — there's no default-sends behavior:
 echo '{"hello": "world"}' | python3 scripts/publish_webhook.py --dry-run
 ```
 
+`--header "X-Api-Key: ..."` adds a header your endpoint needs; the preview
+hides its value when the name says it's a credential. If the address
+answers with a redirect, the send counts as failed and the script says
+where it points: a redirect loses the payload, so what comes back after
+one isn't proof that anything arrived. (Google Apps Script always answers
+with a redirect after taking a post. That one is recognized and works.)
+
 If you have a **Make** MCP connector connected in your session (tools
 like `scenarios_run`), `publish-pipeline` can call it directly instead of
 the webhook script — mention that preference when the skill asks how to
@@ -38,13 +45,15 @@ lists what each platform needs. **Read the script's module docstring
 before using it.** It was written without a connected account or live
 credentials for any of these platforms to test against, so it's
 best-effort against each platform's last publicly documented API, not a
-verified integration — confirm the endpoint is still current against that
-platform's own developer docs (developers.linkedin.com, developer.x.com,
+verified integration (`scripts/ci/smoke_send.py` really sends each kind of
+post, but to a stand-in that answers as the platform's docs say it
+does) — confirm the endpoint is still current against that
+platform's own developer docs (developers.linkedin.com, docs.x.com,
 developers.facebook.com, Reddit's own API docs, Discord's own API docs,
 Slack's own API docs, Telegram's own Bot API docs at
 core.telegram.org/bots/api, and developers.forem.com/api for dev.to),
-confirm you actually have write-access API scope (X in particular gates
-this behind a paid tier, Reddit closed instant self-service app
+confirm you actually have write-access API scope (X charges for each
+post, see below; Reddit closed instant self-service app
 registration in late 2025 for a manual approval queue — existing approved
 apps still work, and Slack may need a Workspace Owner/Admin to approve the
 app a webhook requires — see below), and do one manual `--confirmed` test
@@ -69,6 +78,11 @@ no OAuth flow, no webhook URL, the simplest credential shape of the eight.
 For Reddit, a successful response doesn't guarantee the post survives that
 subreddit's AutoModerator — see [Community posts](community-posting.md)
 before sending anything for real.
+
+**X bills every request.** On its pay-per-use plan a post costs $0.015,
+one with a link in it $0.20, and reading a post back for `--metrics`
+$0.005 (X's price list in December 2026; check
+[the current one](https://docs.x.com/x-api/getting-started/pricing)).
 
 **Discord is one of the easiest to actually set up** — a webhook needs no
 OAuth app review at all, just `MANAGE_WEBHOOKS` permission on the channel
@@ -220,7 +234,11 @@ chosen in its app.
 --metrics --post-id <id>` reads a posted video's views, average watch,
 likes, comments, shares, and saves (read-only, so it needs no
 `--confirmed`) and prints the cells for `state/video-log.md`; add `--log`
-and it writes them into the row whose Link / ID holds that video. Every
+and it writes them into the row whose Link / ID holds that video. For a
+Reel it fills in the 3-second hold too, from Instagram's skip rate (the
+share who left in the first three seconds, which Meta marks as an
+estimate); the other platforms don't hand that number out, so it's typed
+in from their apps. Every
 send prints a `Posted:` line with the new post's ID and link, which is
 what goes in that column (TikTok's is the exception: it returns a
 publish ID, so take the video ID from the post's link). Like the rest of
@@ -230,13 +248,12 @@ needs the `yt-analytics.readonly` scope.
 
 **How a post did:** the same `--metrics` works for `--platform reddit`
 (score, upvote ratio, comments, and whether it was removed and by whom:
-a moderator, AutoMod, or Reddit's spam filter) and `--platform devto`
-(reactions, comments, and views), with the post's link or ID as
-`--post-id` and the same credentials as posting. `--log` writes those
-into `state/post-log.md`. LinkedIn and X have no metrics path here: X's
-read API is a paid tier, and LinkedIn's post statistics need its
-Community Management API approval, so paste their numbers into the log
-by hand.
+a moderator, AutoMod, or Reddit's spam filter), `--platform devto`
+(reactions, comments, and views), and `--platform x` (likes, replies, and
+views), with the post's link or ID as `--post-id` and the same
+credentials as posting. `--log` writes those into `state/post-log.md`.
+LinkedIn has no metrics path here: its post statistics need its Community
+Management API approval, so paste its numbers into the log by hand.
 
 **The numbers:** `python3 scripts/results.py` reads the three logs and
 prints what they add up to: posts and removals by community and by the

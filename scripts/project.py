@@ -12,7 +12,8 @@ It looks at the folder the user is working in (not this plugin's folder):
   where it lives                      homepage and repository fields, the git
                                       remote, a landing page's <title> and
                                       meta description
-  what's new                          the top of CHANGELOG, the latest git commits
+  what's new                          CHANGELOG's newest release (what isn't released
+                                      yet is listed apart), the latest git commits
   what's there to show                screenshots, screen recordings, logos, and
                                       other pictures and clips in the project
   what's been decided already         the Project, Target Audience, and Video
@@ -30,6 +31,7 @@ What it prints is what the files say, not facts about the product: the
 skill confirms it with the user before using any of it.
 """
 import argparse
+import html
 import json
 import os
 import re
@@ -61,6 +63,32 @@ def first(*values):
     return ""
 
 
+def uncoded(markdown):
+    """Markdown without its code blocks and comments, where a line starting with # isn't a heading."""
+    text = re.sub(r"^[ \t]*(`{3,}|~{3,})[^\n]*\n.*?(?:^[ \t]*\1[`~]*[ \t]*$|\Z)", "", markdown, flags=re.M | re.S)
+    return re.sub(r"<!--.*?-->", "", text, flags=re.S)
+
+
+def plain(markup):
+    """The words of a heading, a title, or a paragraph: no tags, badges, link addresses, or entities."""
+    image = r"!\[([^\]]*)\]\([^)]*\)|<img\b[^>]*?(?:\balt=[\"']([^\"']*)[\"'][^>]*)?>"
+    text = re.sub(r"\[!\[[^\]]*\]\([^)]*\)\]\([^)]*\)|" + image, " ", markup)
+    if not re.search(r"\w", re.sub(r"<[^>]+>", "", text)):  # a logo and nothing else: its alt text is the name
+        text = first(*(m.group(1) or m.group(2) for m in re.finditer(image, markup)))
+    text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", re.sub(r"<[^>]+>", " ", text))
+    text = re.sub(r"[*`]|(?<!\w)_+|_+(?!\w)", "", text)  # emphasis goes, the _ in my_app stays
+    return re.sub(r"\s+", " ", html.unescape(text)).strip()
+
+
+def toml_text(block, *keys):
+    """The first of these keys that holds a string in a block of TOML."""
+    for key in keys:
+        m = re.search(r"""^[ \t]*%s[ \t]*=[ \t]*(?:"((?:[^"\\]|\\.)*)"|'([^']*)')""" % re.escape(key), block, re.M | re.I)
+        if m and (m.group(1) or m.group(2)):
+            return (m.group(1) or m.group(2)).replace('\\"', '"')
+    return ""
+
+
 def manifests(root):
     """Name, description, homepage, and repository from the project's package manifests."""
     found = {}
@@ -76,16 +104,12 @@ def manifests(root):
             }
         except (ValueError, AttributeError):
             pass
-    for name, section in (("pyproject.toml", "project"), ("Cargo.toml", "package")):
-        path = os.path.join(root, name)
-        if not os.path.isfile(path):
-            continue
-        text = read(path)
-        block = re.search(r"^\[%s\]\s*$(.*?)(?=^\[|\Z)" % re.escape(section), text, re.M | re.S)
-        if not block:
-            continue
-        field = lambda k: (re.search(r'^\s*%s\s*=\s*["\'](.+?)["\']' % k, block.group(1), re.M) or [None, ""])[1]
-        found[name] = {"name": field("name"), "description": field("description"), "homepage": field("homepage"), "repository": field("repository")}
+    for name, *sections in (("pyproject.toml", "project", "project.urls", "tool.poetry"), ("Cargo.toml", "package")):
+        text = read(os.path.join(root, name))
+        block = "\n".join(b for s in sections for b in re.findall(r"^\[%s\][ \t]*$(.*?)(?=^\[|\Z)" % re.escape(s), text, re.M | re.S))
+        if block:
+            found[name] = {"name": toml_text(block, "name"), "description": toml_text(block, "description"),
+                           "homepage": toml_text(block, "homepage"), "repository": toml_text(block, "repository", "source")}
     cj = os.path.join(root, "composer.json")
     if os.path.isfile(cj):
         try:
@@ -107,20 +131,21 @@ def manifests(root):
 
 
 def readme(root):
-    """The README's title and its first real paragraph (badges and images skipped)."""
+    """The README's title and its first real paragraph (code, badges, images, and lists skipped)."""
     for name in sorted(os.listdir(root)):
         if re.match(r"readme(\.(md|markdown|rst|txt))?$", name, re.I):
-            text = read(os.path.join(root, name), 60_000)
-            title = (re.search(r"^#\s+(.+)$", text, re.M) or [None, ""])[1].strip()
+            text = uncoded(read(os.path.join(root, name), 60_000))
+            heads = [m for kind in (r"^#[ \t]+([^\n]+?)(?:[ \t]+#+)?[ \t]*$", r"<h1\b[^>]*>(.*?)</h1>", r"^(\w[^\n]*)\n={3,}[ \t]*$")
+                     for m in re.finditer(kind, text, re.M | re.S | re.I)]
+            title = first(*(plain(m.group(1)) for m in sorted(heads, key=lambda m: m.start())))
             para = ""
             for block in re.split(r"\n\s*\n", text):
-                b = block.strip()
-                if not b or b.startswith(("#", "[!", "![", "<", "```", "|", "---", "```")):
+                b = re.sub(r"^>[ \t]?", "", block.strip(), flags=re.M).strip()
+                if b.startswith(("#", "[!", "![", "<", "|", "---", "===")) or re.match(r"[-*+][ \t]|\d+\.[ \t]", b) or re.search(r"\n[=-]{3,}[ \t]*$", b):
                     continue
-                if re.fullmatch(r"(\[!\[.*?\]\(.*?\)\]\(.*?\)\s*)+", b):
-                    continue
-                para = re.sub(r"\s+", " ", re.sub(r"[*_`]|\[([^\]]+)\]\([^)]+\)", r"\1", b))[:400]
-                break
+                para = plain(b)[:400]
+                if para:
+                    break
             return {"file": name, "title": title, "summary": para}
     return {}
 
@@ -130,27 +155,38 @@ def landing(root):
     for rel in ("index.html", "public/index.html", "site/index.html", "docs/index.html", "web/index.html", "src/index.html"):
         path = os.path.join(root, rel)
         if os.path.isfile(path):
-            html = read(path, 100_000)
-            title = (re.search(r"<title>(.*?)</title>", html, re.I | re.S) or [None, ""])[1].strip()
-            desc = (re.search(r'<meta[^>]+name=["\']description["\'][^>]+content=["\'](.*?)["\']', html, re.I | re.S) or [None, ""])[1].strip()
+            page = read(path, 100_000)
+            title = plain((re.search(r"<title\b[^>]*>(.*?)</title>", page, re.I | re.S) or [None, ""])[1])
+            desc = ""
+            for tag in re.findall(r"""<meta\b(?:[^>"']|"[^"]*"|'[^']*')*>""", page, re.I):
+                meta = {k.lower(): a or b for k, a, b in re.findall(r"""([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')""", tag)}
+                if meta.get("name", "").lower() == "description":
+                    desc = re.sub(r"\s+", " ", html.unescape(meta.get("content", ""))).strip()
+                    break
             if title or desc:
-                return {"file": rel, "title": re.sub(r"\s+", " ", title), "description": re.sub(r"\s+", " ", desc)}
+                return {"file": rel, "title": title, "description": desc}
     return {}
 
 
 def changelog(root):
-    """The newest section of the changelog: its heading and first few bullets."""
+    """The changelog's newest release, its heading and first few bullets, and what's waiting for the next."""
     for name in sorted(os.listdir(root)):
         if re.match(r"(changelog|changes|history|releases)(\.md)?$", name, re.I):
-            text = read(os.path.join(root, name), 80_000)
+            text = uncoded(read(os.path.join(root, name), 80_000))
             heads = list(re.finditer(r"^##?\s+(.+)$", text, re.M))
+            unreleased = []
             for i, h in enumerate(heads):
                 if re.search(r"changelog|^history$", h.group(1), re.I):
                     continue
                 end = heads[i + 1].start() if i + 1 < len(heads) else len(text)
                 bullets = [re.sub(r"\s+", " ", re.sub(r"[*_`]", "", b)).strip()[:160]
                            for b in re.findall(r"^[-*]\s+(.+(?:\n(?![-*#]).+)*)", text[h.end():end], re.M)][:4]
-                return {"file": name, "latest": h.group(1).strip(), "bullets": bullets}
+                if re.search(r"\bunreleased\b", h.group(1), re.I):
+                    unreleased = bullets
+                    continue
+                return {"file": name, "latest": h.group(1).strip(), "bullets": bullets, "unreleased": unreleased}
+            if unreleased:
+                return {"file": name, "latest": "", "bullets": [], "unreleased": unreleased}
     return {}
 
 
@@ -278,8 +314,10 @@ def report(info):
     if info["links"]:
         out.append(f"- Links: {', '.join(info['links'])}")
     c = info["changelog"]
-    if c:
+    if c.get("latest"):
         out.append(f"- What's new ({c['file']}): {c['latest']}" + "".join(f"\n  - {b}" for b in c["bullets"]))
+    if c.get("unreleased"):
+        out.append(f"- Waiting for the next release ({c['file']}), so not out yet:" + "".join(f"\n  - {b}" for b in c["unreleased"]))
     g = info["git"]
     if g.get("commits"):
         out.append("- Latest commits:" + "".join(f"\n  - {x}" for x in g["commits"][:5]))

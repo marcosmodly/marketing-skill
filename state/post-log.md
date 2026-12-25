@@ -7,7 +7,7 @@
 > general advice. Videos go in `state/video-log.md` instead.
 > `community-post-generator` and `publish-pipeline` add a row when a post
 > goes out (or when you tell them one did), and the numbers are filled in
-> by `scripts/publish_direct.py --metrics --log` (Reddit and dev.to) or
+> by `scripts/publish_direct.py --metrics --log` (Reddit, dev.to, and X) or
 > pasted from the platform. Safe to hand-edit: add a row, correct a
 > number, delete a test.
 >
@@ -26,9 +26,9 @@
 > sources, `No-Go` if it went out anyway, or blank. `Link / ID` is the
 > post's URL or platform ID (the `Posted:` line `publish_direct.py` prints).
 > `Removed` is `no`, or who removed it: `moderator`, `automod`, `reddit`
-> (site-wide spam filter), or `deleted` (by you). `Score` is upvotes (or
-> reactions on dev.to), `Ratio` Reddit's upvote ratio, `Views` where the
-> platform shows them. Leave a cell blank when the platform doesn't report
+> (site-wide spam filter), or `deleted` (by you). `Score` is upvotes
+> (reactions on dev.to, likes on X), `Ratio` Reddit's upvote ratio, `Views`
+> where the platform shows them. Leave a cell blank when the platform doesn't report
 > it, never guess. Escape `|` as `\|` and keep each cell to one line.
 
 | Posted | Platform | Where | Post | Skill | Verdict | Link / ID | Removed | Score | Ratio | Comments | Views | Updated |

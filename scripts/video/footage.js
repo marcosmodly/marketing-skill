@@ -22,6 +22,16 @@ function everyFrame() {
   return passthrough;
 }
 
+// Words on a picture, as the end of a chain of filters. Some builds of ffmpeg can't write (drawtext needs a
+// font, and since version 6.1 a library that many leave out), so it's tried once: a sheet without its
+// labels still beats no sheet.
+let writes = null;
+function canWrite() {
+  if (writes === null) writes = run('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'color=s=64x64:d=0.1', '-vf', 'drawtext=text=a', '-frames:v', '1', '-f', 'null', '-']).status === 0;
+  return writes;
+}
+const caption = (text, { x = 8, size = 22 } = {}) => (canWrite() ? `,drawtext=text='${text}':x=${x}:y=${x}:fontsize=${size}:fontcolor=white:box=1:boxcolor=black@0.6:boxborderw=6` : '');
+
 // The EXIF orientation of a JPEG (1 is upright), read from its APP1 segment.
 function jpegOrientation(file) {
   try {
@@ -345,11 +355,11 @@ function lookSheet(file, info, out, count = 6) {
   const tall = info.height >= info.width;
   const tw = tall ? 300 : 480;
   const seen = asSeen(file);
-  const chain = times.map((t, i) => `[${i}:v]trim=end_frame=1,split[a${i}][b${i}];[a${i}]scale=${tw}:-2,${seen},drawtext=text='${t.toFixed(1)}s':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6:boxborderw=6[f${i}];`
+  const chain = times.map((t, i) => `[${i}:v]trim=end_frame=1,split[a${i}][b${i}];[a${i}]scale=${tw}:-2,${seen}${caption(`${t.toFixed(1)}s`, { x: 10 })}[f${i}];`
     + `[b${i}]crop=iw*0.5:iw*0.5:(iw-ow)/2:(ih-oh)*0.3,scale=${tw}:${tw},${seen}[z${i}];[f${i}][z${i}]vstack[t${i}]`).join(';');
   const r = run('ffmpeg', ['-y', '-v', 'error', ...args, '-filter_complex', `${chain};${times.map((_, i) => `[t${i}]`).join('')}hstack=inputs=${count}[o]`, '-map', '[o]', '-frames:v', '1', '-q:v', '3', out]);
   if (r.status !== 0) throw new Error(`couldn't write ${out}: ${String(r.stderr).trim().split('\n').pop()}`);
   return times;
 }
 
-module.exports = { TO_VIDEO, TO_JPEG, VIDEO_LABELS, colorOf, asSeen, keepColor, everyFrame, probe, sizeOf, upright, grays, difference, changes, stills, crop, detail, envelope, flashing, hearing, lookSheet, mean, median, spread };
+module.exports = { TO_VIDEO, TO_JPEG, VIDEO_LABELS, colorOf, asSeen, keepColor, everyFrame, probe, sizeOf, upright, canWrite, caption, grays, difference, changes, stills, crop, detail, envelope, flashing, hearing, lookSheet, mean, median, spread };

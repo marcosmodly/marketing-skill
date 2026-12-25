@@ -173,24 +173,17 @@ function design(file, changes) {
 }
 
 // One frame from the middle of each shot, labeled with its number and time, tiled into sheets of
-// up to 30. Without ffmpeg's drawtext, the frames go unlabeled (the numbers are in reading order).
+// up to 30. Where ffmpeg can't write, the frames go unlabeled (the numbers are in reading order).
 function sheets(file, shots, dir, wide) {
   const pick = shots.length <= MAX_FRAMES ? shots : Array.from({ length: MAX_FRAMES }, (_, i) => shots[Math.floor((i * shots.length) / MAX_FRAMES)]);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'reference-'));
   const [w, cols] = wide ? [400, 5] : [216, 8];
-  let labeled = true;
   const seen = F.asSeen(file);
   pick.forEach((s, i) => {
     const at = s.start + Math.min(s.length * 0.5, Math.max(0.05, s.length - 0.1));
     const out = path.join(tmp, `${String(i + 1).padStart(3, '0')}.jpg`);
     const label = `#${s.n}  ${clock(s.start)}  ${s.length.toFixed(1)}s${s.from === 'transition' ? '  ~' : ''}`.replace(/:/g, '\\:');
-    const base = ['-v', 'error', '-y', '-ss', String(at), '-i', file, '-frames:v', '1'];
-    const text = `drawtext=text='${label}':x=8:y=8:fontsize=${wide ? 20 : 16}:fontcolor=white:box=1:boxcolor=black@0.7:boxborderw=6`;
-    let run = labeled ? ffmpeg([...base, '-vf', `scale=${w}:-2,${seen},${text}`, out]) : null;
-    if (!run || run.status !== 0) {
-      labeled = false;
-      run = ffmpeg([...base, '-vf', `scale=${w}:-2,${seen}`, out]);
-    }
+    ffmpeg(['-v', 'error', '-y', '-ss', String(at), '-i', file, '-frames:v', '1', '-vf', `scale=${w}:-2,${seen}${F.caption(label, { size: wide ? 20 : 16 })}`, out]);
   });
   const per = cols * (wide ? 6 : 4);
   const files = [];
@@ -203,7 +196,7 @@ function sheets(file, shots, dir, wide) {
     if (fs.existsSync(out)) files.push(out);
   }
   fs.rmSync(tmp, { recursive: true, force: true });
-  return { files, labeled, sampled: pick.length < shots.length ? pick.length : null };
+  return { files, labeled: F.canWrite(), sampled: pick.length < shots.length ? pick.length : null };
 }
 
 function analyse(file, dir) {

@@ -428,8 +428,8 @@ function checkVideo(file, { clip = false, sheet } = {}) {
       if (!clip) for (const f of soundFindings(F.hearing(file))) add(...f);
     }
   } else if (!clip) add('fix', 'no sound at all', '', 'a feed video without sound reads as unfinished');
-  if (sheet) F.lookSheet(file, info, sheet);
-  return { findings: out, eyes: EYES[clip ? 'clip' : 'video'], info, cuts: cuts.length, seconds };
+  const shown = sheet ? F.lookSheet(file, info, sheet) : [];
+  return { findings: out, eyes: EYES[clip ? 'clip' : 'video'], shown, info, cuts: cuts.length, seconds };
 }
 
 // ---- output
@@ -439,7 +439,8 @@ function print(name, r) {
   console.log(`${name}: ${fixes.length ? `${fixes.length} to fix` : 'nothing to fix'}${looks.length ? `, ${looks.length} to look at` : ''}`);
   for (const f of [...fixes, ...looks]) console.log(`  ${f.level === 'fix' ? 'Fix ' : 'Look'}  ${f.tell}${f.where ? ` (${f.where})` : ''}\n        ${f.fix}`);
   if (r.eyes) {
-    console.log(`  By eye${r.sheet ? `, in ${r.sheet} and in the video itself` : ', since these can\'t be measured'}:`);
+    const when = r.sheet && !F.canWrite() ? ` (frames at ${r.shown.map((t) => `${t.toFixed(1)}s`).join(', ')})` : '';
+    console.log(`  By eye${r.sheet ? `, in ${r.sheet}${when} and in the video itself` : ', since these can\'t be measured'}:`);
     for (const e of r.eyes) console.log(`    [ ] ${e}`);
   }
 }

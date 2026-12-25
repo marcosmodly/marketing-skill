@@ -72,6 +72,12 @@ async function main() {
   const silent = checkVideo(at('ok.mp4'), { sheet: at('look.jpg') });
   check('a video without sound', has(silent.findings, /no sound/, 'fix'), silent.findings);
   check('the sheet to look at', fs.existsSync(at('look.jpg')));
+  // an ffmpeg that can't write on a picture (many builds leave that out) still makes the sheet
+  fs.mkdirSync(at('bin'));
+  const real = spawnSync('sh', ['-c', 'command -v ffmpeg'], { encoding: 'utf8' }).stdout.trim();
+  fs.writeFileSync(at('bin/ffmpeg'), `#!/bin/sh\ncase "$*" in *drawtext*) echo "Filter not found" >&2; exit 1;; esac\nexec "${real}" "$@"\n`, { mode: 0o755 });
+  const wordless = spawnSync('node', [path.join(VIDEO, 'slop.js'), at('ok.mp4'), '--sheet', at('wordless.jpg')], { encoding: 'utf8', env: { ...process.env, PATH: `${at('bin')}:${process.env.PATH}` } });
+  check('a sheet without labels says when its frames are from', fs.existsSync(at('wordless.jpg')) && /frames at 0\.3s, 0\.8s/.test(wordless.stdout), wordless.stdout + wordless.stderr);
 
   // flashes: the whole frame five times a second is a danger, three times or a small light is not
   const blink = (name, frames, size) => ffmpeg('-f', 'lavfi', '-i', 'color=c=0x202020:s=540x960:r=30:d=3', '-f', 'lavfi', '-i', `color=c=white:s=${size}:r=30:d=3`, '-filter_complex', `[0][1]overlay=enable='lt(mod(n,${frames}),${frames / 2})'`, ...enc, at(name));

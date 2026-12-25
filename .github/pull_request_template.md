@@ -11,7 +11,7 @@
 <!-- What you asked Claude (or Codex) and what came back. Screenshots or a short clip help for video changes. -->
 
 - [ ] `python3 scripts/ci/lint_repo.py` passes
-- [ ] `bash scripts/ci/smoke_publish.sh` passes
+- [ ] `bash scripts/ci/smoke_publish.sh` and `python3 scripts/ci/smoke_send.py` pass
 - [ ] `python3 scripts/video/templates/build.py` leaves `scripts/video/templates` unchanged
 - [ ] `node check.js` passes in `scripts/video`, and so do the other video checks in CONTRIBUTING.md (only if this touches `scripts/video/`)
 - [ ] Tried it in Claude Code with the plugin installed from my branch

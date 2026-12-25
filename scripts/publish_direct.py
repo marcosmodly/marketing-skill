@@ -13,8 +13,8 @@ each platform's last publicly documented stable API, not a verified
 integration. Before relying on it:
 
   - Confirm you actually have the right kind of API access first. Each
-    platform gates posting behind its own developer-app review, X
-    additionally requires a paid API tier for write access, and Reddit
+    platform gates posting behind its own developer-app review, X charges
+    for every post made through its API (see "x" below), and Reddit
     closed instant self-service app registration in late 2025 in favor of
     a manual approval queue - see the "reddit" note below. Discord needs
     no app review at all - see "discord" below. Slack sits in between:
@@ -35,7 +35,7 @@ integration. Before relying on it:
     unaudited app unless it's private (SELF_ONLY) to an account that is
     itself set to private.
   - Confirm the endpoint/version below is still current - check
-    developers.linkedin.com, developer.x.com, developers.facebook.com,
+    developers.linkedin.com, docs.x.com, developers.facebook.com,
     Reddit's own API docs, Discord's own API docs, Slack's own API docs,
     core.telegram.org/bots/api, developers.forem.com/api (dev.to's own
     docs), developers.google.com/youtube/v3 (YouTube), and
@@ -110,6 +110,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import http_send  # noqa: E402
 
 META_GRAPH_API_VERSION = os.environ.get("META_GRAPH_API_VERSION", "v26.0")
 
@@ -121,6 +123,7 @@ METRICS_LOGS = {
     "tiktok": "video-log.md",
     "reddit": "post-log.md",
     "devto": "post-log.md",
+    "x": "post-log.md",
 }
 
 NOTES = {
@@ -128,10 +131,13 @@ NOTES = {
                 "been migrating products to a newer versioned Posts API "
                 "(/rest/posts, requires a LinkedIn-Version header) - check "
                 "which one your app's product access actually grants.",
-    "x": "Requires a user-context OAuth2 access token with tweet.write "
-         "scope (3-legged OAuth) - an app-only bearer token cannot post on "
-         "someone's behalf. X also gates write access behind a paid API "
-         "tier as of recent pricing - confirm your access level.",
+    "x": "Requires a user-context OAuth2 access token with the tweet.write, "
+         "tweet.read, and users.read scopes (3-legged OAuth) - an app-only "
+         "bearer token cannot post on someone's behalf. X charges per request "
+         "on its pay-per-use plan: in December 2026 its price list said $0.015 "
+         "a post, $0.20 for a post with a link in it, and $0.005 to read one "
+         "back with --metrics. Check the current prices at "
+         "docs.x.com/x-api/getting-started/pricing.",
     "meta": "Facebook Page text posts only. Instagram has no text-only "
             "post endpoint - see --platform instagram for the separate "
             "video (Reels) flow that does exist, which is a different API "
@@ -408,12 +414,12 @@ def parse_args():
     parser.add_argument("--timeout", type=float, default=15, help="Request timeout in seconds for ordinary (non-upload) calls (default: 15).")
     parser.add_argument("--metrics", action="store_true",
                          help="Read a post's numbers instead of posting (--platform youtube, instagram, tiktok, "
-                              "reddit, or devto, with --post-id). Read-only, so it needs neither --dry-run nor "
+                              "reddit, devto, or x, with --post-id). Read-only, so it needs neither --dry-run nor "
                               "--confirmed; --dry-run still previews the request. Prints the cells for "
-                              "state/video-log.md (videos) or state/post-log.md (reddit, devto).")
+                              "state/video-log.md (videos) or state/post-log.md (reddit, devto, x).")
     parser.add_argument("--post-id", "--video-id", dest="post_id",
                          help="--metrics only: the post's ID or link (a YouTube or TikTok video's URL or ID, an "
-                              "Instagram media ID, a Reddit post's URL or ID, a dev.to article's URL or ID).")
+                              "Instagram media ID, a Reddit or X post's URL or ID, a dev.to article's URL or ID).")
     parser.add_argument("--log", action="store_true",
                          help="--metrics only: write the numbers into the row whose Link / ID cell holds this post, "
                               "in state/video-log.md or state/post-log.md (or --log-file). Only the number cells "
@@ -467,7 +473,7 @@ def build_linkedin_request(text):
 
 def build_x_request(text):
     env = require_env("X_ACCESS_TOKEN")
-    url = "https://api.twitter.com/2/tweets"
+    url = "https://api.x.com/2/tweets"
     headers = {
         "Authorization": f"Bearer {env['X_ACCESS_TOKEN']}",
         "Content-Type": "application/json",
@@ -609,10 +615,11 @@ BUILDERS = {
 }
 
 
-def posted_id(platform, response_body):
+def posted_id(platform, response_body, header_id=None):
     """The new post's (ID, link) from a successful send's response, for the Link / ID cell of
-    state/post-log.md or state/video-log.md and for --metrics --post-id later. Either is None when
-    the response doesn't carry it (Discord and Slack webhooks return no post at all)."""
+    state/post-log.md or state/video-log.md and for --metrics --post-id later. header_id is the ID
+    LinkedIn sends as a header. Either is None when the response doesn't carry it (Discord and Slack
+    webhooks return no post at all)."""
     try:
         data = json.loads(response_body or "{}")
     except ValueError:
@@ -630,7 +637,7 @@ def posted_id(platform, response_body):
         username = (message.get("chat") or {}).get("username")
         mid = message.get("message_id")
         return mid, mid and username and f"https://t.me/{username}/{mid}"
-    pid = data.get("id")
+    pid = data.get("id") or header_id
     links = {
         "devto": data.get("url"),
         "linkedin": pid and f"https://www.linkedin.com/feed/update/{pid}/",
@@ -640,8 +647,8 @@ def posted_id(platform, response_body):
     return pid, links.get(platform)
 
 
-def print_posted(platform, response_body):
-    pid, link = posted_id(platform, response_body)
+def print_posted(platform, response_body, header_id=None):
+    pid, link = posted_id(platform, response_body, header_id)
     if pid or link:
         print(f"Posted: {' '.join(str(x) for x in (pid, link) if x)}")
 
@@ -654,6 +661,17 @@ def redact(text, secrets):
             for form in (secret, urllib.parse.quote_plus(secret), urllib.parse.quote(secret, safe="")):
                 text = text.replace(form, "<redacted>")
     return text
+
+
+def rejected(e, what, secrets):
+    """Prints why a platform turned a request down. Returns the exit code for it."""
+    body = redact(e.read().decode("utf-8", errors="replace")[:500], secrets)
+    print(what, file=sys.stderr)
+    print(f"Status: {e.code} {e.reason}", file=sys.stderr)
+    print(f"Response: {body or '(empty body)'}", file=sys.stderr)
+    if moved := http_send.moved(e):
+        print(moved, file=sys.stderr)
+    return 4
 
 
 def run_youtube(args):
@@ -715,6 +733,7 @@ def run_youtube(args):
         "Content-Type": "application/json; charset=UTF-8",
         "X-Upload-Content-Type": "video/*",
         "X-Upload-Content-Length": str(video_size),
+        "User-Agent": http_send.agent(init_url),
     }
     snippet = {"title": args.title, "description": description}
     if tags:
@@ -755,14 +774,10 @@ def run_youtube(args):
 
     init_request = urllib.request.Request(init_url, data=init_body, headers=init_headers, method="POST")
     try:
-        with urllib.request.urlopen(init_request, timeout=args.timeout) as response:
+        with http_send.send(init_request, args.timeout) as response:
             upload_url = response.getheader("Location")
     except urllib.error.HTTPError as e:
-        error_body = e.read().decode("utf-8", errors="replace")
-        print("YouTube API rejected the upload session (Step 1/2)", file=sys.stderr)
-        print(f"Status: {e.code} {e.reason}", file=sys.stderr)
-        print(f"Response: {error_body[:500] or '(empty body)'}", file=sys.stderr)
-        return 4
+        return rejected(e, "YouTube API rejected the upload session (Step 1/2)", secrets)
     except (urllib.error.URLError, OSError) as e:
         print(f"Failed to reach YouTube's API: {e}", file=sys.stderr)
         return 3
@@ -781,16 +796,12 @@ def run_youtube(args):
         method="PUT",
     )
     try:
-        with urllib.request.urlopen(upload_request, timeout=args.upload_timeout) as response:
+        with http_send.send(upload_request, args.upload_timeout) as response:
             status = response.getcode()
             reason = response.reason
             response_body = response.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as e:
-        error_body = e.read().decode("utf-8", errors="replace")
-        print("YouTube API rejected the video upload (Step 2/2)", file=sys.stderr)
-        print(f"Status: {e.code} {e.reason}", file=sys.stderr)
-        print(f"Response: {error_body[:500] or '(empty body)'}", file=sys.stderr)
-        return 4
+        return rejected(e, "YouTube API rejected the video upload (Step 2/2)", secrets)
     except (urllib.error.URLError, OSError) as e:
         print(f"Failed to reach YouTube's upload URL: {e}", file=sys.stderr)
         return 3
@@ -869,17 +880,10 @@ def run_instagram(args):
         return 0
 
     try:
-        with urllib.request.urlopen(
-            urllib.request.Request(create_url, data=create_body, method="POST"),
-            timeout=args.timeout,
-        ) as response:
+        with http_send.send(urllib.request.Request(create_url, data=create_body, method="POST"), args.timeout) as response:
             container = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
-        error_body = e.read().decode("utf-8", errors="replace")
-        print("Instagram API rejected creating the media container (Step 1/3)", file=sys.stderr)
-        print(f"Status: {e.code} {e.reason}", file=sys.stderr)
-        print(f"Response: {error_body[:500] or '(empty body)'}", file=sys.stderr)
-        return 4
+        return rejected(e, "Instagram API rejected creating the media container (Step 1/3)", secrets)
     except (urllib.error.URLError, OSError) as e:
         print(f"Failed to reach Instagram's API: {e}", file=sys.stderr)
         return 3
@@ -894,7 +898,7 @@ def run_instagram(args):
     status_code = None
     while time.time() < deadline:
         try:
-            with urllib.request.urlopen(status_url, timeout=args.timeout) as response:
+            with http_send.send(status_url, args.timeout) as response:
                 status_code = json.loads(response.read().decode("utf-8")).get("status_code")
         except (urllib.error.HTTPError, urllib.error.URLError, OSError) as e:
             print(f"Warning: status check failed, retrying: {e}", file=sys.stderr)
@@ -919,19 +923,12 @@ def run_instagram(args):
         "access_token": env["META_PAGE_ACCESS_TOKEN"],
     }).encode("utf-8")
     try:
-        with urllib.request.urlopen(
-            urllib.request.Request(f"{base}/media_publish", data=publish_body, method="POST"),
-            timeout=args.timeout,
-        ) as response:
+        with http_send.send(urllib.request.Request(f"{base}/media_publish", data=publish_body, method="POST"), args.timeout) as response:
             status = response.getcode()
             reason = response.reason
             response_body = response.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as e:
-        error_body = e.read().decode("utf-8", errors="replace")
-        print("Instagram API rejected publishing the Reel (Step 3/3)", file=sys.stderr)
-        print(f"Status: {e.code} {e.reason}", file=sys.stderr)
-        print(f"Response: {error_body[:500] or '(empty body)'}", file=sys.stderr)
-        return 4
+        return rejected(e, "Instagram API rejected publishing the Reel (Step 3/3)", secrets)
     except (urllib.error.URLError, OSError) as e:
         print(f"Failed to reach Instagram's API: {e}", file=sys.stderr)
         return 3
@@ -957,13 +954,15 @@ def tiktok_post(url, headers, body, timeout, what):
     (payload, None) on success, or (None, exit_code) after printing why it failed."""
     request = urllib.request.Request(url, data=body, headers=headers, method="POST")
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with http_send.send(request, timeout) as response:
             raw = response.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as e:
         raw = e.read().decode("utf-8", errors="replace")
         print(f"TikTok API rejected {what}", file=sys.stderr)
         print(f"Status: {e.code} {e.reason}", file=sys.stderr)
         print(f"Response: {raw[:500] or '(empty body)'}", file=sys.stderr)
+        if moved := http_send.moved(e):
+            print(moved, file=sys.stderr)
         if TIKTOK_UNAUDITED_ERROR in raw:
             print(TIKTOK_UNAUDITED_HINT, file=sys.stderr)
         return None, 4
@@ -1024,6 +1023,7 @@ def run_tiktok(args):
     headers = {
         "Authorization": f"Bearer {env['TIKTOK_ACCESS_TOKEN']}",
         "Content-Type": "application/json; charset=UTF-8",
+        "User-Agent": http_send.agent(init_url),
     }
     post_info = {
         "title": caption,
@@ -1125,7 +1125,7 @@ def run_tiktok(args):
 
 def http_json(url, headers, timeout, body=None, method="GET"):
     request = urllib.request.Request(url, data=body, headers=headers, method=method)
-    with urllib.request.urlopen(request, timeout=timeout) as response:
+    with http_send.send(request, timeout) as response:
         return json.loads(response.read().decode("utf-8") or "{}")
 
 
@@ -1137,11 +1137,15 @@ def reddit_post_id(value):
     return value.strip().lower().removeprefix("t3_")
 
 
-def video_id(platform, value):
-    """The video ID from a YouTube or TikTok link, or the value as given when it's already an ID."""
-    pattern = (r"(?:youtu\.be/|/shorts/|/embed/|/live/|[?&]v=)([\w-]{6,})" if platform == "youtube"
-               else r"tiktok\.com/.*?/(?:video|photo)/(\d+)")
-    m = re.search(pattern, value)
+# where a post's ID sits in its link
+LINK_IDS = {"youtube": r"(?:youtu\.be/|/shorts/|/embed/|/live/|[?&]v=)([\w-]{6,})",
+            "tiktok": r"tiktok\.com/.*?/(?:video|photo)/(\d+)",
+            "x": r"(?:x|twitter)\.com/.*?/status(?:es)?/(\d+)"}
+
+
+def link_id(platform, value):
+    """The ID from a YouTube, TikTok, or X link, or the value as given when it's already an ID."""
+    m = re.search(LINK_IDS[platform], value)
     return m.group(1) if m else value.strip()
 
 
@@ -1160,6 +1164,10 @@ def metrics_requests(args):
         return [("your articles (dev.to API)", "GET", "https://dev.to/api/articles/me/all?per_page=1000",
                  {"api-key": env["DEVTO_API_KEY"]}, None, [env["DEVTO_API_KEY"]], False)]
     vid = urllib.parse.quote(args.post_id, safe="")
+    if args.platform == "x":
+        env = require_env("X_ACCESS_TOKEN")
+        return [("post (X API)", "GET", f"https://api.x.com/2/tweets/{vid}?tweet.fields=public_metrics",
+                 {"Authorization": f"Bearer {env['X_ACCESS_TOKEN']}"}, None, [env["X_ACCESS_TOKEN"]], False)]
     if args.platform == "youtube":
         env = require_env("YOUTUBE_ACCESS_TOKEN")
         headers = {"Authorization": f"Bearer {env['YOUTUBE_ACCESS_TOKEN']}"}
@@ -1176,11 +1184,12 @@ def metrics_requests(args):
         ]
     if args.platform == "instagram":
         env = require_env("META_PAGE_ACCESS_TOKEN")
-        metric = "views,reach,likes,comments,shares,saved,ig_reels_avg_watch_time"
-        return [("insights (Instagram Graph API)", "GET",
-                 f"https://graph.facebook.com/{META_GRAPH_API_VERSION}/{vid}/insights?metric={metric}"
+        # Meta refuses a whole request over one metric it doesn't have for a post, so the newer skip rate goes alone
+        return [(label, "GET", f"https://graph.facebook.com/{META_GRAPH_API_VERSION}/{vid}/insights?metric={metric}"
                  f"&access_token={urllib.parse.quote(env['META_PAGE_ACCESS_TOKEN'], safe='')}", {}, None,
-                 [env["META_PAGE_ACCESS_TOKEN"]], False)]
+                 [env["META_PAGE_ACCESS_TOKEN"]], optional) for label, metric, optional in (
+                     ("insights (Instagram Graph API)", "views,reach,likes,comments,shares,saved,ig_reels_avg_watch_time", False),
+                     ("3-second hold (Instagram's skip rate, Reels only)", "reels_skip_rate", True))]
     env = require_env("TIKTOK_ACCESS_TOKEN")
     body = json.dumps({"filters": {"video_ids": [args.post_id]}}).encode("utf-8")
     return [("video stats (TikTok Display API, video.list scope)", "POST",
@@ -1219,6 +1228,12 @@ def read_metrics(platform, answers, post_id):
                 break
         else:
             raise LookupError(f"None of your dev.to articles match {post_id}.")
+    elif platform == "x":
+        post = (answers.get(0) or {}).get("data") or {}
+        if not post:
+            raise LookupError(f"X has no post {post_id} it will show you (deleted, protected, or not a post ID).")
+        stats = post.get("public_metrics") or {}
+        m.update(score=stats.get("like_count"), comments=stats.get("reply_count"), views=stats.get("impression_count"))
     elif platform == "youtube":
         items = (answers.get(0) or {}).get("items") or []
         if not items:
@@ -1233,13 +1248,16 @@ def read_metrics(platform, answers, post_id):
                 m["avg_watch"] = f"{round(float(row['averageViewPercentage']))}%"
             m["shares"] = row.get("shares")
     elif platform == "instagram":
-        for item in (answers.get(0) or {}).get("data", []):
+        for item in [i for a in answers.values() for i in a.get("data", [])]:
             values = item.get("values") or [{}]
             value = values[0].get("value", (item.get("total_value") or {}).get("value"))
             m[{"views": "views", "likes": "likes", "comments": "comments", "shares": "shares", "saved": "saves",
                "ig_reels_avg_watch_time": "avg_watch"}.get(item.get("name"), item.get("name"))] = value
         if isinstance(m.get("avg_watch"), (int, float)):
             m["avg_watch"] = f"{m['avg_watch'] / 1000:.1f}s"  # Instagram reports milliseconds
+        skipped = m.pop("reels_skip_rate", None)  # the percentage who left in the first 3 seconds
+        if isinstance(skipped, (int, float)) and skipped > 0:
+            m["hold"] = f"{100 - (skipped if skipped > 1 else skipped * 100):.0f}%"
     else:
         videos = ((answers.get(0) or {}).get("data") or {}).get("videos") or []
         if not videos:
@@ -1276,7 +1294,7 @@ def find_log_row(lines, keys):
 
 
 # the log column each number goes in
-LOG_COLUMNS = {"views": "Views", "avg_watch": "Avg watch", "likes": "Likes", "comments": "Comments",
+LOG_COLUMNS = {"views": "Views", "avg_watch": "Avg watch", "hold": "3s hold", "likes": "Likes", "comments": "Comments",
                "shares": "Shares", "saves": "Saves", "removed": "Removed", "score": "Score", "ratio": "Ratio"}
 
 
@@ -1305,7 +1323,7 @@ def log_metrics(path, keys, m):
 
 def run_metrics(args):
     if args.platform not in METRICS_LOGS:
-        print("--metrics works for --platform youtube, instagram, tiktok, reddit, and devto.", file=sys.stderr)
+        print("--metrics works for --platform youtube, instagram, tiktok, reddit, devto, and x.", file=sys.stderr)
         return 2
     if not args.post_id:
         print("--metrics needs --post-id: the post's ID or link on that platform.", file=sys.stderr)
@@ -1314,10 +1332,12 @@ def run_metrics(args):
     if args.log and not os.path.exists(log_path):
         print(f"--log: {log_path} doesn't exist.", file=sys.stderr)
         return 2
-    if args.platform in ("youtube", "tiktok"):
-        args.post_id = video_id(args.platform, args.post_id)
+    if args.platform in LINK_IDS:
+        args.post_id = link_id(args.platform, args.post_id)
     keys = [reddit_post_id(args.post_id) if args.platform == "reddit" else args.post_id.strip().rstrip("/")]
     requests = metrics_requests(args)
+    for _, _, url, headers, *_ in requests:
+        headers.setdefault("User-Agent", http_send.agent(url))
     if args.dry_run:
         print("=== DRY RUN: no request sent ===")
         for label, method, url, headers, body, secrets, _ in requests:
@@ -1344,7 +1364,8 @@ def run_metrics(args):
             print(f"{label}: HTTP {e.code} {detail}", file=sys.stderr)
             if not optional:
                 return 1
-            print(f"(skipped: {label} is optional; for YouTube it needs the yt-analytics.readonly scope)", file=sys.stderr)
+            print("(that number is left out; the rest are below"
+                  + ("; YouTube needs the yt-analytics.readonly scope for it)" if args.platform == "youtube" else ")"), file=sys.stderr)
         except urllib.error.URLError as e:
             print(f"{label}: couldn't connect ({e.reason})", file=sys.stderr)
             return 1
@@ -1363,7 +1384,7 @@ def run_metrics(args):
         print(f"| {cell('removed')} | {cell('score')} | {cell('ratio')} | {cell('comments')} | {cell('views')} | {today} |")
     else:
         print("For state/video-log.md (Views | Avg watch | 3s hold | Likes | Comments | Shares | Saves | Updated):")
-        print(f"| {cell('views')} | {cell('avg_watch')} |  | {cell('likes')} | {cell('comments')} | {cell('shares')} | {cell('saves')} | {today} |")
+        print(f"| {cell('views')} | {cell('avg_watch')} | {cell('hold')} | {cell('likes')} | {cell('comments')} | {cell('shares')} | {cell('saves')} | {today} |")
     return 0
 
 
@@ -1446,6 +1467,7 @@ def main():
         url, headers, body, secrets = build_devto_request(text, args.title, tags, args.org_id)
     else:
         url, headers, body, secrets = BUILDERS[args.platform](text)
+    headers.setdefault("User-Agent", http_send.agent(url))
 
     if args.dry_run:
         print("=== DRY RUN: no request sent ===")
@@ -1466,19 +1488,13 @@ def main():
     request = urllib.request.Request(url, data=body, headers=headers, method="POST")
 
     try:
-        with urllib.request.urlopen(request, timeout=args.timeout) as response:
+        with http_send.send(request, args.timeout) as response:
             status = response.getcode()
             reason = response.reason
+            header_id = response.getheader("X-RestLi-Id")
             response_body = response.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as e:
-        try:
-            error_body = e.read().decode("utf-8", errors="replace")
-        except Exception:
-            error_body = ""
-        print(f"{args.platform} API returned non-2xx status", file=sys.stderr)
-        print(f"Status: {e.code} {e.reason}", file=sys.stderr)
-        print(f"Response: {error_body[:500] or '(empty body)'}", file=sys.stderr)
-        sys.exit(4)
+        sys.exit(rejected(e, f"{args.platform} API returned non-2xx status", secrets))
     except (urllib.error.URLError, OSError) as e:
         print(f"Failed to reach {args.platform} API: {e}", file=sys.stderr)
         sys.exit(3)
@@ -1496,7 +1512,7 @@ def main():
 
     print(f"Posted to {args.platform}")
     print(f"Status: {status} {reason}")
-    print_posted(args.platform, response_body)
+    print_posted(args.platform, response_body, header_id)
     print(f"Response: {response_body[:500] or '(empty body)'}")
     sys.exit(0)
 
