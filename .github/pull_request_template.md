@@ -13,7 +13,7 @@
 - [ ] `python3 scripts/ci/lint_repo.py` passes
 - [ ] `bash scripts/ci/smoke_publish.sh` passes
 - [ ] `python3 scripts/video/templates/build.py` leaves `scripts/video/templates` unchanged
-- [ ] `node check.js` passes in `scripts/video` (only if this touches `scripts/video/`)
+- [ ] `node check.js` passes in `scripts/video`, and so do the other video checks in CONTRIBUTING.md (only if this touches `scripts/video/`)
 - [ ] Tried it in Claude Code with the plugin installed from my branch
 
 ## Checklist

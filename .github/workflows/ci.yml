@@ -53,7 +53,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: AI-slop check and realism tools (slop.js, realism.js on made-up copy, pages, and clips)
         run: node scripts/ci/smoke_slop.js
-      - name: Picture, music, effects, and mix (render.js on small pages, measured)
+      - name: Picture, music, endings, effects, and mix (render.js on small pages, measured)
         run: node scripts/ci/smoke_render.js
       - name: Check every template
         working-directory: scripts/video
@@ -63,3 +63,23 @@ jobs:
         with:
           name: check-report
           path: scripts/video/check-report
+
+  builders:
+    name: Video builders
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install the renderer
+        working-directory: scripts/video
+        run: |
+          npm install
+          npx playwright install --with-deps chromium
+      - name: Page builders (film.js, compose.js, montage.js, cut.js, and card.js on made-up material)
+        run: node scripts/ci/smoke_build.js
+      - name: Stock pictures, and building a script again (against stand-ins for the sites and the voice)
+        run: node scripts/ci/smoke_media.js

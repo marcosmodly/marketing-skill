@@ -73,6 +73,48 @@ async function main() {
   check('a video without sound', has(silent.findings, /no sound/, 'fix'), silent.findings);
   check('the sheet to look at', fs.existsSync(at('look.jpg')));
 
+  // flashes: the whole frame five times a second is a danger, three times or a small light is not
+  const blink = (name, frames, size) => ffmpeg('-f', 'lavfi', '-i', 'color=c=0x202020:s=540x960:r=30:d=3', '-f', 'lavfi', '-i', `color=c=white:s=${size}:r=30:d=3`, '-filter_complex', `[0][1]overlay=enable='lt(mod(n,${frames}),${frames / 2})'`, ...enc, at(name));
+  blink('strobe.mp4', 6, '540x960');
+  blink('three.mp4', 10, '540x960');
+  blink('small.mp4', 6, '200x200');
+  ffmpeg('-f', 'lavfi', '-i', 'color=c=0x202020:s=540x960:r=30:d=3', '-f', 'lavfi', '-i', 'color=c=white:s=180x960:r=30:d=3', '-filter_complex', "[0][1]overlay=x='mod(n*90,720)-180'", ...enc, at('moving.mp4'));
+  const flashes = (name) => checkVideo(at(name)).findings.filter((f) => /flashes/.test(f.tell));
+  check('more than three flashes a second', has(flashes('strobe.mp4'), /flashes 5 times/, 'fix'), flashes('strobe.mp4'));
+  check('three a second, a small light, and something moving fast pass', !['three.mp4', 'small.mp4', 'moving.mp4'].some((f) => flashes(f).length), ['three.mp4', 'small.mp4', 'moving.mp4'].map(flashes));
+
+  // the sound: a mix that opens, changes, spreads, and rings out has nothing said about it; each fault has
+  const SOUND = /quietly|changes level|mono|cut off|peaks at/;
+  const wide = 'anoisesrc=c=pink:a=0.2:s=1:d=46[l];anoisesrc=c=pink:a=0.2:s=2:d=46[r];[l][r]amerge';
+  const video = (name, graph, seconds = 46) => {
+    ffmpeg('-f', 'lavfi', '-i', `testsrc2=s=180x320:r=10:d=${seconds}`, '-filter_complex', `${graph}[a]`, '-map', '0:v', '-map', '[a]', '-t', String(seconds), ...enc, '-c:a', 'aac', '-b:a', '256k', at(name));
+    return checkVideo(at(name)).findings.filter((f) => SOUND.test(f.tell));
+  };
+  const alive = "volume='if(between(t,15,25),0.25,1)':eval=frame,afade=t=out:st=43:d=3";
+  const good2 = video('good.mp4', `${wide},${alive}`);
+  check('a mix with room in it passes', !good2.length, good2);
+  const flat = video('flat.mp4', `${wide},afade=t=out:st=45:d=1`);
+  check('music that never changes level, and only that', flat.length === 1 && has(flat, /never changes level/, 'look'), flat);
+  const late = video('late.mp4', `${wide},${alive},afade=t=in:d=5`);
+  check('a quiet opening, and only that', late.length === 1 && has(late, /opens quietly/, 'look'), late);
+  const narrow = video('narrow.mp4', `anoisesrc=c=pink:a=0.2:s=1:d=46,aformat=channel_layouts=stereo,${alive}`);
+  check('everything in the middle, and only that', narrow.length === 1 && has(narrow, /mono/, 'look'), narrow);
+  const chopped = video('chopped.mp4', `${wide}`, 12);
+  check('an ending that is cut off, and only that', chopped.length === 1 && has(chopped, /cut off/, 'look'), chopped);
+  const hot = video('hot.mp4', `${wide},volume=12,${alive}`);
+  check('peaks over full scale, and only that', hot.length === 1 && has(hot, /peaks at \+/, 'look'), hot);
+
+  // sound effects on a page: one whoosh on every cut, and more effects than seconds
+  const scenes = (sfx, each = '') => write('fx.html', `<!doctype html><html><head><style>*{margin:0}body{width:540px;height:960px;background:#123;color:#fff;font:700 60px sans-serif}.scene{position:absolute;inset:0;opacity:0;animation:on .01s linear var(--in) both,off .01s linear var(--out) forwards}@keyframes on{to{opacity:1}}@keyframes off{to{opacity:0}}</style></head><body data-size="540x960" data-duration="12" data-music="none">${[0, 1.7, 4.3, 6, 9.2].map((t, i, a) => `<div class="scene" style="--in:${t}s;--out:${a[i + 1] || 12}s;--b:${t + 0.6}s;--c:${t + 1}s"${sfx(i) ? ` data-sfx="${sfx(i)}"` : ''}>Shot ${i + 1}${each}</div>`).join('')}</body></html>`);
+  const FX = /sound effects|on \d+ of \d+ cuts/;
+  const cues = async (...a) => (await checkPage(scenes(...a))).filter((f) => FX.test(f.tell));
+  const same = await cues((i) => i && 'whoosh');
+  check('the same whoosh on every cut', same.length === 1 && has(same, /the same whoosh on 4 of 4 cuts/, 'look'), same);
+  const busy = await cues((i) => `${i === 2 ? 'whoosh ' : ''}click:b pop:c tick:b`);
+  check('more sound effects than seconds', busy.length === 1 && has(busy, /16 sound effects in 12s/, 'look'), busy);
+  const spare = await cues((i) => ({ 1: 'click:b', 2: 'whoosh', 4: 'impact' })[i]);
+  check('a few effects where something happens pass', !spare.length, spare);
+
   // avatars: a loop, and a real performance
   ffmpeg('-stream_loop', '3', '-i', at('ok.mp4'), '-c', 'copy', at('loop.mp4'));
   check('a looping performance', has(avatarFindings(at('loop.mp4')).findings, /repeats every/, 'fix'), avatarFindings(at('loop.mp4')).findings);
