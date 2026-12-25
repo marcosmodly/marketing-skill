@@ -156,7 +156,7 @@ function finish(file, args) {
   if (path.resolve(out) === path.resolve(file)) fail('--out is the clip itself; give another name.');
   const W = 2 * Math.floor(info.width / 2);
   const H = 2 * Math.floor(info.height / 2);
-  const chain = [`crop=${W}:${H}:0:0`, 'format=gbrp'];
+  const chain = [`crop=${W}:${H}:0:0`, F.asSeen(file)];
   if (sway > 0) {
     // slow sines that never line up, moved by less than a pixel at a time, cropped in just enough to hide the edges
     const t = `in/${info.fps.toFixed(4)}`;
@@ -173,7 +173,7 @@ function finish(file, args) {
   if (glow > 0) {
     graph += `,format=gbrp,split[a][b];[b]curves=all='0/0 0.72/0 1/1',gblur=sigma=${Math.round(W / 70)},colorchannelmixer=rr=1:gg=0.5:bb=0.3[h];[a][h]blend=all_mode=screen:all_opacity=${Math.min(1, glow)}`;
   }
-  graph += `,format=yuv420p${grain > 0 ? `,noise=c0s=${Math.min(40, grain)}:c0f=t` : ''}[v]`;
+  graph += `,${F.TO_VIDEO}${grain > 0 ? `,noise=c0s=${Math.min(40, grain)}:c0f=t` : ''}[v]`;
   const silent = !info.sound || Math.max(0, ...F.envelope(file)) < 0.002;
   const room = args.room && silent;
   const cmd = ['-y', '-v', 'error', '-ss', String(from), '-t', String(to - from), '-i', file];
@@ -182,7 +182,7 @@ function finish(file, args) {
   if (room) cmd.push('-map', '1:a', '-c:a', 'aac', '-b:a', '128k');
   else if (info.sound) cmd.push('-map', '0:a:0', '-c:a', 'aac', '-b:a', '192k');
   // grain is what a low bitrate throws away first, so this keeps a high one; the render compresses it once more
-  cmd.push('-c:v', 'libx264', '-crf', '15', '-preset', 'medium', '-tune', grain > 0 ? 'grain' : 'film', '-movflags', '+faststart');
+  cmd.push('-c:v', 'libx264', '-crf', '15', '-preset', 'medium', '-tune', grain > 0 ? 'grain' : 'film', ...F.VIDEO_LABELS, '-movflags', '+faststart');
   if (!args.filmed) cmd.push('-metadata', 'comment=contains AI-generated footage');
   cmd.push(out);
   const r = spawnSync('ffmpeg', cmd, { encoding: 'utf8' });
@@ -249,7 +249,8 @@ function mouthSheet(file, info, out, face) {
   const times = [...loud, ...quiet];
   if (loud.length < 4 || quiet.length < 4) return null;
   const [x, y, w, h] = face;
-  const chain = times.map((t, i) => `[${i}:v]trim=end_frame=1,crop=iw*${w}:ih*${h}:iw*${x}:ih*${y},scale=360:360:force_original_aspect_ratio=decrease,pad=360:360:(ow-iw)/2:(oh-ih)/2,`
+  const seen = F.asSeen(file);
+  const chain = times.map((t, i) => `[${i}:v]trim=end_frame=1,crop=iw*${w}:ih*${h}:iw*${x}:ih*${y},scale=360:360:force_original_aspect_ratio=decrease,${seen},pad=360:360:(ow-iw)/2:(oh-ih)/2,`
     + `drawtext=text='${i < 4 ? 'loud' : 'quiet'} ${t.toFixed(2)}s':x=8:y=8:fontsize=24:fontcolor=white:box=1:boxcolor=black@0.6:boxborderw=6[m${i}]`).join(';');
   const r = spawnSync('ffmpeg', ['-y', '-v', 'error', ...times.flatMap((t) => ['-ss', t.toFixed(3), '-i', file]), '-filter_complex',
     `${chain};[m0][m1][m2][m3]hstack=inputs=4[u];[m4][m5][m6][m7]hstack=inputs=4[d];[u][d]vstack[o]`, '-map', '[o]', '-frames:v', '1', '-q:v', '3', out], { encoding: 'utf8' });

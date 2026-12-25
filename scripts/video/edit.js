@@ -164,11 +164,11 @@ function parsePunch(value, fallback = 1.08) {
   return Math.round((1 + Math.min(0.3, amount)) * 1000) / 1000;
 }
 
-// "auto": the style that fits the sound. Loud genres get the fast cut, quiet ones the cinematic.
+// "auto": the style that fits the sound. Loud music gets the fast cut, quiet music the cinematic.
 function autoStyle({ music = '', energy } = {}) {
   const m = String(music).toLowerCase();
-  if (['phonk', 'jersey', 'funk', 'house', 'hiphop'].includes(m) || energy >= 4) return 'fast';
-  if (['cinematic', 'calm', 'lofi', 'acoustic'].includes(m) || (Number.isFinite(energy) && energy <= 1)) return 'cinematic';
+  if (['percussion', 'phonk', 'jersey', 'funk', 'house', 'hiphop'].includes(m) || energy >= 4) return 'fast';
+  if (['piano', 'strings', 'jazz', 'cinematic', 'calm', 'lofi', 'acoustic'].includes(m) || (Number.isFinite(energy) && energy <= 1)) return 'cinematic';
   return 'ugc';
 }
 

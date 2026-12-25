@@ -28,13 +28,19 @@
     on-accent or on-paper, so its text reads. Keep the last one f-ink: the
     end card sits on it. scripts/video/
     media.js finds stock photos and clips and writes their credits.
-  - Music comes from <body data-*>: data-music is the genre (pop, house,
-    hiphop, acoustic, cinematic, tech, lofi, calm, phonk, jersey, funk,
-    chiptune) or none; data-bpm, data-key (C, F#, ...), data-mode (major or minor),
-    data-energy (1-5), and data-motif, the project's signature hook in
-    scale degrees, e.g. "1 3 5 6 | 5 3 2 -" (references/sound-guide.md).
+  - Music comes from <body data-*>, and is written to this page's cuts.
+    data-music is a style played on recorded instruments (percussion, jazz,
+    soul, piano, strings, mallets), a synthesized genre (pop, house, hiphop,
+    acoustic, cinematic, tech, lofi, calm, phonk, jersey, funk, chiptune),
+    or none. data-energy (1-5) is how much plays. data-motif is the
+    project's signature hook in scale degrees, e.g. "1 3 5 6 | 5 3 2 -"
+    (references/sound-guide.md), and data-key (C, F#, ...), data-mode (major
+    or minor), and data-bpm set the rest; without a data-bpm, a recorded
+    style picks the tempo that puts its beats on the cuts.
     data-drop is when the beat comes in; data-break="8.5-13.5" thins it
-    out under quieter scenes.
+    out under quieter scenes; data-end is the last hit, and what follows it
+    rings out. data-accent="hard:in" on an element has the music hit with it
+    (soft, hard, or big).
     data-music-src="assets/track.mp3" (with data-music-start, in seconds)
     uses a licensed track instead; data-music-at brings it in later than 0s.
     data-duration sets the length.
@@ -44,15 +50,18 @@
     effects duck under the voice (references/sound-guide.md).
   - data-sfx="sound:var" plays a sound effect at the time in that element's
     --var (default --in). Several can be listed: data-sfx="swish:in tick:tick".
-    Sounds: pop (a note that climbs the chord when words land in quick
-    succession), swish, tick (climbs a scale across a run of ticks), whoosh,
-    click, chime, and the meme cues: boom, scratch (record scratch), horn
-    (air horn), rimshot, fail (sad trombone, 2s), drumroll (1.5s, so cue it
-    1.5s before the hit), ding (right answer), buzzer (wrong), ping (a
-    message), typing, shutter, cash (ka-ching), glitch, and bass (sub drop);
-    the edit's: impact (a tight hit), and riser and reverse, which build
-    into the time they're cued on; and 8-bit ones for pixel art: coin,
-    jump, powerup, blip, and hurt.
+    They're recordings, each set just loud enough over the music and played
+    from where the element is on screen. Things touching: click, tap, tick,
+    key, ticks (a dial), pop, snap, clink, pencil, knock, thud, clap, stomp.
+    Things moving: whoosh, swish, cloth, paper, breath; each peaks as its
+    element (or the wipe behind it) moves fastest. Signals: ping, ding,
+    chime. The edit's: impact, boom, hit, bass, rumble, and riser, swell,
+    and reverse, which build into the time they're cued on. Scenes: typing,
+    shutter, cash, rimshot, drumroll (1.5s, so cue it 1.5s before the hit).
+    Synthesized, for a joke: scratch, horn, fail, buzzer, glitch, and for
+    pixel art coin, jump, powerup, blip, hurt. A third part is how long it
+    lasts, data-sfx="typing:in:1.6"; data-sfx-level="-4" makes an
+    element's sounds quieter.
   - Everyday / FYP pieces (every page has them; the templates in
     references/fyp-formats.md show each one in use). <body class="fyp">
     switches to TikTok Sans, the platform's own caption font.
@@ -1044,7 +1053,7 @@
   });
 </script>
 </head>
-<body data-duration="24" data-drop="3" data-music="tech" data-bpm="120" data-key="C" data-mode="major" data-energy="3" data-motif="1 5 3 5 | 6 5 3 2">
+<body data-duration="24" data-drop="3" data-music="percussion" data-energy="3">
   <div class="field f-accent sh-disc first" data-lint="off" style="--in:0s; --dur:3.3s"><i></i></div>
   <div class="field f-ink sh-arches w-iris" data-lint="off" style="--in:2.8s; --dur:10.0s"><i></i></div>
   <div class="field f-paper sh-ring w-right" data-lint="off" style="--in:12.3s; --dur:5.5s"><i></i></div>

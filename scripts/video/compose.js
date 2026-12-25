@@ -23,7 +23,7 @@
  *   recordings: assets/invoices-{n}.m4a                 # the user's own takes, one per line, instead
  *   bg: freelancer desk                                 # for lines without their own [bg: ...]
  *   bg-type: photo                                      # or video (needs a Pexels or Pixabay key)
- *   music: identity                                     # identity (default), none, a genre, or assets/track.mp3
+ *   music: identity                                     # identity (default), none, a style, or assets/track.mp3
  *   edit: ugc                                           # how it's cut (below): ugc, kinetic, fast, cinematic, meme, clean
  *   ---
  *   1. Most freelancers lose money on invoices they send late. [bg: stressed laptop night]
@@ -65,7 +65,7 @@
  * (micro-cuts, whips, glitches, and flashes, a rapid-montage hook, a riser into the drop),
  * cinematic (blurs, light leaks, a film burn, grain, a vignette, a warm grade, J-cuts), meme
  * (exaggerated punch-ins that shake on the keywords), or clean (crossfades and slow zooms). auto
- * picks by the sound's genre and energy. Each part can be set on its own:
+ * picks by the music's style and energy. Each part can be set on its own:
  *   edit: ugc
  *   hook-fx: glitch          # what moves in the first half second: zoom, shake, glitch, flash, bounce, montage, none
  *   hook-audio: silence      # what plays under the hook: build (the music's intro builds into the drop,
@@ -118,7 +118,7 @@ const { parseScript } = require('./voice');
 const { prepareVoice, prepareVoiceFiles } = require('./render');
 const { visualIdentity, applyIdentity } = require('./brand');
 const { analyseTrack, alignTrack } = require('./beats');
-const { SOUNDS } = require('./soundtrack');
+const { SOUNDS, GENRES } = require('./soundtrack');
 const EDIT = require('./edit');
 const LOOK = require('./look');
 const FIT = require('./fit');
@@ -173,7 +173,7 @@ const STYLES = {
     shots: ['walk', 'boss', 'coins', 'levelup', 'city', 'space', 'photo'],
     first: 'walk', last: 'space', cycle: ['boss', 'coins', 'levelup', 'city'], // pixel's own shots, no mascot
     sfx: { boss: 'hurt:hit', coins: 'coin:open', levelup: 'powerup:up' },
-    music: 'chiptune', // in the identity's key and hook, the way everyday posts borrow a genre
+    music: 'chiptune', // in the identity's key and hook, the way everyday posts borrow a style
   },
 };
 
@@ -252,6 +252,34 @@ function sonicIdentity(file = path.join(ROOT, 'references', 'brand-voice.md')) {
     motif: (field('Hook') || '').trim(),
   };
   return id.music ? id : null;
+}
+
+// The music a page gets: the script's own choice, or else the brand's Sonic Identity, or else what
+// the template came with. A tempo belongs to the style it was picked for, so another style plays at
+// its own; the brand's key and hook carry over, which is what makes it sound like the brand.
+// `quieter` takes the energy down that many steps, for music under a voice. `onBeat` is for a page
+// whose scenes are about to be placed on the beat, so it needs a tempo now; without one, a recorded
+// style finds the tempo that fits the page's own cuts.
+function chooseSound(defaults, identity, { music = '', quieter = 0, onBeat = false } = {}) {
+  const sound = {};
+  for (const k of ['music', 'bpm', 'key', 'mode', 'energy', 'motif']) if (defaults[k] !== undefined) sound[k] = defaults[k];
+  if (identity) {
+    for (const k of ['bpm', 'key', 'mode', 'motif']) delete sound[k];
+    for (const [k, v] of Object.entries(identity)) if (v !== undefined && v !== '' && !Number.isNaN(v)) sound[k] = v;
+    if (Number.isFinite(identity.energy)) sound.energy = Math.max(1, identity.energy - quieter);
+  }
+  if (music && music !== sound.music) {
+    sound.music = music;
+    delete sound.bpm;
+    if (!identity) for (const k of ['key', 'mode', 'motif']) delete sound[k];
+  }
+  const style = GENRES[sound.music];
+  if (style && onBeat) {
+    sound.bpm = sound.bpm || style.bpm;
+    sound.key = sound.key || style.key || 'C';
+    sound.mode = sound.mode || style.mode;
+  }
+  return sound;
 }
 
 // The voice saved under Video Setup in brand-voice.md ("- Voice: Kokoro am_michael", "- Voice: voicebox:Maya"),
@@ -526,18 +554,11 @@ async function main() {
   const defaults = templateDefaults(html);
   const identity = sonicIdentity();
   const music = (meta.music || 'identity').trim();
-  const sound = { ...defaults };
-  if (identity) {
-    Object.assign(sound, Object.fromEntries(Object.entries({
-      music: identity.music, bpm: identity.bpm, key: identity.key, mode: identity.mode,
-      energy: Number.isFinite(identity.energy) ? Math.max(1, identity.energy - 1) : undefined, motif: identity.motif,
-    }).filter(([, v]) => v !== undefined && v !== '' && !Number.isNaN(v))));
-  }
-  if (style.music && !meta.music) sound.music = style.music; // an explicit music: line, identity included, wins
-  let musicSrc = '';
-  if (music === 'none') sound.music = 'none';
-  else if (MEDIA_EXT.test(music) || /\.(mp3|m4a|wav|aac|ogg|flac)$/i.test(music)) musicSrc = music;
-  else if (music !== 'identity') sound.music = music;
+  const musicSrc = MEDIA_EXT.test(music) || /\.(mp3|m4a|wav|aac|ogg|flac)$/i.test(music) ? music : '';
+  const named = musicSrc || music === 'identity' ? '' : music.toLowerCase();
+  if (named && named !== 'none' && !GENRES[named]) fail(`music: ${music}? Use identity, none, a track in assets/, or a style: ${Object.keys(GENRES).join(', ')}.`);
+  // an explicit music: line, identity included, wins over the format's own
+  const sound = chooseSound(defaults, identity, { music: named || (meta.music ? '' : style.music), quieter: 1, onBeat: true });
   const beat = 60 / (parseFloat(sound.bpm) || 112);
   const snap = !musicSrc && sound.music !== 'none';
   // A licensed track with a steady beat gets the same treatment as the generated music: it starts
@@ -850,4 +871,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { parseFrontmatter, sonicIdentity, savedVoice, NO_VOICE_CHOSEN };
+module.exports = { parseFrontmatter, sonicIdentity, chooseSound, savedVoice, NO_VOICE_CHOSEN };

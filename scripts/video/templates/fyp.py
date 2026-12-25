@@ -14,9 +14,9 @@ def words(text, start, step=0.22):
     return " ".join(f'<i style="--in:{start + i * step:.2f}s">{w}</i>' for i, w in enumerate(text.split()))
 
 
-def attrs(duration, drop, music, bpm, key, mode, energy, motif, extra=""):
-    return (f'class="fyp" data-duration="{duration}" data-drop="{drop}" data-music="{music}" data-bpm="{bpm}" '
-            f'data-key="{key}" data-mode="{mode}" data-energy="{energy}" data-motif="{motif}"{extra}')
+def attrs(duration, drop, music, energy, extra=""):
+    """No tempo or key: a recorded style picks the tempo that puts its beats on the page's cuts."""
+    return f'class="fyp" data-duration="{duration}" data-drop="{drop}" data-music="{music}" data-energy="{energy}"{extra}'
 
 
 FICTION = """
@@ -37,7 +37,7 @@ FYP_TEMPLATES["pov.html"] = dict(
   brand's voice, each under about 12 words. Emoji are optional; drop them
   if brand-voice.md rules them out. A photo or clip of the moment in each
   background slot makes it feel filmed.""",
-    body_attrs=attrs(12, 1.5, "hiphop", 140, "A", "minor", 3, "5 . 3 1 | 2 . 1 -", ' data-break="3.4-4.4"'),
+    body_attrs=attrs(12, 1.5, "jazz", 3, ' data-break="3.4-4.4"'),
     css="",
     body="""
   <!-- 0–3.4s: the setup -->
@@ -79,7 +79,7 @@ FYP_TEMPLATES["nobody-me.html"] = dict(
   The joke is a habit your audience will recognize as their own; keep it
   affectionate. Swap the file names for any small escalating ritual
   (tabs, coffee orders, renamed folders).""",
-    body_attrs=attrs(10, 3.4, "phonk", 140, "D", "minor", 4, "1 1 3 1 | 4 3 1 5,"),
+    body_attrs=attrs(10, 3.4, "jazz", 4),
     css="""
   .fname { display: flex; align-items: center; gap: 18px; background: #fff; color: #121212; border-radius: 26px;
            padding: 24px 34px; font-size: 42px; font-weight: 700; box-shadow: 0 30px 80px rgba(0,0,0,.45); }
@@ -122,7 +122,7 @@ FYP_TEMPLATES["expectation-reality.html"] = dict(
   Keep both panes about the same thing, so the gap is the joke. For real
   photos, put an <img class="bg-media" src="..."> inside each .pane; the
   pane keeps its label and caption on top.""",
-    body_attrs=attrs(12, 1.2, "pop", 118, "F", "major", 3, "1 3 5 3 | 6 5 3 -", ' data-break="4.2-5.6"'),
+    body_attrs=attrs(12, 1.2, "jazz", 3, ' data-break="4.2-5.6"'),
     css="""
   .pane .emoji { font-size: 150px; }
 """,
@@ -158,7 +158,7 @@ FYP_TEMPLATES["tell-me-without.html"] = dict(
 
   Write answers only an insider would get: specific beats general. Four
   is plenty; each one holds about two seconds.""",
-    body_attrs=attrs(12, 2.8, "jersey", 140, "G", "minor", 4, "1 . 1 3 | 5 . 4 3"),
+    body_attrs=attrs(12, 2.8, "percussion", 4),
     css="",
     body="""
   <!-- 0–2.8s: the prompt -->
@@ -196,7 +196,7 @@ FYP_TEMPLATES["makes-sense.html"] = dict(
 
   Each item should get a nod, not a laugh: small, true, and a little
   smug. The product can be one of the five, never all of them.""",
-    body_attrs=attrs(14, 1.2, "lofi", 84, "E", "minor", 2, "3 . 1 5, | 1 - . ."),
+    body_attrs=attrs(14, 1.2, "jazz", 2),
     css="",
     body="""
   <!-- 0–12s: the title, with five items swapping in under it -->
@@ -232,7 +232,7 @@ FYP_TEMPLATES["starter-pack.html"] = dict(
   Six items, two to four words each; the funniest goes last. For real
   products, put an <img class="bg-media" src="..."> in a .cell in place of
   its emoji.""",
-    body_attrs=attrs(12, 1.0, "funk", 130, "C", "minor", 4, "1 3 1 . | 5, 1 3 ."),
+    body_attrs=attrs(12, 1.0, "jazz", 4),
     css="",
     body="""
   <!-- 0–9.5s: the pack -->
@@ -267,7 +267,7 @@ FYP_TEMPLATES["tier-list.html"] = dict(
   A tier list works because people disagree with it, so rank honestly and
   leave one placement that's a little spicy. Each item is a "now ranking"
   card (.swap) and a chip (.item) in its row, 1.2s later.""",
-    body_attrs=attrs(16, 1.0, "jersey", 140, "A", "minor", 4, "1 . 1 3 | 5 . 4 3"),
+    body_attrs=attrs(16, 1.0, "percussion", 4),
     css="""
   .now { height: 210px; }
   .now .cap { font-size: 72px; }
@@ -315,7 +315,7 @@ FYP_TEMPLATES["this-or-that.html"] = dict(
   Pairs should be evenly split, with no right answer and nothing that
   makes either side look bad. The brand's own picks at the end give it a
   personality.""",
-    body_attrs=attrs(14, 1.0, "funk", 130, "D", "minor", 4, "1 3 1 . | 5, 1 3 ."),
+    body_attrs=attrs(14, 1.0, "mallets", 4),
     css="""
   .round { width: 100%; display: flex; flex-direction: column; gap: 34px; }
   .vs { display: flex; align-items: center; gap: 16px; }
@@ -366,7 +366,7 @@ FYP_TEMPLATES["hot-take.html"] = dict(
   The take should be about the work, defensible, and something the brand
   actually believes; never about people or groups. The poll is a visual,
   not data: only show percentages from a real poll you ran.""",
-    body_attrs=attrs(12, 4.8, "phonk", 140, "E", "minor", 4, "1 1 3 1 | 4 3 1 5,"),
+    body_attrs=attrs(12, 4.8, "percussion", 4),
     css="""
   .tug .opt::before { animation: tugA 3s ease-in-out var(--in) both; }
   .tug .opt.alt::before { animation-name: tugB; }
@@ -406,7 +406,7 @@ FYP_TEMPLATES["flags.html"] = dict(
   Flags are behaviors, never kinds of people. Keep the red flags
   light and widely shared, so the comments fill with "this one" rather
   than with an argument.""",
-    body_attrs=attrs(14, 1.0, "pop", 118, "G", "major", 3, "1 3 5 3 | 6 5 3 -"),
+    body_attrs=attrs(14, 1.0, "soul", 3),
     css="""
   .flag { display: flex; gap: 22px; align-items: center; margin-top: 24px; padding: 26px 32px; border-radius: 28px;
           background: rgba(255,255,255,.95); color: #121212; font-size: 44px; font-weight: 700; line-height: 1.2; text-wrap: balance; }
@@ -447,7 +447,7 @@ FYP_TEMPLATES["quiz.html"] = dict(
   Puzzles beat trivia: no facts to get wrong. Answers should be phrases
   your audience says every day. Any real trivia must be checked before
   it's posted.""",
-    body_attrs=attrs(15, 1.0, "house", 124, "B", "minor", 3, "1 . 3 5 | 4 3 1 -"),
+    body_attrs=attrs(15, 1.0, "mallets", 3),
     css="""
   .puzzle { font-size: 150px; line-height: 1.25; letter-spacing: 12px; margin-top: 40px; }
   .answer { height: 290px; margin-top: 40px; }
@@ -492,7 +492,7 @@ FYP_TEMPLATES["rating.html"] = dict(
   Rate things, never people or other brands' products. The scores are
   opinions, so make them fun, with one surprise (a low score that lands
   with a buzzer, a top score with a boom).""",
-    body_attrs=attrs(13, 1.0, "hiphop", 140, "F", "minor", 3, "5 . 3 1 | 2 . 1 -"),
+    body_attrs=attrs(13, 1.0, "soul", 3),
     css="""
   .mail { width: 100%; background: #fff; color: #121212; border-radius: 34px; padding: 44px 40px; text-align: center;
           font-size: 74px; font-weight: 800; line-height: 1.1; box-shadow: 0 30px 80px rgba(0,0,0,.4); }
@@ -530,7 +530,7 @@ FYP_TEMPLATES["text-chat.html"] = dict(
   then a one-line payoff.""" + FICTION + """
   The chat is a generic design in the brand's accent, not any real app's.
   Keep bubbles to one or two short lines; the lint flags any that spill.""",
-    body_attrs=attrs(15, 1.0, "lofi", 84, "C", "minor", 2, "3 . 1 5, | 1 - . ."),
+    body_attrs=attrs(15, 1.0, "jazz", 2),
     css="",
     body="""
   <!-- 0–12.6s: the chat -->
@@ -566,7 +566,7 @@ FYP_TEMPLATES["notifications.html"] = dict(
   then the one notification that makes it all fine.""" + FICTION + """
   App names stay generic (Calendar, Mail, a contact's role); the last
   notification can be the brand's own. Up to four fit on the lock screen.""",
-    body_attrs=attrs(12, 2.6, "phonk", 140, "F#", "minor", 3, "1 1 3 1 | 4 3 1 5,"),
+    body_attrs=attrs(12, 2.6, "percussion", 3),
     css="",
     body="""
   <!-- 0–9s: the lock screen fills up -->
@@ -604,7 +604,7 @@ FYP_TEMPLATES["post-card.html"] = dict(
   The post card is generic, not any real app's design. Likes and replies
   are part of the skit, so keep the POV framing, and never show replies
   praising the product (that reads as a fake review).""",
-    body_attrs=attrs(13, 3.0, "pop", 118, "D", "major", 3, "1 3 5 3 | 6 5 3 -"),
+    body_attrs=attrs(13, 3.0, "soul", 3),
     css="",
     body="""
   <!-- 0–3s: the setup -->
@@ -644,7 +644,7 @@ FYP_TEMPLATES["loading.html"] = dict(
 
   Swap what's loading and the fix for your audience's version. The dialog
   is a generic design, not any real operating system's.""",
-    body_attrs=attrs(12, 0.9, "tech", 112, "D", "major", 3, "1 5 3 5 | 6 5 3 2", ' data-break="4.8-6.6"'),
+    body_attrs=attrs(12, 0.9, "mallets", 3, ' data-break="4.8-6.6"'),
     css="""
   .pctline { margin-top: 18px; font-size: 54px; font-weight: 900; text-align: right; }
   .press { animation: press .3s ease-in-out var(--press) both; }
@@ -685,7 +685,7 @@ FYP_TEMPLATES["storytime.html"] = dict(
   short chunks of four to nine words. Each word is an <i> with its own
   --in; build.py's words() spaces them 0.22s apart. A clip of the teller
   or the place in the background slot fits this format best.""",
-    body_attrs=attrs(18, 1.0, "lofi", 84, "A", "minor", 2, "3 . 1 5, | 1 - . ."),
+    body_attrs=attrs(18, 1.0, "piano", 2),
     css="""
   .tags { display: flex; gap: 18px; }
 """,
@@ -721,7 +721,7 @@ FYP_TEMPLATES["countdown.html"] = dict(
 
   Every tip must be correct and specific; number 1 is the strongest. A
   "save this" sticker up front is what makes this format get saved.""",
-    body_attrs=attrs(16, 2.0, "house", 124, "E", "minor", 3, "1 . 3 5 | 4 3 1 -"),
+    body_attrs=attrs(16, 2.0, "percussion", 3),
     css="""
   .tip { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 46px; }
 """,
@@ -766,7 +766,7 @@ FYP_TEMPLATES["day-in-life.html"] = dict(
   each moment in its background slot (Film, in video-types.md terms).
   Without them it's only text, so offer a shot list instead. Times and
   moments must be true to the person's day.""",
-    body_attrs=attrs(16, 2.2, "acoustic", 100, "G", "major", 2, "1 2 3 5 | 3 2 1 -"),
+    body_attrs=attrs(16, 2.2, "soul", 2),
     css="",
     body="""
   <!-- 0–2.2s: title -->
@@ -812,7 +812,7 @@ FYP_TEMPLATES["reveal.html"] = dict(
 
   For a launch, a new feature, a product photo, or news. The reveal has to
   be worth the wait; put a real product shot in its background slot.""",
-    body_attrs=attrs(12, 4.6, "cinematic", 90, "D", "minor", 4, "1 - 5 4 | 3 - 2 -"),
+    body_attrs=attrs(12, 4.6, "strings", 4),
     css="""
   .name { font-size: 170px; font-weight: 900; letter-spacing: -6px; line-height: 1.05; }
 """,
@@ -855,7 +855,7 @@ FYP_TEMPLATES["before-after.html"] = dict(
   the actual before and after photos in each .side as
   <img class="bg-media" src="...">. Never use stock, AI, or a mock-up for
   a result. The text-only default works for things anyone can relate to.""",
-    body_attrs=attrs(12, 1.0, "house", 124, "C", "minor", 3, "1 . 3 5 | 4 3 1 -", ' data-slides="3.6,9.4,11.8"'),
+    body_attrs=attrs(12, 1.0, "soul", 3, ' data-slides="3.6,9.4,11.8"'),
     css="",
     body="""
   <!-- 0–9.8s: before, wipe, after -->
@@ -894,7 +894,7 @@ FYP_TEMPLATES["slideshow.html"] = dict(
 
   One photo per slide in its background slot; the text sits low, over the
   scrim. Keep each tip to one line you could read in a second.""",
-    body_attrs=attrs(17.5, 2.5, "acoustic", 100, "D", "major", 2, "1 2 3 5 | 3 2 1 -"),
+    body_attrs=attrs(17.5, 2.5, "soul", 2),
     css="",
     body=f"""
   <!-- 0–2.5s: title slide -->

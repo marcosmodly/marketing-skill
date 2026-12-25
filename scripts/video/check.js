@@ -36,7 +36,6 @@ function parseArgs(argv) {
 
 function contactSheet(files, out) {
   const cols = Math.min(6, files.length);
-  const rows = Math.ceil(files.length / cols);
   const inputs = files.flatMap((f) => ['-i', f]);
   const scaled = files.map((_, i) => `[${i}:v]scale=270:480[s${i}]`).join(';');
   // pad the grid with black cells so xstack always has a full layout
@@ -87,6 +86,7 @@ async function checkPage(browser, pagePath, outDir, withAudio, variant) {
 
     if (withAudio) {
       const m4a = path.join(outDir, `${name}.m4a`);
+      await r.trackCues(page, settings, duration);
       r.writeSoundtrack(settings, duration, tmp, null, m4a);
       const level = r.measureAudio(m4a);
       result.audio = level;

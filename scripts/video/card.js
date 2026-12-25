@@ -28,7 +28,7 @@
  *   accent: #2350d8                 # (default: the Visual Identity's Accent)
  *   theme: light                    # light (a neutral near-white) or dark
  *   font: Archivo 800               # the headlines' font: a Google Fonts family and weight, or a font file in assets/
- *   music: none                     # none (the default when the video has sound), a genre, or assets/track.mp3;
+ *   music: none                     # none (the default when the video has sound), a style, or assets/track.mp3;
  *                                   # a silent screen recording gets the Sonic Identity's music
  *   sounds: yes                     # the graphics' own sounds (a stamp's impact, a cursor's click); no turns them off
  *   ---
@@ -59,9 +59,10 @@ const { spawnSync } = require('child_process');
 const GFX = require('./graphics');
 const EDIT = require('./edit');
 const { parseScript } = require('./voice');
-const { parseFrontmatter, sonicIdentity } = require('./compose');
+const { parseFrontmatter, sonicIdentity, chooseSound } = require('./compose');
 const { visualIdentity, onAccent } = require('./brand');
 const { GENRES } = require('./soundtrack');
+const { keepColor } = require('./footage');
 
 const W = 1080;
 const H = 1920;
@@ -225,13 +226,15 @@ function build(file, args) {
   const headWeight = (/(\d{3})\s*$/.exec(font) || [])[1] || 600;
 
   // ---- the clips: the stretch with its sound, a silent cut per zoom, and the outro's sound
-  const key = (...parts) => crypto.createHash('sha1').update(`${s.video}|${fs.statSync(s.video).mtimeMs}|${parts.join('|')}`).digest('hex').slice(0, 10);
+  const key = (...parts) => crypto.createHash('sha1').update(`2|${s.video}|${fs.statSync(s.video).mtimeMs}|${parts.join('|')}`).digest('hex').slice(0, 10);
   const base = regionOf(s, { zoom: null });
   const mainFile = path.join(assets, `${slug}-${key('main', s.from, s.to, base)}.mp4`);
+  const color = keepColor(s.video);
+  if (color.problem) console.warn(`Warning: ${path.basename(s.video)} ${color.problem}`);
   if (!fs.existsSync(mainFile)) {
-    ffmpeg(['-ss', String(s.from), '-to', String(s.to), '-i', s.video, '-vf', `crop=${base[2]}:${base[3]}:${base[0]}:${base[1]}`,
+    ffmpeg(['-ss', String(s.from), '-to', String(s.to), '-i', s.video, '-vf', `crop=${base[2]}:${base[3]}:${base[0]}:${base[1]},${color.first}${color.last}`,
       ...(s.info.sound ? ['-af', `afade=t=out:st=${Math.max(0, length - 0.35)}:d=0.35`, '-c:a', 'aac', '-b:a', '192k'] : ['-an']),
-      '-c:v', 'libx264', '-crf', '16', '-preset', 'medium', '-pix_fmt', 'yuv420p', mainFile]);
+      '-c:v', 'libx264', '-crf', '16', '-preset', 'medium', ...color.labels, mainFile]);
   }
   // beats showing the same zoom in a row play as one shot, with no cut between them
   const same = (a, b) => !!(a && b && a.zoom && b.zoom && a.zoom.join() === b.zoom.join());
@@ -244,8 +247,8 @@ function build(file, args) {
     const end = runEnd(i);
     const f = path.join(assets, `${slug}-${key('zoom', s.from + b.at, end - b.at, region)}.mp4`);
     if (!fs.existsSync(f)) {
-      ffmpeg(['-ss', String(r2(s.from + b.at)), '-t', String(r2(end - b.at + 0.1)), '-i', s.video, '-an', '-vf', `crop=${region[2]}:${region[3]}:${region[0]}:${region[1]}`,
-        '-c:v', 'libx264', '-crf', '15', '-preset', 'medium', '-pix_fmt', 'yuv420p', f]);
+      ffmpeg(['-ss', String(r2(s.from + b.at)), '-t', String(r2(end - b.at + 0.1)), '-i', s.video, '-an', '-vf', `crop=${region[2]}:${region[3]}:${region[0]}:${region[1]},${color.first}${color.last}`,
+        '-c:v', 'libx264', '-crf', '15', '-preset', 'medium', ...color.labels, f]);
     }
     shots.push({ at: b.at, end, src: rel(f) });
   }
@@ -265,17 +268,17 @@ function build(file, args) {
 
   // ---- the music: none under the video's own sound unless asked; a silent recording gets the brand's sound
   let music = String(meta.music || (s.info.sound ? 'none' : 'identity')).trim();
-  const sound = sonicIdentity() || {};
   const musicAttrs = [];
-  if (music === 'identity') music = sound.music || 'tech';
+  if (music === 'identity') music = (sonicIdentity() || {}).music || 'soul';
   if (/\.(mp3|m4a|wav|aac|ogg)$/i.test(music)) {
     const f = path.resolve(dir, music);
     if (!fs.existsSync(f)) fail(`No music at ${f}`);
     musicAttrs.push(`data-music-src="${esc(rel(f))}"`, 'data-music="none"');
   } else {
-    if (music !== 'none' && !GENRES[music]) fail(`music: ${music}? Use none, a genre (${Object.keys(GENRES).join(', ')}), or a track in assets/.`);
-    musicAttrs.push(`data-music="${music}"`, ...['bpm', 'key', 'mode', 'motif'].filter((k) => sound[k] !== undefined).map((k) => `data-${k}="${esc(String(sound[k]))}"`));
-    if (music !== 'none') musicAttrs.push(`data-energy="${Math.max(1, (sound.energy || 3) - (s.info.sound ? 1 : 0))}"`, 'data-drop="0.5"');
+    if (music !== 'none' && !GENRES[music]) fail(`music: ${music}? Use none, a style (${Object.keys(GENRES).join(', ')}), or a track in assets/.`);
+    const sound = chooseSound({ music: 'soul', energy: 3 }, sonicIdentity(), { music, quieter: s.info.sound ? 1 : 0 });
+    musicAttrs.push(...Object.entries(sound).map(([k, v]) => `data-${k}="${esc(String(v))}"`));
+    if (music !== 'none') musicAttrs.push('data-drop="0.5"');
   }
   const sounds = !/^(no|off|false)$/i.test(String(meta.sounds || 'yes'));
 

@@ -8,6 +8,18 @@ const { spawnSync } = require('child_process');
 
 const run = (cmd, args, maxBuffer = 1 << 29) => spawnSync(cmd, args, { maxBuffer });
 
+// ffmpeg's option for handing on every frame as it is, dropping and repeating none. It was -vsync
+// until version 5.1, and 4.4 is what Ubuntu 22.04 still installs.
+let passthrough = null;
+function everyFrame() {
+  if (!passthrough) {
+    const m = /ffmpeg version n?(\d+)\.(\d+)/.exec(String(run('ffmpeg', ['-version']).stdout || ''));
+    const old = m && (Number(m[1]) < 5 || (Number(m[1]) === 5 && Number(m[2]) < 1));
+    passthrough = [old ? '-vsync' : '-fps_mode', 'passthrough'];
+  }
+  return passthrough;
+}
+
 function probe(file) {
   const r = run('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type,width,height,avg_frame_rate:format=duration:format_tags', '-of', 'json', file]);
   if (r.error) throw new Error('ffprobe is missing; install ffmpeg');
@@ -22,11 +34,69 @@ function probe(file) {
   };
 }
 
+// ---------- color
+//
+// Video stores color as brightness and two differences, and there are two recipes for turning
+// those back into red, green and blue: BT.601, from standard definition, and BT.709, from HD.
+// Players take HD video as BT.709 whether or not the file says so, while ffmpeg takes unlabeled
+// video as BT.601, and writes it that way too. Mix them up and a brand's orange comes out yellower
+// and its green darker. So everything here says which one it means.
+
+// How to encode finished frames: BT.709, and labeled so. The labels are on the frames and on the
+// encoder, since ffmpeg versions differ in which one they listen to.
+const EXACT = 'flags=bicubic+accurate_rnd+full_chroma_int';
+const TO_VIDEO = `scale=out_color_matrix=bt709:out_range=tv:${EXACT},format=yuv420p,setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709`;
+const labels = (name) => ['-color_primaries', name, '-color_trc', name, '-colorspace', name, '-color_range', 'tv'];
+const VIDEO_LABELS = labels('bt709');
+
+let zscale = null;
+const canToneMap = () => {
+  if (zscale === null) zscale = / zscale /.test(run('ffmpeg', ['-hide_banner', '-filters']).stdout || '');
+  return zscale;
+};
+
+// How to read a clip so it looks on the page the way it looks in a player. Returns { before, matrix,
+// problem }: `before` goes at the start of the filter chain, and `matrix` is what the scale filter
+// should read it as (in_color_matrix). An iPhone films in HDR unless it's told not to; its frames
+// look gray and flat when they're taken as they are, so they're tone-mapped to ordinary video.
+function colorOf(file) {
+  const r = run('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,color_space,color_transfer', '-of', 'json', file]);
+  let v = {};
+  try { [v] = JSON.parse(r.stdout).streams; } catch { /* read as ordinary HD video */ }
+  const hdr = { 'arib-std-b67': 'HLG', smpte2084: 'PQ' }[v.color_transfer];
+  if (hdr && canToneMap()) {
+    return { hdr, matrix: 'bt709', problem: '',
+      before: 'zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=mobius:param=0.4:desat=0:peak=5,zscale=t=bt709:m=bt709:r=tv,format=yuv420p,' };
+  }
+  const known = { bt709: 'bt709', smpte170m: 'bt601', bt470bg: 'bt601', fcc: 'bt601', bt2020nc: 'bt2020', bt2020c: 'bt2020' }[v.color_space];
+  const matrix = known || (Math.max(v.width || 1920, v.height || 1080) >= 1280 ? 'bt709' : 'bt601');
+  return { hdr: hdr || '', matrix, before: '', problem: hdr ? `was filmed in HDR, and this ffmpeg can't convert it (it has no zscale filter), so its colors will look washed out; export it as SDR, or install a full ffmpeg build` : '' };
+}
+
+// The filter that turns a clip's frames into RGB the way a player shows them: ahead of stills to
+// look at, and of any work on the colors. Scale down before it, not after; it's quicker.
+function asSeen(file) {
+  const c = colorOf(file);
+  return `${c.before}scale=in_color_matrix=${c.matrix}:out_range=pc:${EXACT},format=gbrp`;
+}
+
+// For re-encoding part of a clip (a cut, a crop) so the copy looks like the original: `first` goes
+// at the start of the filter chain, `last` at its end, and `labels` with the codec's options. A small
+// crop of an HD clip has to say that its color is HD's, or its size would say otherwise.
+function keepColor(file) {
+  const c = colorOf(file);
+  const name = { bt709: 'bt709', bt601: 'smpte170m' }[c.matrix];
+  return {
+    first: c.before, labels: name ? labels(name) : [], problem: c.problem,
+    last: `scale=out_range=tv,format=yuv420p${name ? `,setparams=range=tv:color_primaries=${name}:color_trc=${name}:colorspace=${name}` : ''}`,
+  };
+}
+
 // Every frame as a small gray picture. Returns { w, h, fps, count, at(i) }. A long video is read at
 // its own rate up to `limit` seconds, since lower rates hide repeated frames and flicker.
 function grays(file, info, { w = 72, limit = 90 } = {}) {
   const h = Math.max(2, 2 * Math.round((w * info.height) / info.width / 2));
-  const r = run('ffmpeg', ['-v', 'error', '-t', String(limit), '-i', file, '-an', '-vf', `scale=${w}:${h}:flags=area,format=gray`, '-fps_mode', 'passthrough', '-f', 'rawvideo', '-']);
+  const r = run('ffmpeg', ['-v', 'error', '-t', String(limit), '-i', file, '-an', '-vf', `scale=${w}:${h}:flags=area,format=gray`, ...everyFrame(), '-f', 'rawvideo', '-']);
   if (r.status !== 0) throw new Error(`can't decode ${file}: ${String(r.stderr).trim().split('\n').pop()}`);
   const size = w * h;
   return { w, h, fps: info.fps, count: Math.floor(r.stdout.length / size), at: (i) => r.stdout.subarray(i * size, (i + 1) * size) };
@@ -124,11 +194,12 @@ function lookSheet(file, info, out, count = 6) {
   const args = times.flatMap((t) => ['-ss', t.toFixed(3), '-i', file]);
   const tall = info.height >= info.width;
   const tw = tall ? 300 : 480;
-  const chain = times.map((t, i) => `[${i}:v]trim=end_frame=1,split[a${i}][b${i}];[a${i}]scale=${tw}:-2,drawtext=text='${t.toFixed(1)}s':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6:boxborderw=6[f${i}];`
-    + `[b${i}]crop=iw*0.5:iw*0.5:(iw-ow)/2:(ih-oh)*0.3,scale=${tw}:${tw}[z${i}];[f${i}][z${i}]vstack[t${i}]`).join(';');
+  const seen = asSeen(file);
+  const chain = times.map((t, i) => `[${i}:v]trim=end_frame=1,split[a${i}][b${i}];[a${i}]scale=${tw}:-2,${seen},drawtext=text='${t.toFixed(1)}s':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6:boxborderw=6[f${i}];`
+    + `[b${i}]crop=iw*0.5:iw*0.5:(iw-ow)/2:(ih-oh)*0.3,scale=${tw}:${tw},${seen}[z${i}];[f${i}][z${i}]vstack[t${i}]`).join(';');
   const r = run('ffmpeg', ['-y', '-v', 'error', ...args, '-filter_complex', `${chain};${times.map((_, i) => `[t${i}]`).join('')}hstack=inputs=${count}[o]`, '-map', '[o]', '-frames:v', '1', '-q:v', '3', out]);
   if (r.status !== 0) throw new Error(`couldn't write ${out}: ${String(r.stderr).trim().split('\n').pop()}`);
   return times;
 }
 
-module.exports = { probe, grays, difference, changes, stills, crop, detail, envelope, lookSheet, mean, median, spread };
+module.exports = { TO_VIDEO, VIDEO_LABELS, colorOf, asSeen, keepColor, everyFrame, probe, grays, difference, changes, stills, crop, detail, envelope, lookSheet, mean, median, spread };

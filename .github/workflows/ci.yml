@@ -19,6 +19,8 @@ jobs:
           python-version: "3.12"
       - name: Skills, commands, manifests, and paths
         run: python3 scripts/ci/lint_repo.py
+      - name: JavaScript mistakes (eslint.config.js)
+        run: npx --yes eslint@9 scripts
       - name: Publish scripts (dry run only)
         run: bash scripts/ci/smoke_publish.sh
       - name: Results numbers (results.py on made-up logs)
@@ -51,6 +53,8 @@ jobs:
           npx playwright install --with-deps chromium
       - name: AI-slop check and realism tools (slop.js, realism.js on made-up copy, pages, and clips)
         run: node scripts/ci/smoke_slop.js
+      - name: Picture, music, effects, and mix (render.js on small pages, measured)
+        run: node scripts/ci/smoke_render.js
       - name: Check every template
         working-directory: scripts/video
         run: node check.js --out check-report

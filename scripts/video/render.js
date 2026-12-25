@@ -20,13 +20,16 @@
  * Usage:
  *   node render.js <page.html> <out.mp4> [--duration 24] [--fps 30] [--silent] [--workers 3]
  *   node render.js <page.html> <out.mp4> --draft                   # half size at 15fps, fast, to check timing
+ *   node render.js <page.html> <out.mp4> --no-blur                 # without motion blur (or <body data-blur="off">)
  *   node render.js --batch <page.html> ... [--outdir dir]          # each page to <page>.mp4, every variant, in one run
  *   node render.js <page.html> --stills 1.5,6,12 [--outdir dir]   # preview PNGs (default: stills/ next to the page)
  *   node render.js <page.html> --slides [--outdir dir]             # each scene's settled frame as a PNG, for
  *                                                                   # TikTok photo mode / Instagram carousels
  *   node render.js <page.html> --check                             # layout lint over the whole timeline only
  *   node render.js <page.html> <out.m4a> --audio-only              # just the soundtrack, in seconds
- *   node render.js --sample <genre> <out.m4a> [--motif "1 3 5 6 | 5 3 2 -"] [--key C] [--mode major]
+ *   node render.js <page.html> <out.mp4> --stems                   # also the music, effects, and voice as separate
+ *                                                                   # WAVs (out-music.wav, ...), for an editing program
+ *   node render.js --sample <style> <out.m4a> [--motif "1 3 5 6 | 5 3 2 -"] [--key C] [--mode major]
  *                  [--bpm 118] [--energy 3] [--duration 12]          # audition a sound with no page at all
  *   node render.js <page.html> --voice-lengths                     # each voice line's start, length, and room in its scene
  *   node render.js <page.html> --cover 0 [--outdir dir]            # the cover frame as a PNG, checked against the 3:4 grid crop
@@ -49,33 +52,35 @@
  * (`npm install` in this folder, then `npx playwright install chromium`, or
  * an installed Google Chrome, which is used as a fallback).
  */
-const { spawn, spawnSync } = require('child_process');
+const { spawnSync } = require('child_process');
 const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { fileURLToPath, pathToFileURL } = require('url');
-const { buildSoundtrack, wavBuffer, parseMotif, SOUNDS, GENRES } = require('./soundtrack');
+const { buildSoundtrack, parseMotif, SOUNDS, GENRES } = require('./soundtrack');
+const { MOVES } = require('./foley');
+const { edgesOf, exposures, Film } = require('./shutter');
+const { TO_VIDEO, VIDEO_LABELS, colorOf } = require('./footage');
+const desk = require('./mix');
+const { Bus, ready: kitReady } = require('./kit');
 const captions = require('./captions');
 const graphics = require('./graphics');
 
 // The frame: 1080x1920 unless the page asks for another (useFrameOf, as each page opens).
 let WIDTH = 1080;
 let HEIGHT = 1920;
-// Audio is mixed to -14 LUFS, what YouTube, Instagram, and TikTok normalize
-// to, with the true peak at or under -1 dBTP so a platform's re-encode
-// doesn't clip it. PRE goes first: a low-pass, because the noise-based
-// sounds carry energy right up to 24 kHz (inter-sample peaks a limiter can't
-// see, and phone speakers can't play), then a limiter that shaves the click
-// and pluck transients so the gain needed for -14 LUFS doesn't push them up
-// with it.
-const PRE = 'lowpass=f=16000:poles=2,alimiter=limit=0.25:attack=5:release=60:level=false';
+// Audio is mixed (mix.js) to -14 LUFS, what YouTube, Instagram, and TikTok normalize to, with
+// the true peak at or under -1 dBTP so a platform's re-encode doesn't clip it.
 const TARGET_LUFS = -14;
 const MAX_TRUE_PEAK = -1;
-// The final limiter runs at 192 kHz (4x) so it catches peaks between
-// samples. AAC encoding can still overshoot unpredictably, so the result is
-// measured and re-encoded with the next lower ceiling until it fits.
-const CEILINGS = [0.79, 0.75, 0.7, 0.63];
+// AAC encoding can overshoot the mix's peaks unpredictably, so the result is measured and mixed
+// again with the next lower ceiling until it fits.
+const CEILINGS = [-1.2, -1.8, -2.4, -3.2, -4];
+// ffmpeg's AAC encoder saves room by throwing away the top of cymbals, claps and shakers and
+// writing "noise goes here" instead (aac_pns). The noise it puts back has peaks of its own, up to
+// 5 dB over, and it isn't the shaker. Every platform compresses the sound again, so give it plenty.
+const AAC = ['-c:a', 'aac', '-b:a', '320k', '-aac_pns', '0', '-cutoff', '20000'];
 
 function fail(message) {
   console.error(message);
@@ -88,6 +93,8 @@ function parseArgs(argv) {
     const a = argv[i];
     if (a === '--silent') args.silent = true;
     else if (a === '--audio-only') args.audioOnly = true;
+    else if (a === '--stems') args.stems = true;
+    else if (a === '--no-blur') args.noBlur = true;
     else if (a === '--check') args.check = true;
     else if (a === '--slides') args.slides = true;
     else if (a === '--voice-lengths') args.voiceLengths = true;
@@ -390,13 +397,16 @@ async function prepareMedia(page) {
       ? `crop=${W}:${H}:(in_w-out_w)*${Math.min(1, Math.max(0, fx))}:(in_h-out_h)*${Math.min(1, Math.max(0, fy))}`
       : `crop=${W}:${H}`;
     const window = length > 0 ? ['-ss', String(offset), '-t', String(length)] : [];
-    const key = crypto.createHash('sha1').update(`${file}|${st.size}|${st.mtimeMs}|${W}x${H}|${crop}|${window.join(' ')}${rate !== 30 ? `|${rate}` : ''}`).digest('hex').slice(0, 16);
+    const color = colorOf(file);
+    if (color.problem) problems.push(`video ${path.basename(file)} ${color.problem}`);
+    const key = crypto.createHash('sha1').update(`${file}|${st.size}|${st.mtimeMs}|${W}x${H}|${crop}|${window.join(' ')}${rate !== 30 ? `|${rate}` : ''}|${color.before}${color.matrix}`).digest('hex').slice(0, 16);
     const dir = path.join(cacheDir, key);
     if (!fs.existsSync(path.join(dir, 'done'))) {
       fs.rmSync(dir, { recursive: true, force: true });
       fs.mkdirSync(dir, { recursive: true });
-      ffmpeg([...window, '-i', file, '-vf', `scale=${W}:${H}:force_original_aspect_ratio=increase,${crop},fps=${rate}`,
-        '-q:v', '3', path.join(dir, '%05d.jpg')]);
+      // a JPEG is always BT.601 at full range, which is how the browser will read it
+      ffmpeg([...window, '-i', file, '-vf', `${color.before}scale=${W}:${H}:force_original_aspect_ratio=increase:in_color_matrix=${color.matrix}:out_color_matrix=bt601:out_range=pc,${crop},fps=${rate}`,
+        '-pix_fmt', 'yuvj420p', '-q:v', '3', path.join(dir, '%05d.jpg')]);
       fs.writeFileSync(path.join(dir, 'done'), '');
     }
     const count = fs.readdirSync(dir).filter((f) => f.endsWith('.jpg')).length;
@@ -888,7 +898,11 @@ async function slideTimes(page, duration) {
 
 // Settings from <body data-*>, and sound cues from every [data-sfx] element.
 // data-sfx="swish:in tick:tick" plays a swish at the element's --in and a
-// tick at its --tick (CSS custom properties, e.g. style="--in:3.4s").
+// tick at its --tick (CSS custom properties, e.g. style="--in:3.4s"). A third part is how long
+// the sound lasts, for the ones that can be any length: "typing:in:1.6", "riser:in:2.4".
+// data-sfx-level="-4" on the element makes its sounds quieter (or louder) by that many dB.
+// data-accent="hard:in" has the music play a hit with the picture at that time (soft, hard, or
+// big), in the recorded styles.
 async function readPage(page) {
   return page.evaluate((known) => {
     const toSeconds = (v) => {
@@ -898,15 +912,28 @@ async function readPage(page) {
     };
     const cues = [];
     const problems = [];
-    for (const el of document.querySelectorAll('[data-sfx]')) {
+    [...document.querySelectorAll('[data-sfx]')].forEach((el, k) => {
+      el.dataset.sfxIndex = String(k);
       for (const token of el.dataset.sfx.trim().split(/\s+/)) {
-        const [sound, cssVar = 'in'] = token.split(':');
+        const [sound, cssVar = 'in', length] = token.split(':');
         const time = toSeconds(getComputedStyle(el).getPropertyValue(`--${cssVar}`));
         if (!known.includes(sound)) problems.push(`unknown sound "${sound}" (known: ${known.join(', ')})`);
         else if (Number.isNaN(time)) problems.push(`data-sfx="${token}" but the element has no --${cssVar} time`);
-        else cues.push({ sound, time });
+        else cues.push({ sound, time, el: k, dur: parseFloat(length) || undefined, level: parseFloat(el.dataset.sfxLevel) || 0 });
+      }
+    });
+    const hits = [];
+    for (const el of document.querySelectorAll('[data-accent]')) {
+      for (const token of el.dataset.accent.trim().split(/\s+/)) {
+        const [strength, cssVar = 'in'] = token.split(':');
+        const time = toSeconds(getComputedStyle(el).getPropertyValue(`--${cssVar}`));
+        if (!['soft', 'hard', 'big'].includes(strength)) problems.push(`data-accent="${token}": use soft, hard, or big`);
+        else if (Number.isNaN(time)) problems.push(`data-accent="${token}" but the element has no --${cssVar} time`);
+        else hits.push({ time, strength });
       }
     }
+    // when the picture changes, so the recorded styles can pick a tempo that catches the cuts
+    const cuts = [...new Set([...document.querySelectorAll('.scene, .bg')].map((el) => toSeconds(el.style.getPropertyValue('--in'))).filter((t) => t > 0.05))].sort((a, b) => a - b);
     const d = document.body.dataset;
     const num = (v) => (v !== undefined && v !== '' ? parseFloat(v) : undefined);
     // spoken lines: one take on <body>, and/or one clip per element at its --voice (or --in) time
@@ -958,10 +985,16 @@ async function readPage(page) {
     for (const id of captionFor.keys()) problems.push(`a caption has data-clip="${id}" but no <video data-audio id="${id}"> was found`);
     return {
       cues,
+      hits,
+      cuts,
       problems,
       voices,
       duration: num(d.duration),
       drop: num(d.drop),
+      end: num(d.end),
+      // pixel art moves in whole steps, and a page drawn on a canvas knows its own blur (and is
+      // slow to draw many times over), so those are left sharp unless they ask
+      blur: d.blur ? d.blur !== 'off' : !document.body.classList.contains('pixel') && !document.querySelector('canvas'),
       intro: d.intro || '',
       bpm: num(d.bpm),
       key: d.key,
@@ -969,7 +1002,7 @@ async function readPage(page) {
       energy: num(d.energy),
       motif: d.motif,
       breaks: d.break || '',
-      music: d.music || 'lofi',
+      music: d.music || 'soul',
       musicSrc: d.musicSrc ? new URL(d.musicSrc, location.href).href : '',
       musicStart: num(d.musicStart) || 0,
       musicAt: num(d.musicAt) || 0,
@@ -981,23 +1014,23 @@ async function readPage(page) {
 function checkMusic(settings) {
   const problems = [];
   if (settings.music !== 'none' && !GENRES[settings.music]) {
-    problems.push(`unknown data-music="${settings.music}" (use ${Object.keys(GENRES).join(', ')}, or none); using lofi`);
-    settings.music = 'lofi';
+    problems.push(`unknown data-music="${settings.music}" (use ${Object.keys(GENRES).join(', ')}, or none); using soul`);
+    settings.music = 'soul';
   }
   if (settings.motif) {
     try {
       parseMotif(settings.motif);
     } catch (e) {
-      problems.push(`data-motif "${settings.motif}" can't be used (${e.message}); using the genre's default hook`);
+      problems.push(`data-motif "${settings.motif}" can't be used (${e.message}); using the style's own`);
       settings.motif = undefined;
     }
   }
   if (settings.key && !/^[A-G](#|b)?$/.test(settings.key)) {
-    problems.push(`data-key "${settings.key}" isn't a key like C, F#, or Bb; using C`);
-    settings.key = 'C';
+    problems.push(`data-key "${settings.key}" isn't a key like C, F#, or Bb; using the music's own`);
+    settings.key = undefined;
   }
   if (settings.mode && !['major', 'minor'].includes(settings.mode)) {
-    problems.push(`data-mode "${settings.mode}" should be major or minor; using the genre's default`);
+    problems.push(`data-mode "${settings.mode}" should be major or minor; using the style's own`);
     settings.mode = undefined;
   }
   settings.breaks = String(settings.breaks || '').split(',').map((w) => w.trim()).filter(Boolean).map((w) => {
@@ -1025,10 +1058,16 @@ function checkMusic(settings) {
 
 // Warnings about the mix as a whole, once the video's length is known.
 const LONG_FOR_GENERATED_MUSIC = 45;
+const LONG_FOR_RECORDED_MUSIC = 100;
 function checkMix(settings, duration) {
   const problems = [];
-  if (!settings.musicFile && settings.music !== 'none' && duration > LONG_FOR_GENERATED_MUSIC) {
-    problems.push(`the generated music is written for short videos and repeats the same few bars, so over ${Math.round(duration)}s it gets monotonous; use a licensed track (data-music-src) for a video this long`);
+  if (!settings.musicFile && settings.music !== 'none') {
+    const { recorded } = GENRES[settings.music] || {};
+    if (!recorded && duration > LONG_FOR_GENERATED_MUSIC) {
+      problems.push(`the synthesized genres are written for short videos and repeat the same few bars, so over ${Math.round(duration)}s they get monotonous; use a recorded style (${Object.keys(GENRES).filter((g) => GENRES[g].recorded).join(', ')}) or a licensed track (data-music-src) for a video this long`);
+    } else if (recorded && duration > LONG_FOR_RECORDED_MUSIC) {
+      problems.push(`one piece of music for ${Math.round(duration)}s wears thin however it's played; use a licensed track (data-music-src) for a video this long, or cut it shorter`);
+    }
   }
   const cues = settings.cues.filter((c) => c.time < duration).length;
   if ((settings.voiceClips || []).length && cues > duration / 3) {
@@ -1040,30 +1079,31 @@ function checkMix(settings, duration) {
 const hasAudioStream = (file) => /audio/.test(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', file], { encoding: 'utf8' }).stdout);
 const probeDuration = (file) => parseFloat(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file], { encoding: 'utf8' }).stdout);
 
-// Mixes a licensed track (trimmed, faded) under the generated sound effects, dipping it a
-// few dB on each effect so they still land, and writes the result to `out` as a WAV.
-// `at` is when the music comes in (data-music-at), for a track shorter than the video or an
-// opening that plays without it.
-function mixLicensedTrack(trackFile, start, duration, sfxWav, out, at = 0) {
+// A licensed track, trimmed to the video and faded at both ends. `at` is when it comes in
+// (data-music-at), for a track shorter than the video or an opening that plays without it.
+// Returns { bus, problems }.
+function licensedTrack(trackFile, start, duration, at = 0) {
   const trackLen = probeDuration(trackFile);
   const problems = [];
   const room = Math.max(0, duration - at);
   if (Number.isFinite(trackLen) && trackLen - start < room - 0.05) {
     problems.push(`the track has only ${(trackLen - start).toFixed(1)}s from data-music-start=${start}s for the ${room.toFixed(1)}s it plays${at ? ` (from data-music-at=${at}s)` : ''}, so the music will stop early; pick an earlier data-music-start, a later data-music-at, or a longer track`);
   }
-  const fadeOut = Math.max(0, duration - 1.5).toFixed(2);
-  const delay = at > 0 ? `,adelay=${Math.round(at * 1000)}:all=1` : '';
-  ffmpeg(['-ss', String(start), '-t', String(room), '-i', trackFile, '-i', sfxWav, '-filter_complex',
-    `[0:a]aresample=48000,aformat=channel_layouts=stereo,afade=t=in:d=0.3${delay},apad,atrim=0:${duration},afade=t=out:st=${fadeOut}:d=1.5,volume=0.8[m];` +
-    '[1:a]asplit=2[fx][key];[m][key]sidechaincompress=threshold=0.04:ratio=2.5:attack=5:release=180[ducked];' +
-    '[ducked][fx]amix=inputs=2:normalize=0', '-ar', '48000', '-c:a', 'pcm_s16le', out]);
-  return problems;
+  const track = desk.decode(trackFile, { start, length: room });
+  const bus = new Bus(Math.floor(duration * SAMPLE_RATE));
+  const from = Math.round(at * SAMPLE_RATE);
+  for (let i = 0; i < track.length && from + i < bus.length; i++) {
+    const g = Math.min(1, i / SAMPLE_RATE / 0.3, (bus.length - from - i) / SAMPLE_RATE / 1.5);
+    bus.L[from + i] = track.L[i] * g;
+    bus.R[from + i] = track.R[i] * g;
+  }
+  return { bus, problems };
 }
 
 // Integrated loudness (LUFS) and true peak (dBTP) of a file's audio, via ffmpeg's EBU R128 meter.
-function measureAudio(file, filter = '') {
+function measureAudio(file) {
   const run = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', file, '-map', '0:a',
-    '-af', `${filter}${filter ? ',' : ''}ebur128=peak=true`, '-f', 'null', '-'], { encoding: 'utf8' });
+    '-af', 'ebur128=peak=true', '-f', 'null', '-'], { encoding: 'utf8' });
   const summary = run.stderr.slice(run.stderr.lastIndexOf('Summary:'));
   const value = (re) => {
     const m = re.exec(summary);
@@ -1072,11 +1112,10 @@ function measureAudio(file, filter = '') {
   return { lufs: value(/I:\s+(-?[\d.]+|-inf) LUFS/), truePeak: value(/Peak:\s+(-?[\d.]+|-inf) dBFS/) };
 }
 
-// The voice is leveled low here so the peak limiter in muxSoundtrack (PRE) leaves speech alone;
-// muxSoundtrack then brings the whole mix up to -14 LUFS. The music and effects sit
-// BED_UNDER_VOICE dB under it, and duck about 10 dB more while someone is speaking.
+// Every spoken line is leveled to this, so lines recorded at different distances match. mix.js
+// sets it against the music.
 const VOICE_LUFS = -26;
-const BED_UNDER_VOICE = 7;
+const SAMPLE_RATE = 48000;
 
 // Anything quieter than this at the ends of a spoken line is silence, and is trimmed off.
 const SILENCE_DB = -45;
@@ -1100,9 +1139,10 @@ function silentVoiceError(files) {
   { code: 'SILENT_VOICE', files });
 }
 
-// Cleans up and levels one spoken line, so lines recorded at different distances match: low
-// rumble filtered, silence trimmed from both ends (the line starts at its cue, and its length
-// is the speech itself), light compression, then leveled to VOICE_LUFS. Cached across runs.
+// Cleans up and levels one spoken line, so lines recorded at different distances match: silence
+// trimmed from both ends (the line starts at its cue, and its length is the speech itself), then
+// a voice channel's work (mix.js voiceStrip: rumble, tone, s sounds, compression), then leveled
+// to VOICE_LUFS. Cached across runs.
 // Returns { prepared, length, trimmed }, where trimmed is how much silence came off the start.
 // Throws silentVoiceError for a line with nothing audible in it.
 const VOICE_CACHE = path.join(os.tmpdir(), 'render-video-cache', 'voice');
@@ -1112,7 +1152,7 @@ const VOICE_CACHE = path.join(os.tmpdir(), 'render-video-cache', 'voice');
 // no sound at all from `offset` on, and throws the same error then.
 function prepareVoice(file, { sync = false, offset = 0, maxLength } = {}) {
   const st = fs.statSync(file);
-  const key = crypto.createHash('sha1').update(`${file}|${st.size}|${st.mtimeMs}|${VOICE_LUFS}|2|${sync}|${offset}|${maxLength}`).digest('hex').slice(0, 16);
+  const key = crypto.createHash('sha1').update(`${file}|${st.size}|${st.mtimeMs}|${VOICE_LUFS}|3|${sync}|${offset}|${maxLength}`).digest('hex').slice(0, 16);
   const prepared = path.join(VOICE_CACHE, `${key}.wav`);
   const meta = `${prepared}.json`;
   let info = null;
@@ -1136,10 +1176,11 @@ function prepareVoice(file, { sync = false, offset = 0, maxLength } = {}) {
     }
     const trimmed = sync ? 0 : Math.max(0, probeDuration(file) - offset - leadLength);
     // trailing silence: reversed, trimmed like the start, reversed back
-    ffmpeg(['-i', lead, '-af', (sync ? '' : `areverse,silenceremove=start_periods=1:start_threshold=${SILENCE_DB}dB:start_silence=0.15,areverse,`) +
-      'acompressor=threshold=0.1:ratio=2.5:attack=15:release=200', '-c:a', 'pcm_s16le', raw]);
-    const { lufs } = measureAudio(raw);
-    ffmpeg(['-i', raw, '-af', `volume=${Number.isFinite(lufs) ? (VOICE_LUFS - lufs).toFixed(2) : 0}dB`, '-c:a', 'pcm_s16le', prepared]);
+    if (!sync) ffmpeg(['-i', lead, '-af', `areverse,silenceremove=start_periods=1:start_threshold=${SILENCE_DB}dB:start_silence=0.15,areverse`, '-c:a', 'pcm_s16le', raw]);
+    const voice = desk.voiceStrip(desk.decode(sync ? lead : raw));
+    desk.levelTo(voice, VOICE_LUFS);
+    fs.writeFileSync(raw, desk.wav(voice));
+    ffmpeg(['-i', raw, '-c:a', 'pcm_s16le', prepared]);
     fs.rmSync(raw, { force: true });
     fs.rmSync(lead, { force: true });
     info = { length: probeDuration(prepared), trimmed };
@@ -1338,44 +1379,125 @@ function describeVoices(clips) {
   return rows.join('\n');
 }
 
-// Mixes spoken lines over the music and effects in `bedWav`, and writes the result to `out`
-// as a WAV. Returns problems to warn about.
-function mixVoice(clips, duration, bedWav, tmp, out) {
+// Every spoken line at its time, on one track. Returns { bus, problems }.
+function voiceTrack(clips, duration) {
   const problems = [];
-  const parts = [];
+  const bus = new Bus(Math.floor(duration * SAMPLE_RATE));
   let prevEnd = -Infinity;
-  [...clips].sort((a, b) => a.time - b.time).forEach((clip) => {
+  for (const clip of [...clips].sort((a, b) => a.time - b.time)) {
     if (!clip.prepared) Object.assign(clip, prepareVoice(clip.file, clip));
     const name = path.basename(clip.file);
     if (clip.time < prevEnd - 0.05) problems.push(`voice ${name} starts at ${clip.time.toFixed(2)}s, before the previous line ends at ${prevEnd.toFixed(2)}s, so they overlap`);
     if (clip.time + clip.length > duration + 0.05) problems.push(`voice ${name} runs ${(clip.time + clip.length - duration).toFixed(1)}s past the end of the video and will be cut off`);
     prevEnd = clip.time + clip.length;
-    parts.push({ file: clip.prepared, time: clip.time });
-  });
-  const voiceWav = path.join(tmp, 'voice.wav');
-  ffmpeg([...parts.flatMap((p) => ['-i', p.file]), '-filter_complex',
-    `${parts.map((p, i) => `[${i}:a]adelay=${Math.round(p.time * 1000)}:all=1[v${i}]`).join(';')};` +
-    `${parts.map((p, i) => `[v${i}]`).join('')}amix=inputs=${parts.length}:normalize=0,apad,atrim=0:${duration}`,
-    '-ar', '48000', '-c:a', 'pcm_s16le', voiceWav]);
-  const bed = measureAudio(bedWav).lufs;
-  const bedGain = Number.isFinite(bed) ? (VOICE_LUFS - BED_UNDER_VOICE - bed).toFixed(2) : '0';
-  ffmpeg(['-i', bedWav, '-i', voiceWav, '-filter_complex',
-    `[0:a]volume=${bedGain}dB[bed];[1:a]asplit=2[v][key];` +
-    '[bed][key]sidechaincompress=threshold=0.008:ratio=3:attack=40:release=450[ducked];' +
-    '[ducked][v]amix=inputs=2:normalize=0', '-t', String(duration), '-ar', '48000', '-c:a', 'pcm_s16le', out]);
-  return problems;
+    const line = desk.decode(clip.prepared);
+    const from = Math.round(clip.time * SAMPLE_RATE);
+    for (let i = Math.max(0, -from); i < line.length && from + i < bus.length; i++) {
+      bus.L[from + i] += line.L[i];
+      bus.R[from + i] += line.R[i];
+    }
+  }
+  return { bus, problems };
 }
 
-function muxSoundtrack(videoOnly, wav, out) {
+// Watches the page move, so its sounds can go with it. For a whoosh or a swish, finds what is
+// moving: the cue's own element, or, on a change of scene, the background or the wipe that carries
+// it. Then when that moves fastest, how long it takes to get there and to settle, how big it is,
+// and which way it crosses the frame. For any other sound, just where its element is. foley.js then
+// puts the sound's loudest point on the fastest moment, and plays it from where the picture is.
+async function trackCues(page, settings, duration) {
+  const cues = settings.cues.filter((c) => c.el !== undefined && c.time < duration);
+  if (!cues.length) return;
+  const found = await page.evaluate(({ list, moves, end, edges }) => {
+    const edgesOf = (0, eval)(`(${edges})`);
+    const anims = document.getAnimations();
+    for (const a of anims) a.pause();
+    const runs = anims.filter((a) => a.effect && a.effect.target).map((a) => {
+      const { delay, activeDuration } = a.effect.getComputedTiming();
+      return { el: a.effect.target, from: delay / 1000, to: (delay + activeDuration) / 1000 };
+    });
+    const at = (t) => { for (const a of anims) a.currentTime = t * 1000; };
+    const W = innerWidth;
+    const H = innerHeight;
+    const step = 1 / 60;
+    const look = (el) => {
+      const [l, t, r, b] = edgesOf(el);
+      let o = 1;
+      for (let e = el; e && e !== document.body && o > 0.01; e = e.parentElement) o *= parseFloat(getComputedStyle(e).opacity);
+      return { l, t, r, b, o };
+    };
+    const side = (x) => Math.max(-0.6, Math.min(0.6, (x / W - 0.5) * 1.2));
+    const share = (box) => Math.max(0, Math.min(W, box.r) - Math.max(0, box.l)) * Math.max(0, Math.min(H, box.b) - Math.max(0, box.t)) / (W * H);
+
+    // one element's movement through a run of boxes, or null if it only fades or barely moves
+    const movement = (boxes, from, time) => {
+      const speed = [];
+      for (let i = 1; i < boxes.length; i++) {
+        const a = boxes[i - 1];
+        const b = boxes[i];
+        const d = Math.max(Math.hypot(b.l - a.l, b.t - a.t), Math.hypot(b.r - a.r, b.b - a.b));
+        speed.push(d / W * Math.min(a.o, b.o)); // what can't be seen moving makes no sound
+      }
+      const top = Math.max(0, ...speed);
+      if (top < 0.004) return null;
+      const p = speed.indexOf(top);
+      let a = p;
+      let b = p;
+      while (a > 0 && speed[a - 1] > top * 0.12) a--;
+      while (b < speed.length - 1 && speed[b + 1] > top * 0.12) b++;
+      // where it is: the edge that moves, for a wipe; the middle, for a thing that moves whole
+      const where = (i) => {
+        const x = boxes[i];
+        const y = boxes[i + 1];
+        const dl = Math.abs(y.l - x.l);
+        const dr = Math.abs(y.r - x.r);
+        return side(dl + dr > 1 ? (x.l * dl + x.r * dr) / (dl + dr) : (x.l + x.r) / 2);
+      };
+      const seconds = (i) => from + (i + 0.5) * step - time;
+      const size = Math.max(share(boxes[p]), share(boxes[p + 1]));
+      const [first, last] = [where(a), where(b)];
+      return {
+        weight: top * Math.sqrt(Math.max(0.01, size)),
+        pan: Math.abs(first - last) > 0.1 ? [first, last] : last,
+        move: { peak: seconds(p), up: Math.max(0.03, seconds(p) - seconds(a)), down: Math.max(0.05, seconds(b) - seconds(p)), size: Math.min(1, size) },
+      };
+    };
+
+    return list.map(({ sound, time, el, dur }) => {
+      const own = document.querySelector(`[data-sfx-index="${el}"]`);
+      if (!moves.includes(sound)) {
+        at(Math.min(end - 0.02, time + 0.15));
+        const box = look(own);
+        return { pan: box.r > box.l ? side((box.l + box.r) / 2) : 0, move: null };
+      }
+      const from = Math.max(0, time - 0.2);
+      const to = Math.min(end, time + Math.max(1, (dur || 0) + 0.3));
+      const wide = own.matches('.scene, .bg, .field') || own.getBoundingClientRect().width > W * 0.98;
+      const others = !wide ? [] : [...new Set(runs.filter((r) => r.to > time - 0.05 && r.from < time + 0.5 && r.to - r.from < 2.5).map((r) => r.el))]
+        .filter((e) => e !== own && e.getBoundingClientRect().width > W * 0.5);
+      const watched = [own, ...others];
+      const boxes = watched.map(() => []);
+      for (let t = from; t <= to; t += step) {
+        at(t);
+        watched.forEach((e, i) => boxes[i].push(look(e)));
+      }
+      const best = boxes.map((b) => movement(b, from, time)).filter(Boolean).sort((a, b) => b.weight - a.weight)[0];
+      return best ? { pan: best.pan, move: best.move } : { pan: 0, move: null };
+    });
+  }, { list: cues.map(({ sound, time, el, dur }) => ({ sound, time, el, dur })), moves: MOVES, end: duration, edges: edgesOf.toString() });
+  cues.forEach((c, i) => Object.assign(c, found[i]));
+}
+
+// Encodes a mix as AAC, with the finished picture when there is one. mixAt(ceiling) makes the mix
+// with its peaks under a ceiling in dB. Returns its measured level.
+function muxSoundtrack(videoOnly, mixAt, tmp, out) {
+  const wav = path.join(tmp, 'mix.wav');
   // with no video, writes an audio-only file (an .m4a preview)
   const inputs = videoOnly ? ['-i', videoOnly, '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'copy'] : ['-i', wav, '-vn'];
-  const { lufs } = measureAudio(wav, PRE);
-  // capped, so a page with only a few sparse sound effects isn't boosted into a wall of clicks
-  const gain = Number.isFinite(lufs) ? Math.min(20, TARGET_LUFS - lufs).toFixed(2) : '0';
   let result;
   for (const ceiling of CEILINGS) {
-    const filter = `${PRE},volume=${gain}dB,aresample=192000,alimiter=limit=${ceiling}:attack=5:release=50:level=false,aresample=48000`;
-    ffmpeg([...inputs, '-af', filter, '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out]);
+    fs.writeFileSync(wav, desk.wav(mixAt(ceiling)));
+    ffmpeg([...inputs, ...AAC, '-ar', String(SAMPLE_RATE), '-shortest', '-movflags', '+faststart', out]);
     result = measureAudio(out);
     if (result.truePeak <= MAX_TRUE_PEAK) break;
   }
@@ -1391,43 +1513,49 @@ function muxSilence(videoOnly, out) {
     '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', out]);
 }
 
-// Builds the page's soundtrack (generated music or a licensed track, plus the sound
-// effects) and muxes it into `out`, or writes it alone when there's no video.
-function writeSoundtrack(settings, duration, tmp, videoOnly, out) {
-  const licensed = !!settings.musicFile;
+// Builds the page's soundtrack (its own music or a licensed track, the sound effects, and any
+// voice), mixes it, and muxes it into `out`, or writes it alone when there's no video. With
+// `stems`, each part is also written next to `out` as a WAV, at the level it has in the mix.
+function writeSoundtrack(settings, duration, tmp, videoOnly, out, { stems = false } = {}) {
+  const licensed = settings.musicFile ? licensedTrack(settings.musicFile, settings.musicStart, duration, settings.musicAt) : null;
   const voices = settings.voiceClips || [];
-  const { L, R, silent } = buildSoundtrack(settings.cues, { ...settings, music: licensed ? 'none' : settings.music, duration });
-  if (silent && !licensed && !voices.length) {
+  if (licensed) desk.levelTo(licensed.bus, -18);
+  const built = buildSoundtrack(settings.cues, { ...settings, music: licensed ? 'none' : settings.music, under: licensed?.bus, duration });
+  const voice = voices.length ? voiceTrack(voices, duration) : null;
+  for (const p of [...built.notes, ...(licensed?.problems || []), ...(voice?.problems || [])]) console.warn(`Warning: ${p}`);
+  if (built.silent && !licensed && !voice) {
     if (videoOnly) muxSilence(videoOnly, out);
     else ffmpeg(['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-t', String(duration), '-c:a', 'aac', out]);
     return { audio: 'silent track' };
   }
-  let wav = path.join(tmp, 'soundtrack.wav');
-  fs.writeFileSync(wav, wavBuffer(L, R));
-  if (licensed) {
-    const mixed = path.join(tmp, 'mixed.wav');
-    for (const p of mixLicensedTrack(settings.musicFile, settings.musicStart, duration, wav, mixed, settings.musicAt)) console.warn(`Warning: ${p}`);
-    wav = mixed;
+  const music = licensed ? licensed.bus : built.music;
+  const tone = music && !licensed && kitReady() ? desk.roomTone(Math.floor(duration * SAMPLE_RATE)) : null;
+  const mix = desk.mixdown({ music, effects: built.effects, voice: voice?.bus, tone, loud: TARGET_LUFS });
+  const level = muxSoundtrack(videoOnly, mix.master, tmp, out);
+  const files = [];
+  if (stems) {
+    for (const [name, bus] of Object.entries(mix.stems)) {
+      if (name === 'tone') continue;
+      const file = `${out.replace(/\.[^./]+$/, '')}-${name}.wav`;
+      const loud = 10 ** (mix.gain / 20);
+      for (const x of [bus.L, bus.R]) for (let i = 0; i < x.length; i++) x[i] *= loud;
+      fs.writeFileSync(file, desk.wav(bus, 24));
+      files.push(file);
+    }
   }
-  if (voices.length) {
-    const voiced = path.join(tmp, 'voiced.wav');
-    for (const p of mixVoice(voices, duration, wav, tmp, voiced)) console.warn(`Warning: ${p}`);
-    wav = voiced;
-  }
-  const level = muxSoundtrack(videoOnly, wav, out);
   const counts = {};
   for (const c of settings.cues.filter((c) => c.time < duration)) counts[c.sound] = (counts[c.sound] || 0) + 1;
   const summary = Object.entries(counts).map(([k, v]) => `${v} ${k}`).join(', ');
-  const music = licensed ? `licensed track ${path.basename(settings.musicFile)} + `
-    : settings.music === 'none' ? '' : `${settings.music} music + `;
-  const voice = voices.length ? `, voiceover (${voices.length} clip${voices.length === 1 ? '' : 's'})` : '';
-  return { audio: `soundtrack (${music}${summary || 'no sound effects'}${voice}; ${level.lufs} LUFS, ${level.truePeak} dBTP)` };
+  const plays = licensed ? `licensed track ${path.basename(settings.musicFile)} + `
+    : settings.music === 'none' ? '' : `${settings.music} music${built.plan ? ` at ${built.plan.bpm} bpm` : ''} + `;
+  const spoken = voices.length ? `, voiceover (${voices.length} clip${voices.length === 1 ? '' : 's'})` : '';
+  return { audio: `soundtrack (${plays}${summary || 'no sound effects'}${spoken}; ${level.lufs} LUFS, ${level.truePeak} dBTP)`, plan: built.plan, stems: files };
 }
 
-// --sample: a short preview of a genre and hook, with no page involved.
+// --sample: a short preview of a style and hook, with no page involved.
 function sample(args) {
   const out = args.positional[0];
-  if (!out) fail('Usage: node render.js --sample <genre> <out.m4a> [--motif "..."] [--key C] [--mode major] [--bpm 118] [--energy 3]');
+  if (!out) fail('Usage: node render.js --sample <style> <out.m4a> [--motif "..."] [--key C] [--mode major] [--bpm 118] [--energy 3]');
   requireFfmpeg();
   const settings = {
     cues: [], music: args.sample, motif: args.motif, key: args.key, mode: args.mode,
@@ -1446,9 +1574,10 @@ function sample(args) {
 // browsers, each rendering a contiguous run into its own segment, and the segments are joined
 // without re-encoding. `open(browser)` returns a page ready to seek, set up the same way in
 // every worker; `onFrame(page, t)` runs before each capture (the layout lint uses it). `scale`
-// below 1 captures smaller frames, for drafts. Returns the size it encoded, which is always even.
+// below 1 captures smaller frames, for drafts. `blur` opens a shutter on the fast frames
+// (shutter.js). Returns the size it encoded, which is always even, and how many frames it blurred.
 async function renderFrames({ chromium, open, from = 0, to, fps, workers = 1, file, crf = 18, preset = 'slow', tune,
-  scale = 1, width = WIDTH, height = HEIGHT, onFrame }) {
+  scale = 1, width = WIDTH, height = HEIGHT, onFrame, blur = false }) {
   // libx264 (yuv420p) refuses an odd width or height, so a frame that scales to one (a draft of a
   // 1080x1350 page is 540x675) is captured at the even size just below it, dropping its last row
   // or column, and the screenshot's clip is cut to match so each PNG is exactly that size
@@ -1460,6 +1589,7 @@ async function renderFrames({ chromium, open, from = 0, to, fps, workers = 1, fi
   const per = Math.ceil(total / count);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'render-frames-'));
   let done = 0;
+  let blurred = 0;
   const started = Date.now();
   const progress = () => {
     done++;
@@ -1475,19 +1605,22 @@ async function renderFrames({ chromium, open, from = 0, to, fps, workers = 1, fi
     try {
       const page = await open(browser);
       const cdp = await page.context().newCDPSession(page);
-      const encoder = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-i', '-',
-        '-c:v', 'libx264', '-preset', preset, '-crf', String(crf), ...(tune ? ['-tune', tune] : []), '-pix_fmt', 'yuv420p',
-        '-profile:v', 'high', '-r', String(fps), out], { stdio: ['pipe', 'inherit', 'inherit'] });
-      const encoded = new Promise((resolve) => encoder.on('close', resolve));
+      const output = ['-vf', TO_VIDEO, '-c:v', 'libx264', '-preset', preset, '-crf', String(crf), ...(tune ? ['-tune', tune] : []),
+        '-profile:v', 'high', ...VIDEO_LABELS, '-r', String(fps), out];
+      const film = new Film({ width: outWidth, height: outHeight, fps, output });
       for (let i = first; i < last; i++) {
-        await seek(page, i / fps);
-        if (onFrame) await onFrame(page, i / fps);
-        const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true, ...(clip ? { clip } : {}) });
-        if (!encoder.stdin.write(Buffer.from(data, 'base64'))) await new Promise((r) => encoder.stdin.once('drain', r));
+        const t = i / fps;
+        const times = blur ? await exposures(page, t, fps) : [t];
+        if (times.length > 1) blurred++;
+        for (const s of times) {
+          await seek(page, s);
+          if (onFrame && s === times[0]) await onFrame(page, t);
+          const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true, ...(clip ? { clip } : {}) });
+          await film.add(Buffer.from(data, 'base64'), times.length);
+        }
         progress();
       }
-      encoder.stdin.end();
-      if ((await encoded) !== 0) throw new Error(`ffmpeg failed while encoding ${out}`);
+      await film.close();
     } finally {
       await browser.close();
     }
@@ -1508,7 +1641,7 @@ async function renderFrames({ chromium, open, from = 0, to, fps, workers = 1, fi
   fs.writeFileSync(list, segments.map((f) => `file '${f}'`).join('\n'));
   ffmpeg(['-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', file]);
   fs.rmSync(tmp, { recursive: true, force: true });
-  return { seconds: (Date.now() - started) / 1000, workers: segments.length, width: outWidth, height: outHeight };
+  return { seconds: (Date.now() - started) / 1000, workers: segments.length, width: outWidth, height: outHeight, blurred };
 }
 
 // Workers by default: one per core but one, up to four (each is a whole browser).
@@ -1642,9 +1775,11 @@ async function runPage(browser, pagePath, outPath, args, variant, many) {
     const out = withVariant(outPath, variant, many);
     if (args.audioOnly) {
       const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'render-'));
-      const { audio } = writeSoundtrack(settings, duration, tmp, null, out);
+      await trackCues(page, settings, duration);
+      const { audio, stems } = writeSoundtrack(settings, duration, tmp, null, out, { stems: args.stems });
       fs.rmSync(tmp, { recursive: true, force: true });
       console.log(`Wrote ${out}: ${duration}s ${audio}`);
+      for (const f of stems || []) console.log(`Wrote ${f}`);
       return 0;
     }
     // a draft is half size at 15fps, quick to make and enough to check timing and sync
@@ -1659,6 +1794,7 @@ async function runPage(browser, pagePath, outPath, args, variant, many) {
       open: async (b) => (await preparePage(b, pagePath, args, variant)).page,
       to: frames, fps, file: videoOnly,
       workers: Number(args.workers || defaultWorkers()),
+      blur: settings.blur && !args.noBlur && !args.draft,
       ...(args.draft ? { scale: 0.5, preset: 'ultrafast', crf: 26 } : {}),
       onFrame: async (p, t) => {
         if (lintEvery++ % 8) return;
@@ -1673,12 +1809,18 @@ async function runPage(browser, pagePath, outPath, args, variant, many) {
     }
 
     let audio = 'silent track';
+    let stems = [];
     if (args.silent) muxSilence(videoOnly, out);
-    else ({ audio } = writeSoundtrack(settings, duration, tmp, videoOnly, out));
+    else {
+      await trackCues(page, settings, duration);
+      ({ audio, stems = [] } = writeSoundtrack(settings, duration, tmp, videoOnly, out, { stems: args.stems }));
+    }
     fs.rmSync(tmp, { recursive: true, force: true });
     for (const p of lintSeen.values()) console.warn(`Layout${label}: ${describeLint(p)}`);
     const size = `${timing.width}x${timing.height}${args.draft ? ' draft' : ''}`;
-    console.log(`Wrote ${out}: ${size}, ${duration}s at ${fps}fps, ${audio} (rendered in ${Math.round(timing.seconds)}s on ${timing.workers} worker${timing.workers === 1 ? '' : 's'})`);
+    const smear = timing.blurred ? `, motion blur on ${timing.blurred} fast frame${timing.blurred === 1 ? '' : 's'}` : '';
+    console.log(`Wrote ${out}: ${size}, ${duration}s at ${fps}fps${smear}, ${audio} (rendered in ${Math.round(timing.seconds)}s on ${timing.workers} worker${timing.workers === 1 ? '' : 's'})`);
+    for (const f of stems) console.log(`Wrote ${f}`);
     if (voiced.cues.length) {
       // the captions as a track for the platforms' own caption upload (YouTube takes .srt)
       const srt = out.replace(/\.[^./]+$/, '') + '.srt';
@@ -1783,7 +1925,7 @@ if (require.main === module) {
 }
 
 module.exports = {
-  WIDTH, HEIGHT, meanLuma, loadPlaywright, launchBrowser, openPage, prepareMedia, readPage, checkMusic, checkMix, mixVoice, seek,
+  WIDTH, HEIGHT, meanLuma, loadPlaywright, launchBrowser, openPage, prepareMedia, readPage, checkMusic, checkMix, trackCues, seek,
   lintLayout, lintTimeline, visualProblems, contrastProblems, motionProblems, describeLint, lintLabel, slideTimes, textSnapshot, retentionProblems, writeSoundtrack, measureAudio, muxSoundtrack,
   prepareVoice, prepareVoiceFiles, prepareVoices, describeVoices, probeDuration, variantsOf, applyVariant, coverProblems,
   renderFrames, preparePage, defaultWorkers, clipTime,

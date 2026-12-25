@@ -591,7 +591,7 @@ SCENE3D_TEMPLATES["3d.html"] = dict(
   --bg, so brand.js restyles the 3D too. Screenshots and logos must be the
   user's real ones; the shots never show people (the mascot is the brand's
   robot, never a stand-in for a customer or a team member).""",
-    body_attrs='class="fyp" data-duration="17" data-drop="3.4" data-music="tech" data-bpm="112" data-key="C" data-mode="major" data-energy="2" data-motif="1 5 3 5 | 6 5 3 2"',
+    body_attrs='class="fyp" data-duration="17" data-drop="3.4" data-music="percussion" data-energy="2"',
     css=NARRATED_CSS + """  .art-scrim { position: absolute; inset: 0; pointer-events: none;
                background: linear-gradient(to bottom, rgba(0,0,0,.28), rgba(0,0,0,0) 22%, rgba(0,0,0,0) 56%, rgba(0,0,0,.5) 78%, rgba(0,0,0,.3)); }
   body[data-tone="light"] .art-scrim { opacity: .4; }

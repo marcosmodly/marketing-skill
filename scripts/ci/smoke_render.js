@@ -1,0 +1,185 @@
+#!/usr/bin/env node
+'use strict';
+/*
+ * Checks what render.js makes, by rendering small pages and measuring the files: the colors on the
+ * page are the colors in the video, fast movement is blurred and still frames aren't, a cut stays a
+ * cut, the recorded music and effects play and land where the picture does, the mix keeps its level
+ * with a voice, with a licensed track, and with neither, and the stems add up.
+ *   node scripts/ci/smoke_render.js [part ...]     # picture, music, effects, mix (default: all of them)
+ */
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawnSync } = require('child_process');
+
+const VIDEO = path.join(__dirname, '..', 'video');
+const { STYLES, buildScore } = require(path.join(VIDEO, 'score'));
+const { playFoley, RECORDED } = require(path.join(VIDEO, 'foley'));
+const { index, takes, ready } = require(path.join(VIDEO, 'kit'));
+const { probe, colorOf } = require(path.join(VIDEO, 'footage'));
+const desk = require(path.join(VIDEO, 'mix'));
+
+let failed = 0;
+function check(name, ok, detail) {
+  console.log(`${ok ? 'ok' : 'FAIL'}: ${name}${ok || detail === undefined ? '' : ` (${detail})`}`);
+  if (!ok) failed++;
+}
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-render-'));
+const at = (name) => path.join(tmp, name);
+const run = (cmd, args) => spawnSync(cmd, args, { encoding: 'utf8', cwd: tmp, maxBuffer: 1 << 28 });
+const render = (...args) => run(process.execPath, [path.join(VIDEO, 'render.js'), ...args]);
+const page = (name, body, attrs, css = '') => {
+  fs.writeFileSync(at(name), `<!doctype html><html><head><style>*{margin:0;box-sizing:border-box}body{width:360px;height:640px;overflow:hidden;background:#111;color:#fff;font:700 40px sans-serif}${css}</style></head><body data-size="360x640" ${attrs}>${body}</body></html>`);
+  return name;
+};
+// one frame as RGB bytes, read the way a player reads HD video
+function frame(file, n) {
+  const r = spawnSync('ffmpeg', ['-v', 'error', '-i', at(file), '-vf', `select=eq(n\\,${n}),scale=in_color_matrix=bt709:out_range=pc:flags=bicubic+accurate_rnd+full_chroma_int,format=rgb24`, '-frames:v', '1', '-f', 'rawvideo', '-'], { maxBuffer: 1 << 26 });
+  return r.stdout;
+}
+const pixel = (rgb, x, y) => [...rgb.subarray((y * 360 + x) * 3, (y * 360 + x) * 3 + 3)];
+const far = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+const level = (file) => {
+  const err = run('ffmpeg', ['-hide_banner', '-nostats', '-i', file, '-af', 'ebur128=peak=true', '-f', 'null', '-']).stderr;
+  const summary = err.slice(err.lastIndexOf('Summary:'));
+  return { lufs: parseFloat((/I:\s+(-?[\d.]+) LUFS/.exec(summary) || [])[1]), peak: parseFloat((/Peak:\s+(-?[\d.]+) dBFS/.exec(summary) || [])[1]) };
+};
+// where in [from, to) seconds a bus is loudest
+function loudestAt(bus, from, to) {
+  let best = 0;
+  let where = 0;
+  for (let i = Math.floor(from * 48000); i < Math.min(bus.L.length, to * 48000); i++) {
+    const v = Math.abs(bus.L[i]) + Math.abs(bus.R[i]);
+    if (v > best) { best = v; where = i / 48000; }
+  }
+  return where;
+}
+
+const parts = {
+  picture() {
+    const swatches = ['#ff4d00', '#00b894', '#2d5bff', '#e11d48', '#ffd400', '#7c3aed', '#808080', '#0b0b0f'];
+    page('colors.html', swatches.map((c, i) => `<i style="position:absolute;left:${(i % 2) * 180}px;top:${Math.floor(i / 2) * 160}px;width:180px;height:160px;background:${c}"></i>`).join(''), 'data-duration="0.2" data-music="none"');
+    const r = render('colors.html', 'colors.mp4', '--silent', '--workers', '1');
+    if (r.status !== 0) { check('renders a page', false, r.stderr.trim().split('\n').pop()); return; }
+    const rgb = frame('colors.mp4', 2);
+    const off = Math.max(...swatches.map((c, i) => far(pixel(rgb, (i % 2) * 180 + 90, Math.floor(i / 2) * 160 + 80), [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16)))));
+    check('the video has the page\'s colors', off <= 5, `off by up to ${off} of 255`);
+    check('and says which color it is', colorOf(at('colors.mp4')).matrix === 'bt709' && /bt709/.test(run('ffprobe', ['-v', 'error', '-show_entries', 'stream=color_space', '-of', 'csv=p=0', 'colors.mp4']).stdout), run('ffprobe', ['-v', 'error', '-show_streams', 'colors.mp4']).stdout.match(/color_\w+=\w+/g));
+
+    // the same colors as footage, filmed two ways
+    run('ffmpeg', ['-y', '-v', 'error', '-i', 'colors.mp4', '-frames:v', '1', '-vf', 'scale=in_color_matrix=bt709:out_range=pc,format=rgb24', 'swatch.png']);
+    for (const [name, size, matrix, labels] of [
+      ['labeled HD', '1080:1920', 'bt709', ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709']],
+      ['unlabeled HD', '1080:1920', 'bt709', []],
+      ['standard-definition', '480:854', 'bt601', []],
+    ]) {
+      const made = run('ffmpeg', ['-y', '-v', 'error', '-loop', '1', '-framerate', '30', '-t', '0.5', '-i', 'swatch.png', '-vf', `scale=${size}:flags=neighbor:out_color_matrix=${matrix}:out_range=tv,format=yuv420p`, '-c:v', 'libx264', '-crf', '8', ...labels, 'filmed.mp4']);
+      page('footage.html', '<div class="bg" style="position:absolute;inset:0;--in:0s;--out:9s;--shade:0"><video class="bg-media" style="width:360px;height:640px" src="filmed.mp4"></video></div>', 'data-duration="0.2" data-music="none"');
+      const shot = render('footage.html', 'footage.mp4', '--silent', '--workers', '1');
+      const shown = frame('footage.mp4', 2);
+      const drift = shown.length ? Math.max(...swatches.map((_, i) => far(pixel(shown, (i % 2) * 180 + 90, Math.floor(i / 2) * 160 + 80), pixel(rgb, (i % 2) * 180 + 90, Math.floor(i / 2) * 160 + 80)))) : 255;
+      check(`${name} footage keeps its colors`, drift <= 8, `off by up to ${drift} of 255; ${made.stderr}${shot.stderr.split('\n').filter((x) => /Warning/.test(x)).join(' ')}`);
+    }
+
+    // a bar crossing fast, then a cut in the middle of its movement
+    page('blur.html', '<b class="bar"></b><section></section>', 'data-duration="1" data-music="none"', `
+      .bar { position: absolute; top: 200px; left: 0; width: 60px; height: 200px; background: #fff; animation: go .4s linear .2s both; }
+      @keyframes go { from { transform: translateX(-60px); } to { transform: translateX(360px); } }
+      section { position: absolute; inset: 0; background: #ff4d00; visibility: hidden; animation: on 0s linear .41s forwards; }
+      @keyframes on { to { visibility: visible; } }`);
+    const b = render('blur.html', 'blur.mp4', '--silent', '--workers', '1');
+    render('blur.html', 'sharp.mp4', '--silent', '--workers', '1', '--no-blur');
+    const row = (file, n) => { const f = frame(file, n); return Array.from({ length: 360 }, (_, x) => pixel(f, x, 300)[1]); };
+    const between = (list) => list.filter((v) => v > 40 && v < 225).length;
+    check('fast movement is blurred', between(row('blur.mp4', 9)) >= 20 && between(row('sharp.mp4', 9)) <= 8, `${between(row('blur.mp4', 9))} pixels between black and white with blur, ${between(row('sharp.mp4', 9))} without`);
+    check('and the render says so', /motion blur on \d+ fast frame/.test(b.stdout), b.stdout);
+    const cut = frame('blur.mp4', 12);
+    check('a cut is never blurred into the next shot', [far(pixel(cut, 20, 40), [0x11, 0x11, 0x11]) < 12, far(pixel(cut, 20, 40), [0xff, 0x4d, 0x00]) < 12].filter(Boolean).length === 1, pixel(cut, 20, 40));
+    const count = run('ffprobe', ['-v', 'error', '-count_frames', '-select_streams', 'v', '-show_entries', 'stream=nb_read_frames', '-of', 'csv=p=0', 'blur.mp4']).stdout.trim();
+    check('no frame is lost or added', count === '30' && Math.abs(probe(at('blur.mp4')).duration - 1) < 0.05, count);
+  },
+
+  music() {
+    check('the recorded instruments load', ready());
+    const names = Object.keys(index().sounds);
+    const bad = names.filter((n) => !takes(n).length || takes(n).some((t) => !(t.L.length > 100) || !t.L.some((v) => Math.abs(v) > 0.001)));
+    check(`every one of the ${names.length} sounds has something in it`, !bad.length, bad.join(', '));
+    for (const style of Object.keys(STYLES)) {
+      const s = buildScore({ style, duration: 14, drop: 4, energy: 3, cuts: [6.1, 8.3, 10.4] });
+      const bus = { L: s.L, R: s.R };
+      const lufs = desk.loudness(bus);
+      const slice = (a, b) => desk.loudness({ L: s.L.subarray(a * 48000, b * 48000), R: s.R.subarray(a * 48000, b * 48000) });
+      const [low, high] = STYLES[style].range;
+      const [opening, after, tail] = [slice(0, 3), slice(5, 9), slice(13.5, 14)];
+      check(`${style} plays at its level, builds, and rings out`, Math.abs(lufs + 18) < 1 && s.bpm >= low && s.bpm <= high && after > opening + 1.5 && !(tail > after - 6),
+        `${lufs.toFixed(1)} LUFS at ${s.bpm} bpm; opening ${opening.toFixed(1)}, after the drop ${after.toFixed(1)}, the last half second ${tail.toFixed(1)}`);
+    }
+  },
+
+  effects() {
+    const missing = [...RECORDED].filter((sound) => playFoley([{ sound, time: 1.5, dur: 1 }], { duration: 4, tonic: 0 }).placed.length !== 1);
+    check(`all ${[...RECORDED].length} recorded effects play`, !missing.length, missing.join(', '));
+    for (const [sound, late] of [['click', 0.03], ['impact', 0.05], ['snap', 0.03], ['thud', 0.05]]) {
+      const { bus } = playFoley([{ sound, time: 1.5 }], { duration: 3, tonic: 0 });
+      const t = loudestAt(bus, 0, 3);
+      check(`${sound} lands on its cue`, Math.abs(t - 1.5) <= late, `at ${t.toFixed(3)}s for 1.5s`);
+    }
+    const { bus } = playFoley([{ sound: 'whoosh', time: 1, move: { peak: 0.4, up: 0.3, down: 0.3, size: 0.8 }, pan: [-0.6, 0.6] }], { duration: 3, tonic: 0 });
+    const t = loudestAt(bus, 0, 3);
+    check('a whoosh is loudest as the picture moves fastest', Math.abs(t - 1.4) < 0.12, `at ${t.toFixed(3)}s for 1.4s`);
+    const side = (from, to) => { let l = 0; let r = 0; for (let i = from * 48000; i < to * 48000; i++) { l += bus.L[Math.floor(i)] ** 2; r += bus.R[Math.floor(i)] ** 2; } return l > r ? 'left' : 'right'; };
+    check('and crosses with it', side(1.1, 1.3) === 'left' && side(1.5, 1.7) === 'right', `${side(1.1, 1.3)} then ${side(1.5, 1.7)}`);
+  },
+
+  mix() {
+    // a stand-in for a voice: a buzz with a voice's pitch and rhythm
+    const words = (file, seconds) => run('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', `aevalsrc='0.3*(sin(2*PI*140*t)+0.6*sin(2*PI*280*t)+0.5*sin(2*PI*700*t)+0.3*sin(2*PI*2400*t))*(0.5+0.5*sin(2*PI*3.2*t))':s=48000:d=${seconds}`, file]);
+    words('line-1.wav', 2);
+    words('line-2.wav', 2);
+    const cues = '<div class="scene" style="position:absolute;inset:0;--in:0s;--out:3s"><b data-sfx="click" style="--in:1s">a</b></div><div class="scene" style="position:absolute;inset:0;--in:3s"><b data-sfx="impact pop:late" data-accent="hard" style="--in:3s;--late:4.2s">b</b></div>';
+    page('music.html', cues, 'data-duration="8" data-music="percussion" data-drop="3"');
+    let r = render('music.html', 'music.m4a', '--audio-only', '--stems');
+    let l = level('music.m4a');
+    check('a page mixes to -14 LUFS with its peaks under -1 dBTP', Math.abs(l.lufs + 14) <= 0.6 && l.peak <= -1, `${l.lufs} LUFS, ${l.peak} dBTP; ${r.stderr}`);
+    check('and says what tempo its music found', /percussion music at [\d.]+ bpm/.test(r.stdout), r.stdout);
+    run('ffmpeg', ['-y', '-v', 'error', '-i', 'music-music.wav', '-i', 'music-effects.wav', '-filter_complex', 'amix=inputs=2:normalize=0', '-c:a', 'pcm_f32le', 'sum.wav']);
+    const sum = level('sum.wav');
+    check('its stems add up to the mix', Math.abs(sum.lufs - l.lufs) < 1.2, `${sum.lufs} LUFS against ${l.lufs}`);
+
+    page('voice.html', cues.replace('style="position:absolute;inset:0;--in:0s;--out:3s"', 'data-voice="line-1.wav" style="position:absolute;inset:0;--in:0s;--voice:.4s;--out:3s"').replace('style="position:absolute;inset:0;--in:3s"', 'data-voice="line-2.wav" style="position:absolute;inset:0;--in:3s;--voice:4s"'), 'data-duration="8" data-music="soul" data-drop="3"');
+    r = render('voice.html', 'voice.m4a', '--audio-only', '--stems');
+    l = level('voice.m4a');
+    const [v, m] = [level('voice-voice.wav').lufs, level('voice-music.wav').lufs];
+    check('a voice is heard well over its music', Math.abs(l.lufs + 14) <= 0.6 && l.peak <= -1 && v - m > 8 && v - m < 22, `${l.lufs} LUFS, ${l.peak} dBTP, the voice ${(v - m).toFixed(1)} dB over the music; ${r.stderr}`);
+
+    // a licensed track is trimmed, faded, and mixed the same way
+    page('track.html', cues, 'data-duration="6" data-music="none" data-music-src="music.m4a" data-music-start="1"');
+    r = render('track.html', 'track.m4a', '--audio-only');
+    l = level('track.m4a');
+    check('a licensed track mixes to the same level', Math.abs(l.lufs + 14) <= 0.6 && l.peak <= -1 && /licensed track music\.m4a/.test(r.stdout), `${l.lufs} LUFS, ${l.peak} dBTP; ${r.stdout}${r.stderr}`);
+
+    page('clicks.html', cues, 'data-duration="5" data-music="none"');
+    r = render('clicks.html', 'clicks.m4a', '--audio-only');
+    l = level('clicks.m4a');
+    check('effects with no music aren\'t turned up into noise', r.status === 0 && l.lufs <= -13 && l.peak <= -1, `${l.lufs} LUFS, ${l.peak} dBTP; ${r.stderr}`);
+
+    r = render('--sample', 'house', 'house.m4a', '--duration', '6');
+    l = level('house.m4a');
+    check('the synthesized genres still play', r.status === 0 && Math.abs(l.lufs + 14) <= 0.6 && l.peak <= -1, `${l.lufs} LUFS, ${l.peak} dBTP; ${r.stderr}`);
+  },
+};
+
+const wanted = process.argv.slice(2);
+const unknown = wanted.filter((p) => !parts[p]);
+if (unknown.length) {
+  console.error(`No part called ${unknown.join(', ')}; there's ${Object.keys(parts).join(', ')}`);
+  process.exit(2);
+}
+try {
+  for (const [name, part] of Object.entries(parts)) if (!wanted.length || wanted.includes(name)) part();
+} finally {
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+console.log(failed ? `${failed} failed` : 'all ok');
+process.exit(failed ? 1 : 0);

@@ -23,6 +23,7 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { analyseTrack } = require('./beats');
+const { asSeen } = require('./footage');
 
 const CUT = 0.3; // ffmpeg's scene score for a hard cut
 const W = 64, H = 36; // the size frames are read at, for motion and color
@@ -71,7 +72,7 @@ function findCuts(file) {
 
 // The whole video at W x H and `fps` frames a second, as RGB bytes.
 function readFrames(file, fps) {
-  const run = ffmpeg(['-v', 'error', '-i', file, '-an', '-vf', `fps=${fps},scale=${W}:${H}:flags=area`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']);
+  const run = ffmpeg(['-v', 'error', '-i', file, '-an', '-vf', `fps=${fps},scale=${W}:${H}:flags=area,${asSeen(file)}`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']);
   if (run.status !== 0) fail(`ffmpeg couldn't decode ${file}: ${run.stderr.toString().trim()}`);
   const size = W * H * 3;
   const frames = [];
@@ -142,16 +143,17 @@ function sheets(file, shots, dir, wide) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'reference-'));
   const [w, cols] = wide ? [400, 5] : [216, 8];
   let labeled = true;
+  const seen = asSeen(file);
   pick.forEach((s, i) => {
     const at = s.start + Math.min(s.length * 0.5, Math.max(0.05, s.length - 0.1));
     const out = path.join(tmp, `${String(i + 1).padStart(3, '0')}.jpg`);
     const label = `#${s.n}  ${clock(s.start)}  ${s.length.toFixed(1)}s${s.from === 'transition' ? '  ~' : ''}`.replace(/:/g, '\\:');
     const base = ['-v', 'error', '-y', '-ss', String(at), '-i', file, '-frames:v', '1'];
     const text = `drawtext=text='${label}':x=8:y=8:fontsize=${wide ? 20 : 16}:fontcolor=white:box=1:boxcolor=black@0.7:boxborderw=6`;
-    let run = labeled ? ffmpeg([...base, '-vf', `scale=${w}:-2,${text}`, out]) : null;
+    let run = labeled ? ffmpeg([...base, '-vf', `scale=${w}:-2,${seen},${text}`, out]) : null;
     if (!run || run.status !== 0) {
       labeled = false;
-      run = ffmpeg([...base, '-vf', `scale=${w}:-2`, out]);
+      run = ffmpeg([...base, '-vf', `scale=${w}:-2,${seen}`, out]);
     }
   });
   const per = cols * (wide ? 6 : 4);

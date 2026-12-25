@@ -36,7 +36,7 @@
  *   price: $689,000                    # shown on the facts shot ([facts], or the last)
  *   specs: 4 bd · 3 ba · 2,450 sq ft
  *   cta: book a showing · link in bio  # on the last shot
- *   music: identity                    # identity (default), none, a genre, or assets/track.mp3
+ *   music: identity                    # identity (default), none, a style, or assets/track.mp3
  *   voice: none                        # none (default), a voice.js voice for the [say: ...] lines, or
  *   recordings: assets/maple-{n}.m4a   # the user's own takes, one per [say: ...] line, or
  *   voiceover: assets/maple-vo.m4a     # one recording of the user's own under the whole video,
@@ -122,9 +122,10 @@ const { parseScript } = require('./voice');
 const { prepareVoice, prepareVoiceFiles, meanLuma, launchBrowser } = require('./render');
 const captions = require('./captions');
 const { visualIdentity, applyIdentity } = require('./brand');
-const { parseFrontmatter, sonicIdentity, savedVoice, NO_VOICE_CHOSEN } = require('./compose');
+const { parseFrontmatter, sonicIdentity, chooseSound, savedVoice, NO_VOICE_CHOSEN } = require('./compose');
 const { analyseTrack, alignTrack } = require('./beats');
 const { GENRES } = require('./soundtrack');
+const { asSeen } = require('./footage');
 const depthMaps = require('./depth');
 
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -318,7 +319,7 @@ async function contactSheet(items, out, tmp) {
     let src = it.file;
     if (it.clip) {
       src = path.join(tmp, `${path.basename(it.file)}.jpg`);
-      ffmpeg(['-ss', String(Math.min(1, it.duration / 2)), '-i', it.file, '-frames:v', '1', '-vf', 'scale=640:-2', src]);
+      ffmpeg(['-ss', String(Math.min(1, it.duration / 2)), '-i', it.file, '-frames:v', '1', '-vf', `scale=640:-2,${asSeen(it.file)}`, src]);
     }
     return { ...it, src };
   });
@@ -437,7 +438,7 @@ title: ${slug.replace(/-/g, ' ')}
 kind: property                 # property or product
 hook:                          # on screen from the first frame; under about 8 words
 cta:                           # on the last shot
-music: identity                # identity, none, a genre, or assets/track.mp3
+music: identity                # identity, none, a style, or assets/track.mp3
 voice: none                    # none, or a voice.js voice (af_heart, voicebox:<profile>) for [say: ...] lines
 transition: fade               # fade, cut, flash, slide, whip, zoom, punch, wipe, glitch, spin, blur, mask, leak, or burn
 ---
@@ -814,27 +815,14 @@ async function build(args) {
 
   // ---- the sound
   const template = fs.readFileSync(path.join(__dirname, 'templates', 'montage.html'), 'utf8');
-  const sound = templateDefaults(template);
-  delete sound.duration;
-  delete sound.drop;
-  if (identity) {
-    Object.assign(sound, Object.fromEntries(Object.entries({
-      music: identity.music, bpm: identity.bpm, key: identity.key, mode: identity.mode,
-      energy: Number.isFinite(identity.energy) ? Math.max(1, identity.energy - (said.length || voiceover ? 1 : 0)) : undefined, motif: identity.motif,
-    }).filter(([, v]) => v !== undefined && v !== '' && !Number.isNaN(v))));
-  } else if (kind === 'product') {
-    Object.assign(sound, { music: 'pop', bpm: '112', energy: '3' });
-  }
   const music = String(meta.music || 'identity').trim();
-  let musicSrc = '';
-  if (music.toLowerCase() === 'none') sound.music = 'none';
-  else if (AUDIO_EXT.test(music)) {
-    musicSrc = music;
-    if (!fs.existsSync(path.join(dir, musicSrc))) fail(`Music not found: ${musicSrc} (relative to ${dir})`);
-  } else if (music.toLowerCase() !== 'identity') {
-    if (!GENRES[music.toLowerCase()]) fail(`music: ${music}? Use identity, none, a track file, or a genre: ${Object.keys(GENRES).join(', ')}.`);
-    sound.music = music.toLowerCase();
-  }
+  const musicSrc = AUDIO_EXT.test(music) ? music : '';
+  if (musicSrc && !fs.existsSync(path.join(dir, musicSrc))) fail(`Music not found: ${musicSrc} (relative to ${dir})`);
+  const named = musicSrc || music.toLowerCase() === 'identity' ? '' : music.toLowerCase();
+  if (named && named !== 'none' && !GENRES[named]) fail(`music: ${music}? Use identity, none, a track file, or a style: ${Object.keys(GENRES).join(', ')}.`);
+  // homes and places open on a piano; a product gets a beat
+  const usual = kind === 'product' ? { music: 'soul', energy: '3' } : templateDefaults(template);
+  const sound = chooseSound(usual, identity, { music: named, quieter: said.length || voiceover ? 1 : 0, onBeat: true });
   if (parseFloat(meta.bpm) > 0) sound.bpm = String(parseFloat(meta.bpm));
   if (parseFloat(meta.energy) > 0) sound.energy = String(clamp(Math.round(parseFloat(meta.energy)), 1, 5));
 
@@ -947,7 +935,6 @@ async function build(args) {
   // ---- the backgrounds: one slot per shot, its move, fit, and transition
   const defaults = moveDefaults(kind);
   const slots = shots.map((s, i) => {
-    const tr = TRANSITIONS[s.transition];
     const last = i === shots.length - 1;
     const next = shots[i + 1];
     const into = i === 0 ? 0 : r2(s.start - leadOf(s.transition));
@@ -1135,9 +1122,10 @@ async function frames(args) {
   const out = path.resolve(args.out || `${clip.replace(/\.[^./\\]+$/, '')}-frames.png`);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'montage-frames-'));
   if (args.every !== undefined) return everyFrames(clip, info, parseFloat(args.every), out, tmp);
+  const seen = asSeen(clip);
   const stills = [0.05, info.duration / 2, Math.max(0, info.duration - 0.1)].map((t, i) => {
     const f = path.join(tmp, `${i}.png`);
-    ffmpeg(['-ss', t.toFixed(2), '-i', clip, '-frames:v', '1', f]);
+    ffmpeg(['-ss', t.toFixed(2), '-i', clip, '-frames:v', '1', '-vf', seen, f]);
     return f;
   });
   const panels = [...(args.photo ? [args.photo] : []), ...stills];
@@ -1154,11 +1142,12 @@ async function frames(args) {
 async function everyFrames(clip, info, every, out, tmp) {
   if (!(every > 0)) fail('--every takes the step in seconds, like --every 1');
   const step = Math.max(every, Math.ceil((info.duration / 60) * 10) / 10);
+  const seen = asSeen(clip);
   const times = [];
   for (let t = 0; t < info.duration - 0.05; t += step) times.push(Math.round(t * 10) / 10);
   const items = times.map((t, i) => {
     const file = path.join(tmp, `${String(i).padStart(3, '0')}.jpg`);
-    ffmpeg(['-ss', String(Math.min(t + 0.05, Math.max(0, info.duration - 0.1))), '-i', clip, '-frames:v', '1', '-vf', 'scale=480:480:force_original_aspect_ratio=decrease', file]);
+    ffmpeg(['-ss', String(Math.min(t + 0.05, Math.max(0, info.duration - 0.1))), '-i', clip, '-frames:v', '1', '-vf', `scale=480:480:force_original_aspect_ratio=decrease,${seen}`, file]);
     return { n: i + 1, badge: `${t.toFixed(1)}s`, caption: '', file, w: info.w, h: info.h };
   }).filter((it) => fs.existsSync(it.file));
   const sheet = await contactSheet(items, out, tmp);

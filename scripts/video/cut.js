@@ -49,7 +49,8 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const captions = require('./captions');
 const { probeDuration } = require('./render');
-const { sonicIdentity } = require('./compose');
+const { keepColor } = require('./footage');
+const { sonicIdentity, chooseSound } = require('./compose');
 const { visualIdentity, applyIdentity } = require('./brand');
 const EDIT = require('./edit');
 const LOOK = require('./look');
@@ -117,12 +118,14 @@ function keepSegments(file, minPause, pad) {
 }
 
 function writeCut(file, segments, out) {
+  const color = keepColor(file);
+  if (color.problem) console.warn(`Warning: ${path.basename(file)} ${color.problem}`);
   const parts = segments.map((s, i) =>
-    `[0:v]trim=start=${s.start.toFixed(3)}:end=${s.end.toFixed(3)},setpts=PTS-STARTPTS[v${i}];` +
+    `[0:v]trim=start=${s.start.toFixed(3)}:end=${s.end.toFixed(3)},setpts=PTS-STARTPTS,${color.first}${color.last}[v${i}];` +
     `[0:a]atrim=start=${s.start.toFixed(3)}:end=${s.end.toFixed(3)},asetpts=PTS-STARTPTS,afade=t=in:d=0.01,afade=t=out:st=${(s.end - s.start - 0.01).toFixed(3)}:d=0.01[a${i}]`).join(';');
   const inputs = segments.map((_, i) => `[v${i}][a${i}]`).join('');
   ffmpeg(['-i', file, '-filter_complex', `${parts};${inputs}concat=n=${segments.length}:v=1:a=1[v][a]`,
-    '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p',
+    '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', ...color.labels,
     '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out]);
 }
 
@@ -168,13 +171,7 @@ function writePage(page, clipSrc, length, args, { bounds = [], words = [] } = {}
   const defaults = {};
   for (const m of /<body([^>]*)>/.exec(html.slice(html.indexOf('</head>')))[1].matchAll(/data-([\w-]+)="([^"]*)"/g)) defaults[m[1]] = m[2];
   const id = sonicIdentity();
-  const sound = { ...defaults };
-  if (id) {
-    Object.assign(sound, Object.fromEntries(Object.entries({
-      music: id.music, bpm: id.bpm, key: id.key, mode: id.mode,
-      energy: Number.isFinite(id.energy) ? Math.max(1, id.energy - 1) : undefined, motif: id.motif,
-    }).filter(([, v]) => v !== undefined && v !== '' && !Number.isNaN(v))));
-  }
+  const sound = chooseSound(defaults, id, { quieter: 1 });
   const look = LOOK.resolveLook({ look: args.look, motion: args.motion });
   const edit = EDIT.resolveStyle({ edit: args.edit || (look ? look.edit : 'ugc'), 'hook-fx': args.hookFx, punch: args.punch, motion: args.motion }, sound, look);
   if (edit.hook === 'montage') edit.hook = 'zoom'; // one take, so no burst of other pictures
