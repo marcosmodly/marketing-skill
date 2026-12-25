@@ -19,9 +19,9 @@ nothing to license.
 Start with these six. They're played on real instruments, recorded note by
 note in several takes each (`scripts/video/sounds/`, all released as CC0):
 a drum kit, stomps and claps, an upright and an electric bass, an old
-upright piano, a string section, marimba and vibraphone. No two hits are
-the same take, players come in slightly early or late the way people do,
-and every template but the pixel-art one uses one of them.
+upright piano, a string section, marimba and vibraphone. The same take
+never plays twice running, players come in slightly early or late the way
+people do, and every template but the pixel-art one uses one of them.
 
 | Style | What plays | Tempo (default) | Mode | Fits |
 |---|---|---|---|---|
@@ -203,8 +203,8 @@ works by contrast.
 `data-sfx` cues place these on the page's own timing (`[sfx: click]` on a
 line of a script). 34 of the 44 are recordings (`scripts/video/sounds/`,
 all CC0): fingers, keys, cloth, paper, air, wood, bells, and drums, each in
-several takes, so a sound heard twice isn't the same file twice. The comic
-and 8-bit ones are synthesized. Nothing needs a license or a credit.
+several takes, so a sound heard twice running isn't the same take. The
+comic and 8-bit ones are synthesized. Nothing needs a license or a credit.
 
 **Small things.** The interface, and the hands on it.
 

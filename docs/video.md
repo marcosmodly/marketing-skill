@@ -274,12 +274,13 @@ Six styles are played on **recorded instruments**: `percussion` (stomps,
 claps, sticks), `jazz` (an upright bass, a ride cymbal, finger snaps),
 `soul` (an electric bass, a tight kit, a piano), `piano`, `strings`, and
 `mallets` (marimba, plucked strings). Every note is a real recording in
-several takes, all public domain (CC0), so no two hits are the same and
-there's nothing to license or credit. Twelve more are synthesized, for
-when the genre is electronic to begin with: `pop`, `house`, `hiphop`,
-`acoustic`, `cinematic`, `tech`, `lofi`, `calm`, three for very online Gen Z
-and Gen Alpha feeds, `phonk`, `jersey` (jersey club), and `funk` (Brazilian
-funk), and `chiptune`, an old game console's sound, for pixel art.
+several takes, so the same one never plays twice running, and they're all
+public domain (CC0): nothing to license or credit. Twelve more are
+synthesized, for when the genre is electronic to begin with: `pop`,
+`house`, `hiphop`, `acoustic`, `cinematic`, `tech`, `lofi`, `calm`, three
+for very online Gen Z and Gen Alpha feeds, `phonk`, `jersey` (jersey
+club), and `funk` (Brazilian funk), and `chiptune`, an old game console's
+sound, for pixel art.
 The first time you render, the skill proposes two identities that fit your
 audience and plays you a short preview of each.
 [`references/sound-guide.md`](../references/sound-guide.md) explains the

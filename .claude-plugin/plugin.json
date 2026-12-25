@@ -1,7 +1,7 @@
 {
   "name": "marketing-skill",
   "displayName": "Marketing Skills",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "15 AI marketing skills for Claude Code: competitor research, social media content calendars, LinkedIn/X/newsletter repurposing, SEO content briefs, Meta/Google/LinkedIn ad copy, email drip sequences, personalized cold email outreach, TikTok/Reels/YouTube Shorts scripts and rendered videos, launch films cut on the beat with music played on recorded instruments, montages edited from your own videos or photos, graphics over them (lower thirds, callouts, kinetic type, HUD elements, infographics), widescreen demos made vertical, an AI-slop check on every video and post, rules-aware Reddit/Product Hunt/Hacker News/Discord posts, visual briefs, and approval-gated publishing to n8n, Make, or platform APIs.",
   "author": {
     "name": "marcosmodly",

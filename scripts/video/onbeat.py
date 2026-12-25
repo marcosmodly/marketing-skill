@@ -46,6 +46,7 @@ ROLLS = {"drumroll": 1.5, "ticks": 0.8}
 # and ones that travel with what they're on, loudest where it's fastest
 MOVES = {"whoosh", "swish", "paper", "cloth", "breath"}
 SAME = 0.12  # seconds: closer than this is one moment
+BEHIND = 0.3  # and a background or a color field changing this close to what's in front of it isn't a cut of its own
 BURST = 0.4  # and cuts closer than this are a burst of them
 FIRST = 0.15  # what's there from the first frame stays there
 CLOSE = 0.011  # what a time written to the hundredth can be off by without having moved
@@ -110,6 +111,7 @@ def slot(tag):
 def moments(body, cuts):
     """Every moment to place, as {seconds: how strict}, from the cuts and what happens between them."""
     found = {}
+    layers = [[], [], [], []]  # the cuts, by what shows them, from the front: scenes, pictures, color fields, empty slots
 
     def add(time, strict):
         if time >= FIRST:
@@ -117,14 +119,14 @@ def moments(body, cuts):
 
     for time in cuts:
         add(time, BEAT)
-    for name, tag in re.findall(r"<(\w+)([^<>]*)>", re.sub(r"<!--.*?-->", "", body, flags=re.S)):
+    for name, tag, empty in re.findall(r"<(\w+)([^<>]*)>(\s*</)?", re.sub(r"<!--.*?-->", "", body, flags=re.S)):
         times = {k: float(v) for k, _, v in TIME.findall(tag)}
         if not times or "cc" in classes(tag) or name == "i" and "cue" not in classes(tag):
             continue  # nothing timed, or some words of a caption, which follow the line
         early = slot(tag)
         if early is not None:
             if times.get("in", 0) > 0:
-                add(round(times["in"] + early, 3), BEAT)
+                layers[2 if "field" in classes(tag) else 3 if empty else 1].append(round(times["in"] + early, 3))
             continue
         sounds = cues(tag)
         heard = {var: sound for sound, var, _ in sounds if sound not in ROLLS}
@@ -136,11 +138,17 @@ def moments(body, cuts):
             if var in rolls or not (var in EVENTS or var in ARRIVES or strikes or var in hits):
                 continue  # a sound that builds, an exit, a length
             if cls & {"scene", "shot", "endcard"} and var == "in":
-                add(time, BEAT)
+                layers[0].append(time)
             elif var in ARRIVES and var not in hits and (heard.get(var) == "tick" or var not in heard and not LANDS & cls):
                 add(time, QUARTER)
             else:
                 add(time, HALF)
+    # of a picture and the color field behind it, the one in front is the cut (render.js, findShots)
+    seen = []
+    for layer in layers:
+        seen += [time for time in layer if not any(abs(time - front) < BEHIND for front in seen)]
+    for time in seen:
+        add(time, BEAT)
     # cuts that come quicker than the beat land halfway between two as well
     beats = sorted(t for t, strict in found.items() if strict == BEAT)
     for a, b in zip(beats, beats[1:]):

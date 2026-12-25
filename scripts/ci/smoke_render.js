@@ -226,7 +226,10 @@ const parts = {
       const card = '<i class="cue" hidden style="--in:9.1s; --zap:10.4s" data-accent="soft hard:zap"></i><div class="endcard" style="--in:24.2s"><div class="handle">@acme</div></div>';
       changed('later.html', (body) => body.replace('data-duration="24"', 'data-duration="26.4" data-brand-base="24"').replace('</body>', `${card}</body>`).replace(/--([\w-]+):(\s*)([\d.]+)s/g, (all, name, gap, t) => (/^(dur|for)$/.test(name) || +t < 8 ? all : `--${name}:${gap}${(+t + 0.17).toFixed(2)}s`)));
       changed('faster.html', (body) => body.replace('data-music="percussion"', 'data-music="percussion" data-bpm="112"'));
-      for (const [name, why] of [['later.html', 'moved by hand'], ['faster.html', 'given another tempo']]) {
+      // (0.12.0's pages: an empty background starts its change well before the color field that's seen)
+      changed('older.html', (body) => body.replace('data-music="percussion"', 'data-music="percussion" data-bpm="112"').replace(/(<div class="(bg|field)[^>]*style="--in:)([\d.]+)s/g,
+        (all, head, kind, t) => (+t ? `${head}${(+t + (kind === 'bg' ? -0.1 : 0.04)).toFixed(2)}s` : all)));
+      for (const [name, why] of [['later.html', 'moved by hand'], ['faster.html', 'given another tempo'], ['older.html', 'made with an older version']]) {
         const before = await read(at(name));
         const r = onbeat(name);
         const after = await read(at(name));
