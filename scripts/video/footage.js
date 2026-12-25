@@ -4,6 +4,7 @@
  * frames for its motion, a few full-size ones for its detail, and its sound's level over time.
  * slop.js and realism.js build their checks on it.
  */
+const fs = require('fs');
 const { spawnSync } = require('child_process');
 const { SR, filter } = require('./kit');
 
@@ -21,16 +22,72 @@ function everyFrame() {
   return passthrough;
 }
 
+// The EXIF orientation of a JPEG (1 is upright), read from its APP1 segment.
+function jpegOrientation(file) {
+  try {
+    const buf = fs.readFileSync(file);
+    if (buf[0] !== 0xff || buf[1] !== 0xd8) return 1;
+    let i = 2;
+    while (i + 4 < buf.length && buf[i] === 0xff) {
+      const marker = buf[i + 1];
+      if (marker === 0xda) break;
+      const len = buf.readUInt16BE(i + 2);
+      if (marker === 0xe1 && buf.toString('latin1', i + 4, i + 10) === 'Exif\0\0') {
+        const t = i + 10;
+        const le = buf.toString('latin1', t, t + 2) === 'II';
+        const u16 = (o) => (le ? buf.readUInt16LE(o) : buf.readUInt16BE(o));
+        const u32 = (o) => (le ? buf.readUInt32LE(o) : buf.readUInt32BE(o));
+        const ifd = t + u32(t + 4);
+        for (let k = 0, n = u16(ifd); k < n; k++) {
+          const e = ifd + 2 + k * 12;
+          if (u16(e) === 0x0112) return u16(e + 8) || 1;
+        }
+        return 1;
+      }
+      i += 2 + len;
+    }
+  } catch { /* unreadable: treat as upright */ }
+  return 1;
+}
+// How to read a photo the right way up: the arguments before its -i, and the filter that turns it. Some
+// versions of ffmpeg turn a photo by themselves and some don't, so this does it for all of them.
+const UPRIGHT = { 2: 'hflip', 3: 'hflip,vflip', 4: 'vflip', 5: 'transpose=0', 6: 'transpose=1', 7: 'transpose=3', 8: 'transpose=2' };
+function upright(file) {
+  const filter = UPRIGHT[jpegOrientation(file)] || '';
+  return { filter, args: filter ? ['-noautorotate'] : [] };
+}
+
+// A phone held upright stores its picture sideways and writes down the turn, so the size in the file is
+// the wrong way round: every size read here is the one the picture is shown at.
+const TURNED = 'stream_side_data=rotation:stream_tags=rotate';
+const shown = (stream, orientation = 1) => {
+  const turn = Number((stream.side_data_list || []).find((d) => d.rotation !== undefined)?.rotation ?? stream.tags?.rotate ?? 0);
+  return Math.abs(turn) % 180 === 90 || orientation >= 5 ? [stream.height, stream.width] : [stream.width, stream.height];
+};
+
+// The size a photo or clip is shown at, and a clip's length: { w, h, duration }, or null when it can't be read.
+function sizeOf(file) {
+  const r = run('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', `stream=width,height:${TURNED}:format=duration`, '-of', 'json', file]);
+  if (r.status !== 0) return null;
+  let j;
+  try { j = JSON.parse(r.stdout); } catch { return null; }
+  const [s] = j.streams || [];
+  if (!s || !s.width) return null;
+  const [w, h] = shown(s, jpegOrientation(file));
+  return { w, h, duration: parseFloat((j.format || {}).duration) || 0 };
+}
+
 function probe(file) {
-  const r = run('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type,width,height,avg_frame_rate:format=duration:format_tags', '-of', 'json', file]);
+  const r = run('ffprobe', ['-v', 'error', '-show_entries', `stream=codec_type,width,height,avg_frame_rate:${TURNED}:format=duration:format_tags`, '-of', 'json', file]);
   if (r.error) throw new Error('ffprobe is missing; install ffmpeg');
   if (r.status !== 0) throw new Error(`can't read ${file}: ${String(r.stderr).trim().split('\n').pop()}`);
   const j = JSON.parse(r.stdout);
   const v = (j.streams || []).find((s) => s.codec_type === 'video');
   if (!v) throw new Error(`${file} has no picture`);
   const [n, d] = String(v.avg_frame_rate || '30/1').split('/').map(Number);
+  const [width, height] = shown(v);
   return {
-    width: v.width, height: v.height, fps: d ? n / d : n || 30, duration: parseFloat((j.format || {}).duration) || 0,
+    width, height, fps: d ? n / d : n || 30, duration: parseFloat((j.format || {}).duration) || 0,
     sound: (j.streams || []).some((s) => s.codec_type === 'audio'), tags: (j.format || {}).tags || {},
   };
 }
@@ -74,6 +131,11 @@ function colorOf(file) {
   return { hdr: hdr || '', matrix, before: '', problem: hdr ? `was filmed in HDR, and this ffmpeg can't convert it (it has no zscale filter), so its colors will look washed out; export it as SDR, or install a full ffmpeg build` : '' };
 }
 
+// A JPEG is always BT.601 at full range, which is how a browser reads it. This turns RGB into one. It has
+// to come from RGB: asked to go from one recipe to the other in one step, ffmpeg 4.4 and 7.0 leave the
+// colors as they were, and an orange comes out brown.
+const TO_JPEG = `scale=out_color_matrix=bt601:out_range=pc:${EXACT},format=yuvj420p`;
+
 // The filter that turns a clip's frames into RGB the way a player shows them: ahead of stills to
 // look at, and of any work on the colors. Scale down before it, not after; it's quicker.
 function asSeen(file) {
@@ -94,10 +156,11 @@ function keepColor(file) {
 }
 
 // Every frame as a small gray picture. Returns { w, h, fps, count, at(i) }. A long video is read at
-// its own rate up to `limit` seconds, since lower rates hide repeated frames and flicker.
-function grays(file, info, { w = 72, limit = 90 } = {}) {
+// its own rate up to `limit` seconds, since lower rates hide repeated frames and flicker. A phone's or a
+// screen recording's frames aren't evenly spaced: `even` makes them so, for telling what happens when.
+function grays(file, info, { w = 72, limit = 90, even = false } = {}) {
   const h = Math.max(2, 2 * Math.round((w * info.height) / info.width / 2));
-  const r = run('ffmpeg', ['-v', 'error', '-t', String(limit), '-i', file, '-an', '-vf', `scale=${w}:${h}:flags=area,format=gray`, ...everyFrame(), '-f', 'rawvideo', '-']);
+  const r = run('ffmpeg', ['-v', 'error', '-t', String(limit), '-i', file, '-an', '-vf', `${even ? `fps=${info.fps},` : ''}scale=${w}:${h}:flags=area,format=gray`, ...everyFrame(), '-f', 'rawvideo', '-']);
   if (r.status !== 0) throw new Error(`can't decode ${file}: ${String(r.stderr).trim().split('\n').pop()}`);
   const size = w * h;
   return { w, h, fps: info.fps, count: Math.floor(r.stdout.length / size), at: (i) => r.stdout.subarray(i * size, (i + 1) * size) };
@@ -268,6 +331,7 @@ function hearing(file, { limit = 600 } = {}) {
     lufs, range: read(/LRA:\s+([\d.]+) LU/), peak: read(/Peak:\s+(-?[\d.]+) dBFS/), seconds, stops,
     opening: Math.max(...Array.from({ length: 7 }, (_, k) => over(k * 0.1, 0.4))), // the loudest 0.4s of the first second
     width: db(side / (mid + 1e-12)), edge: db(power(edge) / all), ending: over(seconds - 0.08, 0.08),
+    level: over, // (from, seconds): how loud that stretch is, against the whole
     // how far the sound jumps at a moment: a hit is 4 dB and more
     jump: (t) => Math.max(...[-0.03, 0, 0.03, 0.06].map((d) => over(t + d, 0.03))) - over(t - 0.13, 0.09),
   };
@@ -288,4 +352,4 @@ function lookSheet(file, info, out, count = 6) {
   return times;
 }
 
-module.exports = { TO_VIDEO, VIDEO_LABELS, colorOf, asSeen, keepColor, everyFrame, probe, grays, difference, changes, stills, crop, detail, envelope, flashing, hearing, lookSheet, mean, median, spread };
+module.exports = { TO_VIDEO, TO_JPEG, VIDEO_LABELS, colorOf, asSeen, keepColor, everyFrame, probe, sizeOf, upright, grays, difference, changes, stills, crop, detail, envelope, flashing, hearing, lookSheet, mean, median, spread };

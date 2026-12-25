@@ -55,6 +55,16 @@ jobs:
         run: node scripts/ci/smoke_slop.js
       - name: Picture, music, endings, effects, and mix (render.js on small pages, measured)
         run: node scripts/ci/smoke_render.js
+      - name: Picture and mix again on ffmpeg 4.2 and 7.0 (each version has its own idea of color)
+        run: |
+          for version in 0.5.1 0.6.0; do
+            pip install --quiet --no-deps --target "$RUNNER_TEMP/ffmpeg-$version" "imageio-ffmpeg==$version"
+            mkdir "$RUNNER_TEMP/bin-$version"
+            ln -s "$RUNNER_TEMP/ffmpeg-$version"/imageio_ffmpeg/binaries/ffmpeg-* "$RUNNER_TEMP/bin-$version/ffmpeg"
+            for part in picture mix; do
+              PATH="$RUNNER_TEMP/bin-$version:$PATH" node scripts/ci/smoke_render.js $part
+            done
+          done
       - name: Check every template
         working-directory: scripts/video
         run: node check.js --out check-report

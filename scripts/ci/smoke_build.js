@@ -8,7 +8,10 @@
  * And with a Visual Identity and a Sonic Identity filled in (in a copy of the plugin, never in this one),
  * that each video ends on the brand's card, on the beat, with the music's last hit on the cut to it.
  * And that a graphic timed to a word shows at the word, with each of its sounds on its own movement.
- *   node scripts/ci/smoke_build.js [part ...]     # film, compose, graphics, montage, cut, card, clips, brand (default: all)
+ * And that the music thins out or stops under the one line or shot that asks for it, and nowhere else.
+ * And that reference.js reads the cuts, the tempo, and the stop out of a video made with known ones,
+ * and writes them down as a shot list film.js can build.
+ *   node scripts/ci/smoke_build.js [part ...]     # film, compose, graphics, stops, montage, cut, card, clips, brand, reference (default: all)
  * The parts don't share anything, so several can run at once.
  */
 const fs = require('fs');
@@ -18,6 +21,9 @@ const { spawnSync } = require('child_process');
 
 const VIDEO = path.join(__dirname, '..', 'video');
 const { snapTempo, typeTimes } = require(path.join(VIDEO, 'film'));
+const { buildSoundtrack } = require(path.join(VIDEO, 'soundtrack'));
+const { sizeOf } = require(path.join(VIDEO, 'footage'));
+const { alignTrack } = require(path.join(VIDEO, 'beats'));
 
 let failed = 0;
 function check(name, ok, detail) {
@@ -49,6 +55,14 @@ const clip = (name, size, seconds, phrases) => {
   const sound = phrases ? ['-f', 'lavfi', '-i', `aevalsrc='(${VOICE})*(${phrases.map(([a, b]) => `between(t,${a},${b})`).join('+')})':d=${seconds}:s=48000`] : [];
   ffmpeg('-f', 'lavfi', '-i', `testsrc2=s=${size}:r=30:d=${seconds}`, ...sound, '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', ...(phrases ? ['-c:a', 'aac'] : []), at(name));
   return name;
+};
+
+// a clip turned the way a phone does it: the picture stays on its side, and the track's matrix says to turn it
+const turned = (name, height) => {
+  const mp4 = fs.readFileSync(at(name));
+  const matrix = mp4.indexOf('tkhd') + 44;
+  [0, 0x10000, 0, 0xffff0000, 0, 0, height * 0x10000, 0, 0x40000000].forEach((v, i) => mp4.writeUInt32BE(v, matrix + 4 * i));
+  fs.writeFileSync(at(name), mp4);
 };
 
 const level = (file) => {
@@ -193,6 +207,68 @@ edit: ${edit}
     }
   },
 
+  // the music thinned out ([quiet]) or stopped ([hush]) under one line, or one shot: made here, or licensed
+  stops() {
+    [[[0.2, 1.7]], [[0.2, 2.4]], [[0.2, 1.8]], [[0.2, 1.9]], [[0.2, 2.6]]].forEach((phrases, i) => voice(`assets/take-${i + 1}.wav`, phrases));
+    const { music } = buildSoundtrack([], { duration: 30, music: 'house', bpm: 120, drop: 0, cuts: [], hits: [] });
+    fs.writeFileSync(at('track.f32'), Buffer.from(Float32Array.from({ length: music.L.length * 2 }, (_, i) => (i % 2 ? music.R : music.L)[i >> 1] * 0.5).buffer));
+    ffmpeg('-f', 'f32le', '-ar', '48000', '-ac', '2', '-i', at('track.f32'), at('assets/track.wav'));
+    const average = (file, a, b) => parseFloat((/mean_volume:\s+(-?[\d.]+|-inf) dB/.exec(run('ffmpeg', ['-hide_banner', '-nostats', '-ss', String(a), '-t', String(b - a), '-i', at(file), '-af', 'volumedetect', '-f', 'null', '-']).stderr) || [])[1] || '-120');
+    const attr = (html, name) => (new RegExp(`<body[^>]*\\sdata-${name}="([^"]*)"`).exec(html) || [])[1];
+    const windows = (html, name) => (attr(html, name) || '').split(',').filter(Boolean).map((w) => w.split('-').map(Number));
+
+    for (const [name, style, tags] of [
+      ['made', 'percussion', ['', '', ' [quiet]', ' [hush]', '']],
+      ['licensed', 'assets/track.wav', [' [hush]', '', ' [quiet]', ' [hush]', '']],
+    ]) {
+      const lines = ['Most freelancers get paid late.', 'They wait until the end of the month to ask.', 'Then they forget.', 'Nobody gets paid.', 'Send it the day the work ends and it stops.'];
+      write(`${name}.md`, `---\ntitle: late invoices\nrecordings: assets/take-{n}.wav\nmusic: ${style}\n---\n${lines.map((l, i) => `${i + 1}. ${l}${tags[i]}`).join('\n')}\n`);
+      const r = tool('compose.js', `${name}.md`, '--out', `${name}.html`, '--no-media', '--no-check');
+      const html = fs.existsSync(at(`${name}.html`)) ? fs.readFileSync(at(`${name}.html`), 'utf8') : '';
+      if (!check(`compose.js: a script with [quiet] and [hush] builds, over ${name} music`, r.status === 0 && html && !/\[(quiet|hush)/i.test(html.slice(html.indexOf('</head>'))), said(r))) continue;
+      const says = [...html.matchAll(/data-voice="assets\/take-\d\.wav" style="--voice:([\d.]+)s/g)].map((m) => +m[1]);
+      const [[thinFrom, thinTo]] = windows(html, 'break');
+      const [[stopFrom, stopTo]] = windows(html, 'hush');
+      check(`over ${name} music, each lasts from its line's cut to the next, and nobody talks over the edges`, windows(html, 'break').length === 1 && windows(html, 'hush').length === 1 && thinFrom === says[2] && thinTo === says[3] && stopFrom === says[3] && stopTo === says[4], `quiet ${thinFrom} to ${thinTo}, stop ${stopFrom} to ${stopTo}, lines at ${says.join(' ')}`);
+      const sound = tool('render.js', `${name}.html`, `${name}.m4a`, '--audio-only', '--stems');
+      if (!check(`the soundtrack over ${name} music renders`, sound.status === 0 && !/Warning/.test(said(sound)), said(sound))) continue;
+      const [before, thin, stop, after] = [[says[1] + 0.3, says[2] - 0.5], [thinFrom + 0.2, thinTo - 0.5], [stopFrom + (name === 'made' ? 0.55 : 0.15), stopTo - 0.05], [stopTo, says[4] + 2]].map(([a, b]) => average(`${name}-music.wav`, a, b));
+      check(`${name} music is thinner under the quiet line, silent under the hushed one, and back whole after`, before - thin > 3 && before - thin < 22 && stop < -60 && after > before - 3, `${before} dB, ${thin} quiet, ${stop} stopped, ${after} after`);
+      if (name === 'licensed') {
+        const drop = parseFloat(attr(html, 'drop'));
+        const [held, landed] = [average('licensed-music.wav', 0, drop - 0.05), average('licensed-music.wav', drop, drop + 1)];
+        check('[hush] on the first line holds a licensed track back until the drop', held < -60 && landed > -40, `${held} dB, then ${landed}`);
+      }
+    }
+
+    // which part of a licensed track the video gets: one with enough of the song left after it
+    const starts = (lifts, need) => {
+      const track = { duration: 60, beats: Array.from({ length: 119 }, (_, i) => 0.5 * i + 0.1), bars: Array.from({ length: 30 }, (_, i) => 2 * i + 0.1), lifts: lifts.map((time) => ({ time, rise: 6 })) };
+      const notes = alignTrack(track, { align: 2.3, need });
+      return `${track.musicStart} ${notes.length}`;
+    };
+    const got = [starts([30.1, 12.1], 20), starts([52.1, 16.1], 20), starts([52.1, 1.1], 20), starts([], 20), starts([52.1, 16.1], 90)];
+    check('a licensed track starts where its biggest lift lands on the cut, unless that leaves too little of it to play', got.join(', ') === '27.8 0, 13.8 0, 1.8 1, 1.8 1, 1.8 1', got.join(', '));
+
+    // a montage: a clip that keeps its own sound gets the room to itself, and a stop on the last shot ends
+    // with the last hit
+    ['a', 'b', 'c'].forEach((x, i) => picture(`assets/${x}.jpg`, '1600x2400', i * 100));
+    clip('assets/talk.mp4', '720x1280', 5, [[0.3, 2.2]]);
+    write('walk.md', '---\ntitle: 42 maple st\nkind: property\nhook: just listed\ncta: book a showing\nmusic: soul\nvoice: none\ndepth: off\npace: 4 beats\n---\n1. assets/a.jpg  The front\n2. assets/b.jpg  The hall\n3. assets/talk.mp4  Meet Dana  [sound] [hush]\n4. assets/c.jpg  The kitchen\n5. assets/a.jpg  The yard  [quiet]\n6. assets/b.jpg  The door  [hush]\n');
+    const r = tool('montage.js', 'walk.md', '--no-check');
+    const html = fs.existsSync(at('walk.html')) ? fs.readFileSync(at('walk.html'), 'utf8') : '';
+    const shots = [...html.matchAll(/<!-- shot \d+, ([\d.]+)–([\d.]+)s:/g)].map((m) => [+m[1], +m[2]]);
+    const stopped = windows(html, 'hush');
+    if (!check('montage.js: a shot\'s stop lasts as long as the shot, and one on the last shot ends with the last hit', r.status === 0 && shots.length === 6 && !/unknown tag/.test(said(r))
+      && JSON.stringify(stopped) === JSON.stringify([shots[2], [shots[5][0], parseFloat(attr(html, 'end'))]]) && JSON.stringify(windows(html, 'break')) === JSON.stringify([shots[4]]) && attr(html, 'end') < shots[5][1] - 0.4, `${JSON.stringify(stopped)} to ${attr(html, 'end')} for ${JSON.stringify(shots)} ${said(r)}`)) return;
+    const sound = tool('render.js', 'walk.html', 'walk.m4a', '--audio-only', '--handoff');
+    const line = fs.existsSync(at('walk-timeline.json')) ? JSON.parse(fs.readFileSync(at('walk-timeline.json'), 'utf8')) : { music: {} };
+    const end = line.music.end;
+    const [talking, whole, quiet, last, hit] = [[shots[2][0] + 0.9, shots[2][1] - 0.05], [shots[3][0], shots[3][1] - 0.05], [shots[4][0] + 0.2, shots[4][1] - 0.4], [shots[5][0] + 0.9, end - 0.05], [end, end + 0.4]].map(([a, b]) => average('walk-music.wav', a, b));
+    check('and the music does that: gone under the talking, thinner on the quiet shot, one last hit after the stop', sound.status === 0 && Math.abs(end - stopped[1][1]) < 0.02 && talking < -60 && whole - quiet > 3 && last < -60 && hit > whole - 3, `${talking} dB talking, ${whole} whole, ${quiet} quiet, ${last} before the last hit at ${end}, ${hit} on it; ${said(sound)}`);
+    check('while the clip is heard', loudest('walk.m4a', shots[2][0] + 0.4, shots[2][1]) > -20, loudest('walk.m4a', shots[2][0] + 0.4, shots[2][1]));
+  },
+
   montage() {
     ['a', 'b', 'c'].forEach((x, i) => picture(`shoot/${x}.jpg`, i === 1 ? '1800x2600' : '3600x2400', i * 100));
     clip('shoot/d.mp4', '720x1280', 5, [[0.5, 1.5], [2, 3.4]]);
@@ -205,11 +281,14 @@ edit: ${edit}
   },
 
   cut() {
-    clip('take.mp4', '720x1280', 8, [[0.4, 1.8], [3, 4.4], [5.6, 7.2]]);
+    clip('take.mp4', '1280x720', 8, [[0.4, 1.8], [3, 4.4], [5.6, 7.2]]);
+    turned('take.mp4', 720); // filmed on a phone held upright
     const r = tool('cut.js', 'take.mp4', '--text', 'We rebuilt invoicing from *scratch*. It took a whole year. Try it this week.', '--hook', 'we rebuilt it', '--page', 'talk.html');
     if (!check('cut.js: the page builds, with the pauses out', r.status === 0 && fs.existsSync(at('talk.html')), said(r))) return;
     const cut = fs.readdirSync(at('assets')).find((f) => /cut\.mp4$/.test(f));
     check('cut.js: the take is shorter without its pauses', cut && seconds(`assets/${cut}`) < 6.6 && seconds(`assets/${cut}`) > 4, cut && seconds(`assets/${cut}`));
+    const size = cut && sizeOf(at('assets', cut));
+    check('cut.js: a take filmed upright stays upright', size && size.w === 720 && size.h === 1280, JSON.stringify(size));
     works('cut.js', 'talk.html', [0.5, 1.3]);
   },
 
@@ -260,6 +339,52 @@ edit: ${edit}
       const lint = mine('render.js', page, '--check');
       check(`${name}: the page passes the layout check`, lint.status === 0, said(lint));
     }
+  },
+
+  // a video with cuts, a tempo, and a stop that are known: what reference.js makes of it
+  reference() {
+    const beat = 0.5;
+    // [beats, color, a box's place]: two dark shots alike but for where the box is, a burst, a card in one color
+    const shots = [[4, '0x101014', 40], [4, '0xf4f1ea', 200], [1, '0x101014', 60], [1, '0x101014', 220], [1, '0xf4f1ea', 60], [1, '0xff5a1f', 200], [6, '0x101014', 120], [2, '0x16161c', 230], [4, '0xff5a1f', 60], [8, '0xf4f1ea', 130]];
+    const starts = shots.map((_, i) => shots.slice(0, i).reduce((t, [b]) => t + b * beat, 0));
+    const length = starts[starts.length - 1] + shots[shots.length - 1][0] * beat;
+    const [from, to] = [starts[7], starts[8]]; // the stop: the whole of shot 8
+    // the kit's drums, which stop for that shot and come back in on the next
+    const { music } = buildSoundtrack([], { duration: length, music: 'percussion', bpm: 60 / beat, drop: to, hush: [[from, to]], cuts: starts.slice(1), end: length - 2 });
+    const loudestOf = music.L.reduce((m, v, i) => Math.max(m, Math.abs(v), Math.abs(music.R[i])), 0);
+    fs.writeFileSync(at('drums.f32'), Buffer.from(Float32Array.from({ length: music.L.length * 2 }, (_, i) => (i % 2 ? music.R : music.L)[i >> 1] / loudestOf * 0.8).buffer));
+    ffmpeg('-f', 'lavfi', '-i', shots.map(([b, color, y], i) => `color=c=${color}:s=360x640:r=30:d=${b * beat},drawbox=x=${60 + (i % 3) * 60}:y=${y * 2}:w=130:h=70:color=${color === '0xf4f1ea' ? '0x202028' : '0x9a9aa8'}:t=fill[s${i}]`).join(';') + `;${shots.map((_, i) => `[s${i}]`).join('')}concat=n=${shots.length}[out0]`,
+      '-f', 'f32le', '-ar', '48000', '-ac', '2', '-i', at('drums.f32'), '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', at('known.mp4'));
+    const r = tool('reference.js', 'known.mp4', '--out', 'read');
+    check('reference.js reads a video', r.status === 0, said(r));
+    const read = JSON.parse(fs.readFileSync(at('read', 'reference.json'), 'utf8'));
+    const found = read.shots.map((s) => s.start);
+    check('it finds every cut, to the frame, and no others', found.length === starts.length && found.every((t, i) => Math.abs(t - starts[i]) < 0.034), `${found.join(' ')} for ${starts.join(' ')}`);
+    const s = read.sound;
+    check('it hears where the music stops', s.stops.length === 1 && Math.abs(s.stops[0][0] - from) < 0.25 && Math.abs(s.stops[0][1] - to) < 0.15, `${JSON.stringify(s.stops)} for ${from} to ${to}`);
+    check('and where it comes back in', s.lift && Math.abs(s.lift.at - to) < 0.3, JSON.stringify(s.lift));
+    check('and its tempo, with the cuts on it', Math.abs(s.bpm - 120) < 1 && s.cutsOnBeat > 0.85, `${s.bpm} bpm, ${s.cutsOnBeat} of the cuts on a beat`);
+    check('and that it opens at full level, and rings out', s.opening > -4 && s.ending < -14, `opens ${s.opening}, ends ${s.ending}`);
+
+    const text = fs.readFileSync(at('read', 'reference.md'), 'utf8');
+    const list = text.split('```')[1].trim();
+    const want = shots.map(([b, color], i) => `${i + 1}. ${i === shots.length - 1 ? '[end] ' : ''}... [${b}] [${{ '0xf4f1ea': 'paper', '0xff5a1f': 'accent' }[color] || 'ink'}]${i === 7 ? ' [hush]' : i === 8 ? ' [drop]' : ''}`);
+    const got = list.split('\n').filter((l) => /^\d/.test(l));
+    check('it writes the rhythm down as a shot list: the beats, the grounds, the stop, the way back in', JSON.stringify(got) === JSON.stringify(want), `${got.join(' / ')} for ${want.join(' / ')}`);
+    write('shots.md', `${list}\n`);
+    const blank = tool('film.js', 'shots.md', '--list');
+    check('film.js won\'t build it while its words are still dots', blank.status !== 0 && /still says/.test(said(blank)), said(blank));
+    write('shots.md', `${list.replace(/\.\.\. /g, 'Two words. ').replace('title: ', 'title: known')}\n`);
+    const planned = tool('film.js', 'shots.md', '--list');
+    const times = [...planned.stdout.matchAll(/^\s+\d+\.\s+([\d.]+)s/gm)].map((m) => +m[1]);
+    check('and with words in it, cuts where the reference does', planned.status === 0 && times.length === starts.length && times.every((t, i) => Math.abs(t - starts[i]) < 0.034), `${times.join(' ')} ${said(planned)}`);
+
+    // a phone held upright: the picture stored on its side, with a note to turn it
+    clip('phone.mp4', '640x360', 7);
+    turned('phone.mp4', 360);
+    const phone = tool('reference.js', 'phone.mp4', '--json');
+    const p = phone.status === 0 ? JSON.parse(phone.stdout) : {};
+    check('a phone\'s upright video is read as upright', p.width === 360 && p.height === 640, `${p.width}x${p.height} ${phone.stderr}`);
   },
 
   // a clip in a page: it loads, keeps the styles written for a video, and shows the right moment

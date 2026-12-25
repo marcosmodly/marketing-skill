@@ -35,9 +35,12 @@ function file(kind, w, h, n) {
   const name = `${kind}-${w}x${h}-${n}`;
   if (!made.has(name)) {
     const out = at(`made-${name}.${kind === 'clip' ? 'mp4' : 'jpg'}`);
-    const src = `gradients=s=${w}x${h}:c0=0x${((n * 2654435761) >>> 8 & 0xffffff).toString(16).padStart(6, '0')}:c1=0x203040:x0=0:y0=0:x1=${w}:y1=${h}:d=1:r=10,drawbox=x=iw*0.3:y=ih*0.35:w=iw*0.4:h=ih*0.2:color=white:t=fill`;
-    const r = spawnSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', src, ...(kind === 'clip' ? ['-t', '1', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p'] : ['-frames:v', '1']), out], { encoding: 'utf8' });
-    if (r.status !== 0) throw new Error(r.stderr);
+    const color = (n * 2654435761) >>> 8 & 0xffffff;
+    const [from, to] = [[color >> 16, (color >> 8) & 255, color & 255], [0x20, 0x30, 0x40]];
+    const corner = Buffer.from(Array.from({ length: 16 }, (_, i) => from.map((v, k) => Math.round(v + (to[k] - v) * ((i % 4 + (i >> 2)) / 6)))).flat());
+    const r = spawnSync('ffmpeg', ['-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '4x4', '-r', '10', '-i', '-', '-vf', `scale=${w}:${h}:flags=bicubic,drawbox=x=iw*0.3:y=ih*0.35:w=iw*0.4:h=ih*0.2:color=white:t=fill`,
+      ...(kind === 'clip' ? ['-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p'] : ['-frames:v', '1']), out], { input: Buffer.concat(Array(kind === 'clip' ? 10 : 1).fill(corner)) });
+    if (r.status !== 0) throw new Error(String(r.stderr));
     made.set(name, fs.readFileSync(out));
   }
   return made.get(name);

@@ -1146,7 +1146,10 @@ function buildMusic(opts, key) {
   // when the last hit lands, when the groove stops for it, and when the sonic logo is played (score.js)
   const { end, stop, logo } = opts;
   const energy = opts.energy;
-  const breaks = opts.breaks;
+  // a stretch that thins out starts and ends on the beat nearest to where the page puts it
+  const onBeat = (t) => drop + Math.round((t - drop) / beat) * beat;
+  const breaks = opts.breaks.map(([a, z]) => [onBeat(a), Math.max(onBeat(a) + beat, onBeat(z))]);
+  const untilBreak = (t) => Math.min(Infinity, ...breaks.map(([a]) => a).filter((a) => a > t + 0.01)) - t;
   const rng = makeRng(opts.seed);
   const motif = opts.motif;
   const progression = opts.progression;
@@ -1184,27 +1187,36 @@ function buildMusic(opts, key) {
   // ---- the groove, bar by bar from the drop
   for (let b = 0; drop + b * bar < stop - 1e-6; b++) {
     const barStart = drop + b * bar;
+    const barEnd = Math.min(barStart + bar, end);
     const chordDeg = progression[b % progression.length];
-    const broken = inWindow(barStart + bar / 2, breaks);
+    const thin = breaks.map(([a, z]) => [Math.max(a, barStart), Math.min(z, barEnd)]).filter(([a, z]) => z - a > 0.1);
+    const whole = thin.some(([a, z]) => a < barStart + 0.01 && z > barEnd - 0.01);
     const chordNotes = key.chord(chordDeg, g.chords.size, 0);
     const rootMidi = key.midi(chordDeg % 7) - 24;
 
-    // pad under everything (or alone, in a break)
-    if (g.pad || broken) {
-      const p = padOf(key.chord(chordDeg, 4, 0), Math.min(bar, end - barStart), { cutoff: broken ? 900 : 1600, attack: 0.25 });
-      harm.add(p, barStart, (broken ? 0.4 : g.pad) * (g.chip ? 0.3 : 0.6));
+    // pad under everything (or alone, in a break, where it has to be heard)
+    if (g.pad && !whole) {
+      const p = padOf(key.chord(chordDeg, 4, 0), barEnd - barStart, { cutoff: 1600, attack: 0.25 });
+      harm.add(p, barStart, g.pad * (g.chip ? 0.3 : 0.6));
       send.add(p, barStart, 0.4);
+    }
+    for (const [a, z] of thin) {
+      const p = padOf(key.chord(chordDeg, 4, 0), z - a, { cutoff: 1200, attack: Math.min(0.25, (z - a) / 4) });
+      harm.add(p, a, g.chip ? 0.3 : 0.75);
+      send.add(p, a, 0.4);
     }
 
     for (let s = 0; s < 16; s++) {
       const t = stepTime(b, s);
       if (t >= stop - 1e-6) break;
       const d = g.drums;
-      if (broken) {
+      if (inWindow(t + 0.01, breaks)) {
         // a break keeps only a soft pulse
         if (s % 4 === 0 && d.hat) drums.add(kit.hat(rng), t, 0.25, 0.2);
         continue;
       }
+      // the first step back, in the middle of a bar, picks up the note and the chord that would be sounding
+      const back = s > 0 && inWindow(stepTime(b, s - 1) + 0.01, breaks);
       const lastBar = b % 4 === 3;
       // drums
       if (vel(hit(d.kick, s))) { drums.add(kit.kick(rng, g === GENRES.house || g === GENRES.tech ? { decay: 0.18 } : {}), t, vel(hit(d.kick, s))); kicks.push(t); }
@@ -1228,27 +1240,28 @@ function buildMusic(opts, key) {
       if (lastBar && energy >= 3 && s >= 13 && (d.snare || d.clap)) drums.add(kit.snare(rng, { decay: 0.07 }), t, 0.25 + 0.1 * (s - 13));
 
       // bass
-      const bc = g.bass.pattern[s];
+      let bc = g.bass.pattern[s];
+      if (back && bc === '-') bc = [...g.bass.pattern.slice(0, s)].reverse().find((x) => x !== '-');
       if (bc && 'ROF'.includes(bc)) {
         let holdSteps = 1;
         while (s + holdSteps < 16 && g.bass.pattern[s + holdSteps] === '-') holdSteps++;
         const m = bc === 'O' ? rootMidi + 12 : bc === 'F' ? rootMidi + 7 : rootMidi;
-        const dur = Math.min(holdSteps * stepDur * (g.bass.type === '808' ? 1 : 0.9), end - t);
+        const dur = Math.min(holdSteps * stepDur * (g.bass.type === '808' ? 1 : 0.9), end - t, untilBreak(t));
         const sig = g.bass.type === '808' ? sub808(mtof(m), dur, g.bass.drive) : bass(mtof(m), dur, g.bass.type);
         low.add(sig, t, g.bass.type === '808' ? 0.55 : 0.5);
       }
 
       // chords
-      if (g.chords.pattern[s] === 'x') {
+      if (g.chords.pattern[s] === 'x' || (back && g.chords.pattern.slice(0, s).includes('x'))) {
         let next = s + 1;
         while (next < 16 && g.chords.pattern[next] !== 'x') next++;
-        const dur = Math.min((next - s) * stepDur, end - t);
+        const dur = Math.min((next - s) * stepDur, end - t, untilBreak(t));
         let sig;
         let gain = 0.3;
         switch (g.chords.sound) {
           case 'supersaw': sig = supersaw(rng, chordNotes, Math.min(dur, beat), { bright: 4200, dark: 700 }); gain = 0.42; break;
           case 'organ': sig = organ(chordNotes, Math.min(dur, beat * 0.6)); gain = 0.18; break;
-          case 'strings': sig = strings(rng, key.chord(chordDeg, 4, 0), Math.min(bar * 0.98, end - t), { cutoff: 2000, attack: 0.3 }); gain = 0.3; break;
+          case 'strings': sig = strings(rng, key.chord(chordDeg, 4, 0), Math.min(bar * 0.98 - s * stepDur, end - t, untilBreak(t)), { cutoff: 2000, attack: 0.3 }); gain = 0.3; break;
           case 'keys': {
             sig = new Float64Array(len(dur + 0.3));
             for (const m of key.chord(chordDeg, 4, 0)) { const e = epiano(mtof(m), dur, { index: 1.6, decay: 1.6 }); for (let i = 0; i < sig.length && i < e.length; i++) sig[i] += e[i] / 4; }
@@ -1284,7 +1297,7 @@ function buildMusic(opts, key) {
     }
 
     // lead: the hook on the first two bars of every four, the answer on the next two
-    if (!broken && b % 2 === 0) {
+    if (!whole && b % 2 === 0) {
       const phrase = b % 4 === 0 ? motif.notes : answerPhrase(motif, key, [progression[b % 4], progression[(b + 1) % 4]]);
       const callOnly = energy <= 2 && b % 4 !== 0;
       if (!callOnly) {
@@ -1476,6 +1489,24 @@ function hushed(music, windows = []) {
   return music;
 }
 
+/** Finished music thinned out for a stretch: its top and its weight roll off, as if it had gone into the next
+ *  room, and it's back whole at the end of it. The styles here do better, since their players can rest. */
+function thinned(music, windows = []) {
+  const n = music.L.length;
+  for (const [a, z] of windows) {
+    const [from, to] = [Math.max(0, Math.round((a - 0.02) * SR)), Math.min(n, Math.round((z - 0.02) * SR))];
+    if (to <= from) continue;
+    const start = Math.max(0, from - Math.round(0.1 * SR)); // the filters settle before they're heard
+    const far = { L: music.L.slice(start, to), R: music.R.slice(start, to) };
+    eq(eq(eq(far, 'low', 480), 'low', 480), 'high', 110);
+    for (let i = from; i < to; i++) {
+      const away = Math.min(1, (i - from) / (0.12 * SR), (to - i) / (0.01 * SR));
+      for (const c of ['L', 'R']) music[c][i] += (far[c][i - start] * 0.85 - music[c][i]) * away;
+    }
+  }
+  return music;
+}
+
 /** A copy at the average level the effects are placed against. */
 function leveled(music) {
   let sumSq = 0;
@@ -1528,4 +1559,4 @@ function synthesizeEffects(sfx, cues, { key, mode, chordAt, seed }) {
   }
 }
 
-module.exports = { buildSoundtrack, hushed, parseMotif, SOUNDS, RECORDED, GENRES, SAMPLE_RATE: SR };
+module.exports = { buildSoundtrack, hushed, thinned, parseMotif, SOUNDS, RECORDED, GENRES, SAMPLE_RATE: SR };

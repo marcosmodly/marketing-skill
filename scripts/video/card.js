@@ -62,7 +62,7 @@ const { parseScript } = require('./voice');
 const { parseFrontmatter, sonicIdentity, chooseSound } = require('./compose');
 const { visualIdentity, onAccent } = require('./brand');
 const { GENRES } = require('./soundtrack');
-const { keepColor } = require('./footage');
+const { keepColor, probe } = require('./footage');
 
 const W = 1080;
 const H = 1920;
@@ -86,13 +86,10 @@ function ffmpeg(args) {
   if (run.status !== 0) fail(`ffmpeg failed: ${run.stderr}`);
 }
 
-function probe(file) {
-  const run = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type,width,height:format=duration', '-of', 'json', file], { encoding: 'utf8' });
-  if (run.status !== 0) fail(`Can't read ${file}: ${run.stderr.trim()}`);
-  const data = JSON.parse(run.stdout);
-  const video = (data.streams || []).find((s) => s.codec_type === 'video');
-  if (!video) fail(`${file} has no picture.`);
-  return { w: video.width, h: video.height, duration: parseFloat(data.format.duration) || 0, audio: (data.streams || []).some((s) => s.codec_type === 'audio') };
+function read(file) {
+  let v;
+  try { v = probe(file); } catch (e) { fail(`${e.message[0].toUpperCase()}${e.message.slice(1)}.`); }
+  return { w: v.width, h: v.height, duration: v.duration, audio: v.sound };
 }
 
 // Whether a stretch has sound worth keeping: a screen recording's track is often all silence.
@@ -147,7 +144,7 @@ function readScript(file) {
   if (!meta.video) fail('The script needs video: (the widescreen video, in assets/).');
   const video = path.resolve(dir, meta.video);
   if (!fs.existsSync(video)) fail(`No video at ${video}`);
-  const info = probe(video);
+  const info = read(video);
   if (info.w / info.h < 1.2) console.warn(`Note: ${meta.video} is ${info.w}x${info.h}, not widescreen; a vertical video fits the frame as it is (cut.js or montage.js).`);
   const from = parseFloat(meta.from) || 0;
   const to = Math.min(info.duration, parseFloat(meta.to) || info.duration);

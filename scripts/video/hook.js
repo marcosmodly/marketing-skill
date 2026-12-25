@@ -182,7 +182,7 @@ function checkScript(file) {
   const { parseScript } = require('./voice');
   const EDIT = require('./edit');
   const { meta, body } = parseFrontmatter(fs.readFileSync(file, 'utf8'));
-  const lines = parseScript(body).map((l) => ({ ...l, text: l.text.replace(/\s*\[(bg|shot|cut|card|source|sfx|gfx):[^\]]*\]/gi, '').trim(), raw: l.text })).filter((l) => l.text);
+  const lines = parseScript(body).map((l) => ({ ...l, text: l.text.replace(/\s*\[(?:(?:bg|shot|cut|card|source|sfx|gfx):[^\]]*|quiet|hush)\]/gi, '').trim(), raw: l.text })).filter((l) => l.text);
   const bold = String(meta.captions || '').toLowerCase() === 'bold';
   const out = { file, layers: {}, problems: [], advice: [], confirm: [] };
   if (!lines.length) {

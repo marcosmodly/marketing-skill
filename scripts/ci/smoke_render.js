@@ -3,8 +3,8 @@
 /*
  * Checks what render.js makes, by rendering small pages and measuring the files: the colors on the
  * page are the colors in the video, fast movement is blurred and still frames aren't, a cut stays a
- * cut, the recorded music and effects play and land where the picture does, every style of music ends
- * on its beat or on the brand's end card, the mix keeps its level with a voice, with a licensed track,
+ * cut, the recorded music and effects play and land where the picture does, every style of music thins
+ * out on the beat it's told to and ends on its beat or on the brand's end card, the mix keeps its level with a voice, with a licensed track,
  * and with neither, and the stems add up.
  *   node scripts/ci/smoke_render.js [part ...]     # picture, music, endings, effects, mix (default: all)
  * The parts don't share anything, so several can run at once.
@@ -57,6 +57,13 @@ function loudestAt(bus, from, to) {
     if (v > best) { best = v; where = i / 48000; }
   }
   return where;
+}
+
+/** The average level between two times, in dB. */
+function power(bus, from, to) {
+  let sum = 0;
+  for (let i = Math.round(from * 48000); i < Math.round(to * 48000); i++) sum += bus.L[i] ** 2 + bus.R[i] ** 2;
+  return 10 * Math.log10(sum / ((to - from) * 96000) + 1e-12);
 }
 
 const parts = {
@@ -118,17 +125,21 @@ const parts = {
       check(`${style} plays at its level, builds, and rings out`, Math.abs(lufs + 18) < 1 && s.bpm >= low && s.bpm <= high && after > opening + 1.5 && !(tail > after - 6),
         `${lufs.toFixed(1)} LUFS at ${s.bpm} bpm; opening ${opening.toFixed(1)}, after the drop ${after.toFixed(1)}, the last half second ${tail.toFixed(1)}`);
     }
+    // a stretch that thins out starts and ends on the beats it's given, wherever in a bar they fall: here
+    // from the third beat of one bar to the fourth of the next
+    for (const style of Object.keys(GENRES)) {
+      const beat = 60 / GENRES[style].bpm;
+      const [from, to, end] = [1.5 + 6 * beat, 1.5 + 11 * beat, 1.5 + 16 * beat];
+      const { music } = buildSoundtrack([], { duration: end + 1.5, music: style, bpm: GENRES[style].bpm, drop: 1.5, breaks: [[from, to]], end, cuts: [], hits: [] });
+      const [before, thin, late, after] = [[from - 2 * beat, from - 0.02], [from + 0.05, from + 2 * beat], [to - 2 * beat, to - 0.05], [to - 0.02, to + 2 * beat]].map(([a, b]) => power(music, a, b));
+      check(`${style} thins out on the beat it's told to, and is back whole on the other`, before - thin > 2.5 && after - late > 2.5, `${before.toFixed(1)} dB before, ${thin.toFixed(1)} once it thins, ${late.toFixed(1)} at the end of it, ${after.toFixed(1)} after`);
+    }
   },
 
   // the last hit: on the beat, or on the cut to the brand's end card, with the sonic logo (the hook's first
   // three notes, then home) leading into it, or after it when somebody talks right up to it
   endings() {
     const motif = '1 3 5 6 | 5 3 2 -';
-    const power = (bus, from, to) => {
-      let sum = 0;
-      for (let i = Math.round(from * 48000); i < Math.round(to * 48000); i++) sum += bus.L[i] ** 2 + bus.R[i] ** 2;
-      return 10 * Math.log10(sum / ((to - from) * 96000) + 1e-12);
-    };
     for (const style of Object.keys(GENRES)) {
       const play = (opts) => buildSoundtrack([], { music: style, motif, drop: 2, cues: [], hits: [], cuts: [], ...opts });
       const open = play({ duration: 11 });
@@ -188,7 +199,7 @@ const parts = {
     let l = level('music.m4a');
     check('a page mixes to -14 LUFS with its peaks under -1 dBTP', Math.abs(l.lufs + 14) <= 0.6 && l.peak <= -1, `${l.lufs} LUFS, ${l.peak} dBTP; ${r.stderr}`);
     check('and says what tempo its music found', /percussion music at [\d.]+ bpm/.test(r.stdout), r.stdout);
-    run('ffmpeg', ['-y', '-v', 'error', '-i', 'music-music.wav', '-i', 'music-effects.wav', '-filter_complex', 'amix=inputs=2:normalize=0', '-c:a', 'pcm_f32le', 'sum.wav']);
+    run('ffmpeg', ['-y', '-v', 'error', '-i', 'music-music.wav', '-i', 'music-effects.wav', '-filter_complex', 'amerge=inputs=2,pan=stereo|c0=c0+c2|c1=c1+c3', '-c:a', 'pcm_f32le', 'sum.wav']);
     const sum = level('sum.wav');
     check('its stems add up to the mix', Math.abs(sum.lufs - l.lufs) < 1.2, `${sum.lufs} LUFS against ${l.lufs}`);
 

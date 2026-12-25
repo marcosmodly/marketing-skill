@@ -107,7 +107,7 @@ function copyFindings(lines, { spoken = false, cards = false } = {}) {
 }
 
 // ---- a script
-const TAG = /\s*\[(bg|shot|cut|card|source|sfx|gfx|clip|photo|label|move|fit|focus|sound|trim)\s*:[^\]]*\]/gi;
+const TAG = /\s*\[(?:(?:bg|shot|cut|card|source|sfx|gfx|clip|photo|label|move|fit|focus|sound|trim)\s*:[^\]]*|quiet|hush)\]/gi;
 // searches that come back with the pictures everyone has seen
 const STOCK = /\b(handshak\w*|business (people|team|meeting|man|woman)|team ?(work|meeting)|(happy|smiling|diverse) (people|team|woman|man|customer|friends)\w*|technology( background)?|digital (world|transformation|background)|futuristic|(ai|artificial intelligence|robot( hand)?)|brain|innovation|success|abstract|network|data( center)?|city ?(scape|skyline)?( timelapse)?|laptop( typing)?|typing on (a )?(laptop|keyboard)|office( work)?|productivity|growth( chart)?)\b/i;
 

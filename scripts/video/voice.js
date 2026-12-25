@@ -82,7 +82,7 @@ function parseScript(text) {
 
 // What a line says aloud: without the [tag: ...]s that set its picture or sound, and without the
 // marks on *key* and ~wrong~ words.
-const spoken = (line) => line.replace(/\s*\[(?:[a-z-]+:[^\]]*|sound|staged|ai|facts)\]/gi, '').replace(/([*~])([^\s*~](?:[^*~]*[^\s*~])?)\1/g, '$2').trim();
+const spoken = (line) => line.replace(/\s*\[(?:[a-z-]+:[^\]]*|sound|staged|ai|facts|quiet|hush)\]/gi, '').replace(/([*~])([^\s*~](?:[^*~]*[^\s*~])?)\1/g, '$2').trim();
 
 // 16-bit mono WAV from float samples.
 function wav(samples, rate) {

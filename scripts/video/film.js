@@ -77,6 +77,7 @@ const { parseScript } = require('./voice');
 const { parseFrontmatter, sonicIdentity, chooseSound } = require('./compose');
 const { visualIdentity, contrast } = require('./brand');
 const { GENRES, SOUNDS } = require('./soundtrack');
+const { sizeOf } = require('./footage');
 
 const FPS = 30;
 const SIZES = { landscape: [1920, 1080], portrait: [1080, 1920], square: [1080, 1080] };
@@ -188,6 +189,7 @@ function parseShot({ n, text }) {
   if (shot.typed !== undefined && !shot.typed.trim()) fail(`Shot ${n}: [type: what gets typed].`);
   shot.kind = shot.end ? 'end' : shot.typed ? 'type' : shot.screen ? 'screen' : shot.html ? 'html' : 'words';
   const parts = shot.kind === 'words' && / \/ /.test(line) ? line.split(' / ').map((x) => x.trim()).filter(Boolean) : [line];
+  if (/^(\.{3}|\u2026)$/.test(line)) fail(`Shot ${n} still says "...". Give it its words, or something of the product to show.`);
   if (shot.kind === 'words' && !line) fail(`Shot ${n} has no words, and nothing to show. Give it a line, a [screen: ...], a [type: ...], or an [html: ...].`);
   return parts.map((words_, i) => ({ ...shot, line: words_, burst: parts.length > 1 ? [i, parts.length] : null,
     beats: shot.beats ? shot.beats[Math.min(i, shot.beats.length - 1)] : null,
@@ -417,9 +419,8 @@ function fragment(file, id, rel) {
 }
 
 function pictureSize(file) {
-  const run = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', file], { encoding: 'utf8' });
-  const [w, h] = String(run.stdout).trim().split(',').map(Number);
-  return w && h ? [w, h] : null;
+  const size = sizeOf(file);
+  return size && [size.w, size.h];
 }
 
 function screenShot(s, { W, H, dir, rel, index, frames, format }) {

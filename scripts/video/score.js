@@ -178,7 +178,11 @@ function closing({ said, drop, beat, notes = 0, card = false }) {
   return card ? hit : hit + 1.3;
 }
 
-/** Lays the video out in bars: what each one is for, and where the music stops and lands. */
+/**
+ * Lays the video out in bars: what each one is for, and where the music stops and lands. A stretch that
+ * thins out (or a full stop) starts and ends on the beat nearest to where the page puts it, so a bar it
+ * cuts through is laid out twice, once for each side: `only` says which part of the bar each one plays.
+ */
 function layOut({ style, duration, drop, breaks, hush = [], intro, bpm, end: wanted, card, said, tag = 0, late = 0, energy }) {
   const beat = 60 / bpm;
   const bar = 4 * beat;
@@ -186,28 +190,38 @@ function layOut({ style, duration, drop, breaks, hush = [], intro, bpm, end: wan
   const end = landing({ duration, drop, beat, ring, end: wanted, card, said, lead: tag / 2 });
   const before = drop > 0.05 ? Math.ceil(drop / bar - 0.02) : 0;
   const after = Math.max(0, Math.ceil((end - drop) / bar - 0.02));
-  let windows = breaks.map(([a, b]) => [Math.round((a - drop) / bar), Math.max(Math.round((a - drop) / bar) + 1, Math.round((b - drop) / bar))]).filter(([a, b]) => b > 0 && a < after);
+  const inBeats = (t) => Math.round((t - drop) / beat);
+  let windows = breaks.map(([a, z]) => [inBeats(a), Math.max(inBeats(a) + 1, inBeats(z))]).filter(([a, z]) => z > 0 && a < 4 * after);
   if (!breaks.length && !hush.length && after >= 14) { // a long run of one groove needs a rest even if nobody asked
     const a = Math.max(4, Math.round(after * 0.55 / 4) * 4);
-    windows = [[a, a + 2]];
+    windows = [[4 * a, 4 * a + 8]];
   }
-  const inBreak = (b) => windows.some(([a, z]) => b >= a && b < z);
+  const inBreak = (at) => windows.some(([a, z]) => at >= a && at < z);
   // a bar that's mostly inside a full stop isn't played at all, and what follows one comes back whole
-  const stopped = (b) => hush.reduce((sum, [a, z]) => sum + Math.max(0, Math.min(z, drop + (b + 1) * bar) - Math.max(a, drop + b * bar)), 0) > 0.6 * bar;
-  const ends = [...windows.map(([, z]) => z), ...hush.map(([, z]) => Math.round((z - drop) / bar)).filter((b) => b > 0)];
+  const stopped = (from, to) => hush.reduce((sum, [a, z]) => sum + Math.max(0, Math.min(z, to) - Math.max(a, from)), 0) > 0.6 * (to - from);
+  const stops = hush.map(([a, z]) => [inBeats(a), inBeats(z)]).filter(([, z]) => z > 0);
+  const ends = [...windows, ...stops].map(([, z]) => z);
   const lastBreakEnd = ends.length ? Math.max(...ends) : Infinity;
+  const turns = [...new Set([...windows, ...stops].flat())].sort((a, z) => a - z);
   const bars = [];
   for (let b = -before; b < after; b++) {
-    let part;
-    if (stopped(b)) part = 'rest';
-    else if (b < 0) part = intro === 'silence' ? 'rest' : b === -1 || (b === -2 && before >= 5) ? 'build' : 'intro';
-    else if (inBreak(b)) part = 'break';
-    else if (b >= lastBreakEnd) part = 'full';
-    else part = b < 4 ? 'groove' : 'more';
-    if (part === 'full' && energy <= 2) part = 'more';
-    if (part === 'more' && energy <= 1) part = 'groove';
-    bars.push({ b, start: drop + b * bar, part, phrase: ((b % 4) + 4) % 4, turn: Math.floor(b / 4) });
+    const start = drop + b * bar;
+    const edges = [4 * b, ...(b < 0 ? [] : turns.filter((at) => at > 4 * b && at < 4 * b + 4)), 4 * b + 4];
+    for (let i = 0; i + 1 < edges.length; i++) {
+      const [from, to] = [drop + edges[i] * beat, drop + edges[i + 1] * beat];
+      let part;
+      if (stopped(from, to)) part = 'rest';
+      else if (b < 0) part = intro === 'silence' ? 'rest' : b === -1 || (b === -2 && before >= 5) ? 'build' : 'intro';
+      else if (inBreak(edges[i])) part = 'break';
+      else if (edges[i] >= lastBreakEnd) part = 'full';
+      else part = b < 4 ? 'groove' : 'more';
+      if (part === 'full' && energy <= 2) part = 'more';
+      if (part === 'more' && energy <= 1) part = 'groove';
+      bars.push({ b, start, part, phrase: ((b % 4) + 4) % 4, turn: Math.floor(b / 4), only: edges.length > 2 ? [from, to] : null });
+    }
   }
+  // coming back in the middle of a bar needs saying: the band hits it together
+  const returns = [...new Set(ends)].filter((at) => at % 4 && at * beat < end - drop - 1.5 * beat).map((at) => drop + at * beat);
   for (const [i, x] of bars.entries()) {
     const next = bars[i + 1];
     x.first = i === 0 || bars[i - 1].part !== x.part;
@@ -223,7 +237,7 @@ function layOut({ style, duration, drop, breaks, hush = [], intro, bpm, end: wan
   const logo = tagTimes({ count: tag, duration, drop, end, beat, said, hush, late: late * beat });
   const astray = Math.abs((end - drop) / beat - Math.round((end - drop) / beat)) * beat;
   const stop = logo?.before ? logo.times[0] - 0.05 : end - (astray > 0.04 ? 0.4 * beat : 0.03);
-  return { beat, bar, drop, end, stop, logo, bars, ring: duration - end, breath: [drop - breath, drop], hush, after, before };
+  return { beat, bar, drop, end, stop, logo, bars, ring: duration - end, breath: [drop - breath, drop], hush, after, before, returns };
 }
 
 // ---------- playing ----------
@@ -243,6 +257,10 @@ class Session {
     this.swing = 0; // how late the second of each pair falls: 0 is straight, 0.33 a triplet
     this.per = 2; // the pairs swing works on, in sixteenths: 1 swings sixteenths, 2 swings eighths
     this.accents = opts.hits.map((h) => ({ ...h })).sort((a, b) => a.time - b.time);
+    // the bars, each one saying as it's played which part of it is wanted
+    const { bars } = plan;
+    const self = this;
+    this.bars = Object.assign([...bars], { * [Symbol.iterator]() { for (const x of bars) { self.now = x; yield x; } self.now = null; } });
     // where the groove makes way: every accent, and the drop, which is one
     this.marks = [...this.accents, ...(plan.drop > 0.3 ? [{ time: plan.drop, strength: 'drop' }] : [])];
   }
@@ -270,6 +288,17 @@ class Session {
   /** One sound. Returns when it played, or null if it had to make way. */
   play(sound, t, vel = 0.76, { gain = 0, pan, note = null, dur = Infinity, release, pickup = false, exact = false, shape = null, sure = false, width, reverse } = {}) {
     const who = PLAYERS[sound];
+    const only = this.now?.only;
+    if (only) {
+      if (t >= only[1] - 0.03) return null;
+      if (t < only[0] - 0.03) { // a note held through the bar starts where this part of it does; anything else isn't in it
+        const left = t + dur - only[0];
+        if (note === null || !Number.isFinite(dur) || dur < 0.6 * this.bar || left < 0.75 * this.beat) return null;
+        t = only[0] + Math.min(0.1, Math.max(0, t - this.now.start));
+        dur = left;
+      }
+      if (note !== null && Number.isFinite(dur)) dur = Math.min(dur, only[1] - t);
+    }
     if (!sure && !this.free(t, who.part, pickup)) return null;
     const v = Math.max(0.06, Math.min(1.1, vel * (exact ? 1 : 1 + this.rng.n(0.07))));
     const take = this.hands.take(sound, v, note);
@@ -865,9 +894,13 @@ function buildScore(opts) {
   const plan = layOut({ style: opts.style, duration: opts.duration, drop, breaks: opts.breaks || [], hush: opts.hush || [], intro: opts.intro, bpm,
     end: opts.end, card, said: opts.said || 0, tag: opts.motif ? Math.min(LOGO, opts.motif.notes.length) : 0, late: (STYLES[opts.style].swing || 0) / 2, energy });
 
+  const landed = hits.filter((h) => h.time < plan.end - 0.1);
+  for (const time of plan.returns) {
+    if (![drop, ...landed.map((h) => h.time)].some((t) => Math.abs(t - time) < 0.1)) landed.push({ time, strength: opts.style === 'piano' || energy < 3 ? 'soft' : 'hard' });
+  }
   let played = [];
   const perform = (lean) => {
-    const c = new Session({ ...opts, key, mode, bpm, energy, hits: hits.filter((h) => h.time < plan.end - 0.1) }, plan);
+    const c = new Session({ ...opts, key, mode, bpm, energy, hits: landed }, plan);
     if (lean) c.lean = lean;
     // the home note nearest middle C, as an offset, for parts written around the middle of the keyboard
     c.tonicNear = c.tonic > 6 ? c.tonic - 12 : c.tonic;
@@ -899,8 +932,9 @@ function buildScore(opts) {
   const parts = [];
   for (const x of plan.bars) {
     const last = parts[parts.length - 1];
-    if (last && last.part === x.part) last.to = x.start + plan.bar;
-    else parts.push({ part: x.part, from: Math.max(0, x.start), to: x.start + plan.bar });
+    const [from, to] = x.only || [x.start, x.start + plan.bar];
+    if (last && last.part === x.part) last.to = to;
+    else parts.push({ part: x.part, from: Math.max(0, from), to });
   }
   const balance = (stems) => Object.fromEntries(Object.entries(stems).map(([k, bus]) => {
     if (faders[k] === undefined) return [k, 0];
@@ -957,7 +991,7 @@ function buildScore(opts) {
   const from = last + Math.min(1.2, (opts.duration - last) * 0.3);
   const fall = (t) => (t <= from ? 1 : db(-28 * ((t - from) / (opts.duration - from)) ** 1.2));
   for (const s of [out, ...Object.values(stems)]) s.ride(fall);
-  return { L: out.L, R: out.R, stems, bpm, end: plan.end, beat: plan.beat, sections: plan.bars.map(({ start, part }) => ({ start, part })),
+  return { L: out.L, R: out.R, stems, bpm, end: plan.end, beat: plan.beat, sections: plan.bars.map(({ start, part, only }) => ({ start: only ? only[0] : start, part })),
     notes: played.sort((a, b) => a.time - b.time) };
 }
 

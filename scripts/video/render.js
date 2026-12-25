@@ -63,10 +63,10 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { fileURLToPath, pathToFileURL } = require('url');
-const { buildSoundtrack, hushed, parseMotif, SOUNDS, GENRES } = require('./soundtrack');
+const { buildSoundtrack, hushed, thinned, parseMotif, SOUNDS, GENRES } = require('./soundtrack');
 const { MOVES } = require('./foley');
 const { edgesOf, exposures, Film } = require('./shutter');
-const { probe, TO_VIDEO, VIDEO_LABELS, colorOf } = require('./footage');
+const { sizeOf, TO_VIDEO, TO_JPEG, VIDEO_LABELS, asSeen, colorOf } = require('./footage');
 const desk = require('./mix');
 const { Bus, ready: kitReady } = require('./kit');
 const captions = require('./captions');
@@ -432,8 +432,8 @@ async function prepareMedia(page) {
     const rate = !audio && slowest < 1 ? Math.min(120, Math.round(30 / slowest)) : 30;
     // twice the box's size for sharpness, within the frame, in even numbers for the encoder
     // (data-res="native" keeps the clip's own size, for one the camera goes in close on)
-    const own = native && w && src.startsWith('file:') && fs.existsSync(fileURLToPath(src)) ? probe(fileURLToPath(src)) : null;
-    const scale = own ? own.width / w : w ? Math.min(2, WIDTH / w, HEIGHT / h) : 1;
+    const own = native && w && src.startsWith('file:') && fs.existsSync(fileURLToPath(src)) ? sizeOf(fileURLToPath(src)) : null;
+    const scale = own ? own.w / w : w ? Math.min(2, WIDTH / w, HEIGHT / h) : 1;
     const W = w ? 2 * Math.round((w * scale) / 2) : WIDTH;
     const H = h ? 2 * Math.round((h * scale) / 2) : HEIGHT;
     if (!src.startsWith('file:')) {
@@ -453,14 +453,13 @@ async function prepareMedia(page) {
     const window = length > 0 ? ['-ss', String(offset), '-t', String(length)] : [];
     const color = colorOf(file);
     if (color.problem) problems.push(`video ${path.basename(file)} ${color.problem}`);
-    const key = crypto.createHash('sha1').update(`${file}|${st.size}|${st.mtimeMs}|${W}x${H}|${crop}|${window.join(' ')}${rate !== 30 ? `|${rate}` : ''}|${color.before}${color.matrix}`).digest('hex').slice(0, 16);
+    const key = crypto.createHash('sha1').update(`${file}|${st.size}|${st.mtimeMs}|${W}x${H}|${crop}|${window.join(' ')}${rate !== 30 ? `|${rate}` : ''}|${asSeen(file)}|${TO_JPEG}`).digest('hex').slice(0, 16);
     const dir = path.join(cacheDir, key);
     if (!fs.existsSync(path.join(dir, 'done'))) {
       fs.rmSync(dir, { recursive: true, force: true });
       fs.mkdirSync(dir, { recursive: true });
-      // a JPEG is always BT.601 at full range, which is how the browser will read it
-      ffmpeg([...window, '-i', file, '-vf', `${color.before}scale=${W}:${H}:force_original_aspect_ratio=increase:in_color_matrix=${color.matrix}:out_color_matrix=bt601:out_range=pc,${crop},fps=${rate}`,
-        '-pix_fmt', 'yuvj420p', '-q:v', '3', path.join(dir, '%05d.jpg')]);
+      ffmpeg([...window, '-i', file, '-vf', `scale=${W}:${H}:force_original_aspect_ratio=increase,${crop},fps=${rate},${asSeen(file)},${TO_JPEG}`,
+        '-q:v', '3', path.join(dir, '%05d.jpg')]);
       fs.writeFileSync(path.join(dir, 'done'), '');
     }
     const count = fs.readdirSync(dir).filter((f) => f.endsWith('.jpg')).length;
@@ -1684,7 +1683,7 @@ async function writeHandoff(page, settings, duration, plan, out, fps) {
 function writeSoundtrack(settings, duration, tmp, videoOnly, out, { stems = false, part = null } = {}) {
   const licensed = settings.musicFile ? licensedTrack(settings.musicFile, settings.musicStart, duration, settings.musicAt) : null;
   const voices = settings.voiceClips || [];
-  if (licensed) desk.levelTo(hushed(licensed.bus, settings.hush), -18);
+  if (licensed) desk.levelTo(hushed(thinned(licensed.bus, settings.breaks), settings.hush), -18);
   const voice = voices.length ? voiceTrack(voices, duration) : null;
   const built = buildSoundtrack(settings.cues, { ...settings, music: licensed ? 'none' : settings.music, under: licensed?.bus, said: voice?.end, duration });
   for (const p of [...built.notes, ...(licensed?.problems || []), ...(voice?.problems || [])]) console.warn(`Warning: ${p}`);

@@ -17,6 +17,7 @@
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { sizeOf, upright } = require('./footage');
 
 const GRID = { portrait: [108, 192], landscape: [192, 108] };
 const BANDS = {
@@ -25,21 +26,13 @@ const BANDS = {
 };
 const VIDEO = /\.(mp4|mov|webm|m4v)$/i;
 
-function probe(file) {
-  const args = ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height:format=duration', '-of', 'json', file];
-  const r = spawnSync('ffprobe', args, { encoding: 'utf8' });
-  if (r.status !== 0) return null;
-  const j = JSON.parse(r.stdout);
-  const st = (j.streams || [])[0] || {};
-  return { w: st.width, h: st.height, duration: parseFloat((j.format || {}).duration) || 0 };
-}
-
 // The picture as a grayscale grid, scaled to fill the frame and cropped at the focus point, the
 // way the renderer shows it. Returns { gw, gh, px } (px: 0..255 per cell) or null.
 function grid(file, { landscape = false, focus = [0.5, 0.5], at = 0 } = {}) {
   const [gw, gh] = landscape ? GRID.landscape : GRID.portrait;
-  const vf = `scale=${gw}:${gh}:force_original_aspect_ratio=increase,crop=${gw}:${gh}:(in_w-out_w)*${focus[0]}:(in_h-out_h)*${focus[1]},format=gray`;
-  const r = spawnSync('ffmpeg', ['-v', 'error', ...(at ? ['-ss', String(at)] : []), '-i', file, '-frames:v', '1', '-vf', vf, '-f', 'rawvideo', '-'], { maxBuffer: 1 << 22 });
+  const turn = upright(file);
+  const vf = `${turn.filter ? `${turn.filter},` : ''}scale=${gw}:${gh}:force_original_aspect_ratio=increase,crop=${gw}:${gh}:(in_w-out_w)*${focus[0]}:(in_h-out_h)*${focus[1]},format=gray`;
+  const r = spawnSync('ffmpeg', ['-v', 'error', ...(at ? ['-ss', String(at)] : []), ...turn.args, '-i', file, '-frames:v', '1', '-vf', vf, '-f', 'rawvideo', '-'], { maxBuffer: 1 << 22 });
   if (r.status !== 0 || !r.stdout || r.stdout.length < gw * gh) return null;
   return { gw, gh, px: r.stdout };
 }
@@ -63,8 +56,8 @@ function busy(g, [y0, y1]) {
 // The measurements, a score (higher is better, about -1..1), and notes in plain words.
 function analyse(file, { landscape = false, focus = [0.5, 0.5] } = {}) {
   if (!fs.existsSync(file)) return { file, error: 'not found' };
-  const info = probe(file);
-  if (!info || !info.w) return { file, error: 'not a picture or clip ffmpeg can read' };
+  const info = sizeOf(file);
+  if (!info) return { file, error: 'not a picture or clip ffmpeg can read' };
   const g = grid(file, { landscape, focus, at: VIDEO.test(file) ? Math.min(1.5, info.duration / 2) : 0 });
   if (!g) return { file, error: 'could not be read' };
   const [W, H] = landscape ? [1920, 1080] : [1080, 1920];

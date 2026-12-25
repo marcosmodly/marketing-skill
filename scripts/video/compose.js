@@ -87,6 +87,9 @@
  * cut between as it's said (b-roll; one query alone fetches as many as the line needs), and
  * [sfx: ping] for a sound as the line starts (any sound in references/sound-guide.md: a
  * notification, a click, a ka-ching under the hook when it explains the picture).
+ * [quiet] thins the music out while a line is said and [hush] stops it dead, and either way it comes
+ * back whole on the cut to the next line. One line per video is plenty: the one that matters most.
+ *   4. Nothing goes out until you say yes. [hush]
  * [gfx: ...] puts a graphic over the picture while the line plays, one tag per graphic
  * (graphics.js has them all): a lower third, an arrow, circle, box, highlight, spotlight, or pin,
  * an icon, a burst or confetti, kinetic type, or HUD elements. Its @word comes in as that word of
@@ -529,12 +532,13 @@ async function main() {
     const sfx = /\[sfx:\s*([^\]]+)\]/i.exec(text);
     // [gfx: ...] puts a graphic over the picture while the line plays (graphics.js); any number of them
     const gfx = [...text.matchAll(/\[gfx:\s*([^\]]+)\]/gi)].map((m) => GFX.parse(m[1].trim()));
-    const said = text.replace(/\s*\[(bg|shot|cut|card|source|sfx|gfx):[^\]]*\]/gi, '').trim();
+    const said = text.replace(/\s*\[(?:(?:bg|shot|cut|card|source|sfx|gfx):[^\]]*|quiet|hush)\]/gi, '').trim();
     return {
       n, text: plainText(said), kw: keywords(said), no: cautions(said),
       bg: bg.query, more: bgs.slice(1).map((b) => b.query), screen: bg.screen, at: bg.at, focus: bg.focus, shot: shot ? parseShot(shot[1]) : null,
       cut: cut ? cut[1].trim().toLowerCase() : null, card: card ? card[1].trim() : null, source: source ? source[1].trim() : null,
       sfx: sfx ? sfx[1].trim().toLowerCase().split(/[\s,]+/).filter(Boolean) : [], gfx,
+      quiet: /\[quiet\]/i.test(text), hush: /\[hush\]/i.test(text),
     };
   }).filter((l) => l.text);
   const badSfx = lines.find((l) => l.sfx.some((s) => !SOUNDS.includes(s)));
@@ -633,7 +637,8 @@ async function main() {
   // the drop, or silence, so the first line is heard alone and the music lands on the cut
   const hookAudio = String(meta['hook-audio'] || 'build').trim().toLowerCase();
   if (!['build', 'silence'].includes(hookAudio)) fail(`hook-audio: ${hookAudio}? Use build (the music builds under the hook into the drop) or silence (the voice alone, then the music lands on the drop).`);
-  const silentHook = hookAudio === 'silence' && (musicSrc || sound.music !== 'none');
+  const playing = musicSrc || sound.music !== 'none';
+  const silentHook = (hookAudio === 'silence' || lines[0].hush) && playing;
 
   // ---- the edit: cuts, camera, captions, and finishing, from the script's edit style
   let edit;
@@ -651,19 +656,23 @@ async function main() {
   if (bold && edit.captions !== 'pop' && !meta['captions-fx']) edit.captions = 'pop'; // the bold look animates its own words
 
   const scenes = [];
+  // about how long it comes out, for a licensed track to have enough left to play
+  const about = voices.reduce((sum, v) => sum + v.length + GAP + 0.25, LEAD) + 3.4;
   let t = LEAD;
   let drop = 0;
   let voiceEnd = 0;
   lines.forEach((l, i) => {
     const { length } = voices[i];
     const start = t;
-    // a J-cut: the next line's voice leads its picture a little (never out of the hook, so the drop lands clean)
-    const voiceAt = i >= 2 && edit.jcut ? Math.max(voiceEnd + 0.12, start - edit.jcut) : start;
+    // a J-cut: the next line's voice leads its picture a little (never out of the hook, so the drop lands
+    // clean, or where the music stops or comes back, which is on the cut)
+    const turns = l.hush || l.quiet || (i > 0 && (lines[i - 1].hush || lines[i - 1].quiet));
+    const voiceAt = i >= 2 && edit.jcut && !turns ? Math.max(voiceEnd + 0.12, start - edit.jcut) : start;
     voiceEnd = voiceAt + length;
     let end = voiceAt + length + GAP;
     if (i === 0) {
       drop = r2(end);
-      if (track) trackNotes.push(...alignTrack(track, { align: drop })); // the length is checked below, once it's known
+      if (track) trackNotes.push(...alignTrack(track, { align: drop, need: about })); // the length is checked below, once it's known
     } else if (snap) end = drop + Math.ceil((end - drop) / beat - 1e-6) * beat;
     else if (track) end = track.video.beats.find((b) => b >= end - 1e-6 && b - end < 0.7) ?? end;
     scenes.push({ ...l, clip: clips[i], start: r2(start), voiceAt: r2(voiceAt), length, end: r2(end) });
@@ -677,6 +686,12 @@ async function main() {
   const logo = snap && (sound.motif || !GENRES[sound.music]?.recorded) ? LOGO : 0;
   const duration = r2(snap ? closing({ said, drop, beat, notes: logo, card })
     : (track && card && track.video.beats.find((b) => b >= said + 0.3 && b < said + TAIL)) || said + TAIL);
+  // where the music thins out ([quiet]) or stops ([hush]): from a line's cut to the next one's, or to the end
+  // of the last word, so the ending still lands. The intro under the first line is thin as it is.
+  const stretches = (tag) => (playing ? scenes.filter((s, i) => s[tag] && !(tag === 'quiet' && s.hush) && (i > 0 || (tag === 'quiet' && musicSrc && !silentHook)))
+    .map((s) => [s.n === scenes[0].n ? 0 : s.start, s === scenes[scenes.length - 1] ? r2(said + 0.05) : s.end])
+    .reduce((all, [a, z]) => { const last = all[all.length - 1]; if (last && a - last[1] < 0.05) last[1] = z; else all.push([a, z]); return all; }, []) : []);
+  const [quiet, hush] = [stretches('quiet'), stretches('hush')];
   if (track) sound.bpm = track.bpm; // the page's tempo is the track's, so anything on the beat (the mascot's dance) follows it
   scenes[scenes.length - 1].end = duration;
 
@@ -790,6 +805,7 @@ async function main() {
     ...(musicSrc ? [`data-music-src="${esc(musicSrc)}"`, 'data-music="none"', ...(track ? [`data-music-start="${silentHook ? r2(track.musicStart + drop) : track.musicStart}"`] : []), ...(silentHook ? [`data-music-at="${drop}"`] : [])]
       : [`data-music="${sound.music}"`, ...(silentHook ? ['data-intro="silence"'] : [])]),
     ...['bpm', 'key', 'mode', 'energy', 'motif'].filter((k) => sound[k] !== undefined).map((k) => `data-${k}="${esc(String(sound[k]))}"`),
+    ...[['break', quiet], ['hush', hush]].filter(([, w]) => w.length).map(([k, w]) => `data-${k}="${w.map((x) => x.join('-')).join(',')}"`),
   ].join(' ');
   // the bold look shows the first line from frame 0; a hook that is that line isn't shown twice
   const hookIsLine = bold && meta.hook && wordKey(plainText(meta.hook)) === wordKey(scenes[0].text);
@@ -910,7 +926,11 @@ ${inserts}</body>
   console.log(`  edit: ${edit.name}${edit.picked ? ' (picked to fit the sound; set edit: to choose)' : ''}: ${edit.about}. Motion: ${edit.motion}. Hook: ${edit.hook}; keyword punch-ins: ${edit.punch ? `${Math.round((edit.punch - 1) * 1000) / 10}%` : 'off'}${pixel ? ' (pixel art: whole-pixel zooms that jump, never glide)' : ''}${edit.jcut ? `; J-cuts ${edit.jcut}s` : ''}.`);
   for (const n of fitNotes) console.warn(`Note: ${n}`);
   if (style.shots) console.log(`  style: ${styleName} (templates/${style.template})`);
-  console.log(`  sound: ${musicSrc ? `licensed track ${musicSrc}${track ? `, ${track.bpm} BPM, started at ${track.musicStart}s so its lift lands as the hook ends, cuts on its beat` : ''}` : `${sound.music}${sound.music !== 'none' ? `, ${sound.bpm} BPM, ${sound.key} ${sound.mode || ''}, energy ${sound.energy}, cuts on the beat` : ''}`}${musicSrc ? '' : identity ? ' (the Sonic Identity)' : ' (the template default; no Sonic Identity saved yet)'}${silentHook ? `; the hook plays over silence and the music lands on the drop at ${drop}s` : ''}`);
+  console.log(`  sound: ${musicSrc ? `licensed track ${musicSrc}${track ? `, ${track.bpm} BPM, started at ${track.musicStart}s so ${trackNotes.length ? 'it lands on a bar' : 'its lift lands'} as the hook ends, cuts on its beat` : ''}` : `${sound.music}${sound.music !== 'none' ? `, ${sound.bpm} BPM, ${sound.key} ${sound.mode || ''}, energy ${sound.energy}, cuts on the beat` : ''}`}${musicSrc ? '' : identity ? ' (the Sonic Identity)' : ' (the template default; no Sonic Identity saved yet)'}${silentHook ? `; the hook plays over silence and the music lands on the drop at ${drop}s` : ''}`);
+  if (quiet.length || hush.length) console.log(`  the music ${[quiet.length && `thins out at ${quiet.map((w) => `${w.join('–')}s`).join(', ')}`, hush.length && `stops dead at ${hush.map((w) => `${w.join('–')}s`).join(', ')}`].filter(Boolean).join(', and ')}`);
+  if (scenes[0].quiet && !musicSrc && playing && !silentHook) console.warn('Note: the music under the first line is thin as it is, so [quiet] there changes nothing; [hush] holds it back altogether.');
+  if (lines.some((l) => l.quiet || l.hush) && !playing) console.warn('Note: [quiet] and [hush] are for the music, and this video has none (music: none).');
+  for (const [a, z] of hush) if (z - a > 6) console.warn(`Note: the music stops for ${r2(z - a)}s; past about 4 seconds, a stop starts to read as a mistake. Put [hush] on one short line, or use [quiet].`);
   if (hookAudio === 'silence' && !silentHook) console.warn('Note: hook-audio: silence holds the music back until the drop, but this video has no music (music: none).');
   console.log(`  brand: ${branded.changes.length ? branded.changes.join('; ') : 'the template default; no Visual Identity saved yet'}`);
   for (const p of branded.problems) console.warn(`Note: ${p}`);
