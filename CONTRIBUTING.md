@@ -37,6 +37,7 @@ npx --yes eslint@9 scripts             # mistakes in the JavaScript, such as a f
 bash scripts/ci/smoke_publish.sh       # both publish scripts' previews, with fake credentials
 python3 scripts/ci/smoke_send.py       # both really sending, and reading numbers back, to a stand-in on your machine
 bash scripts/ci/smoke_project.sh       # project.py on made-up projects
+bash scripts/ci/smoke_copy.sh          # copy_check.py's counts, and the skills' own examples through it
 bash scripts/ci/smoke_results.sh       # scripts/results.py's numbers on made-up logs
 bash scripts/ci/smoke_email.sh         # email_check.py's passes and fails, and what outreach_queue.py would send, on made-up drafts
 node scripts/ci/smoke_voice.js         # voice.js's Voicebox path (cloning, voicing, sentence times) against a stand-in for the app; needs Node 18+

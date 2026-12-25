@@ -98,8 +98,8 @@ Send these when the user hasn't filmed yet:
 
 ### Clips: the order
 
-- **A home or a room:** as "Property: the order" below.
-- **A product:** as "Product: the order" below.
+- **A home or a room:** as "Property: the order" above.
+- **A product:** as "Product: the order" above.
 - **A restaurant, a shop, a service:** the hero moment (the dish, the
   finished cut, the reveal), the people making it, the details up close,
   the space, customers enjoying it (with their OK), then the CTA (book,

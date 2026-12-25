@@ -111,6 +111,7 @@ import urllib.parse
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import copy_check  # noqa: E402
 import http_send  # noqa: E402
 
 META_GRAPH_API_VERSION = os.environ.get("META_GRAPH_API_VERSION", "v26.0")
@@ -137,7 +138,8 @@ NOTES = {
          "on its pay-per-use plan: in December 2026 its price list said $0.015 "
          "a post, $0.20 for a post with a link in it, and $0.005 to read one "
          "back with --metrics. Check the current prices at "
-         "docs.x.com/x-api/getting-started/pricing.",
+         "docs.x.com/x-api/getting-started/pricing. One post at a time, "
+         "not a thread.",
     "meta": "Facebook Page text posts only. Instagram has no text-only "
             "post endpoint - see --platform instagram for the separate "
             "video (Reels) flow that does exist, which is a different API "
@@ -449,8 +451,15 @@ def require_env(*names):
     return {n: os.environ[n] for n in names}
 
 
+def refuse_over(what, text, limit, platform):
+    if len(text) > limit:
+        print(f"{what} is {len(text)} characters; {platform} rejects one over {limit}. Shorten it before sending.", file=sys.stderr)
+        sys.exit(2)
+
+
 def build_linkedin_request(text):
     env = require_env("LINKEDIN_ACCESS_TOKEN", "LINKEDIN_AUTHOR_URN")
+    refuse_over("Post", text, 3000, "LinkedIn")
     url = "https://api.linkedin.com/v2/ugcPosts"
     headers = {
         "Authorization": f"Bearer {env['LINKEDIN_ACCESS_TOKEN']}",
@@ -473,6 +482,19 @@ def build_linkedin_request(text):
 
 def build_x_request(text):
     env = require_env("X_ACCESS_TOKEN")
+    if re.search(r"^\s*1/", text) and re.search(r"^\s*2/", text, re.M):
+        print(
+            "This looks like a thread, and the script sends one post. Since February 2026 "
+            "X lets a pay-per-use app reply only to someone who has mentioned or quoted the "
+            "account, and its docs don't say whether the next post of your own thread counts. "
+            "Paste the thread in by hand, or hand it to a scheduling tool.",
+            file=sys.stderr,
+        )
+        sys.exit(2)
+    n = copy_check.x_length(text)
+    if n > 280:
+        print(f"Warning: X counts this as {n} characters. Only an account with Premium can post "
+              "over 280; X refuses it from any other. Not blocking the send, just flagging it.", file=sys.stderr)
     url = "https://api.x.com/2/tweets"
     headers = {
         "Authorization": f"Bearer {env['X_ACCESS_TOKEN']}",
@@ -495,6 +517,7 @@ def build_meta_request(text):
 
 def build_reddit_request(text, subreddit, title, flair_id):
     env = require_env("REDDIT_ACCESS_TOKEN", "REDDIT_USER_AGENT")
+    refuse_over("--title", title, 300, "Reddit")
     url = "https://oauth.reddit.com/api/submit"
     headers = {
         "Authorization": f"Bearer {env['REDDIT_ACCESS_TOKEN']}",

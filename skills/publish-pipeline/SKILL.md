@@ -136,8 +136,8 @@ command below.
      Go/No-Go verdict it went out under if it came from
      `community-post-generator`. Without that link its numbers can't be
      looked up later (`publish_direct.py --metrics --post-id <link> --log`
-     fills them in for X, Reddit, dev.to, and videos). For a webhook hand-off, ask the user for the link
-     once it's live.
+     fills them in for X, Reddit, dev.to, and videos). For a webhook
+     hand-off, ask the user for the link once it's live.
    - **Alternate path (optional, not the default): Make MCP.** If a Make
      MCP connector is connected in this session (tools like
      `scenarios_run`, `scenarios_list`), you may call `scenarios_run`
@@ -152,12 +152,15 @@ command below.
      `--dry-run` first, same confirmation rules as above apply, and be
      explicit that this path is less proven than the webhook path since it
      talks to live platform APIs this plugin's author can't verify from
-     here. For Reddit specifically, a successful API response doesn't
-     guarantee the post survives that subreddit's AutoModerator — confirm
-     the content actually came from a `community-post-generator` go (not a
-     no-go) before sending. For Discord, Slack, or Telegram specifically,
-     confirm the content came from a go too — and since a Discord or Slack
-     go is always `User-Supplied` confidence (this skill never
+     here. **An X thread doesn't go this way:** the script sends one post,
+     and X's rules for pay-per-use apps limit replies, which is what the
+     rest of a thread is. Send it through the user's own automation or
+     scheduling tool, or give it to them to paste. For Reddit specifically,
+     a successful API response doesn't guarantee the post survives that
+     subreddit's AutoModerator — confirm the content actually came from a
+     `community-post-generator` go (not a no-go) before sending. For
+     Discord, Slack, or Telegram specifically, confirm the content came
+     from a go too — and since a Discord or Slack go is always `User-Supplied` confidence (this skill never
      independently verified that server's/workspace's rules), and a
      Telegram go is `User-Supplied` for a private channel/group but can be
      `Primary`/`Secondary`/`Mixed` for a public one, check which tier this
@@ -359,6 +362,7 @@ Method: POST
 URL: https://your-n8n-host/webhook/abc123
 Headers:
   Content-Type: application/json
+  User-Agent: marketing-skill/<version> (+https://github.com/marcosmodly/marketing-skill)
 Body (application/json, 412 bytes):
 {
   "run_id": "2026-09-25T14-30-00",

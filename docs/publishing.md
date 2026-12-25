@@ -83,6 +83,12 @@ before sending anything for real.
 one with a link in it $0.20, and reading a post back for `--metrics`
 $0.005 (X's price list in December 2026; check
 [the current one](https://docs.x.com/x-api/getting-started/pricing)).
+It counts a link as 23 characters and an emoji as 2, and the script warns
+past 280, which only a Premium account can post. **It sends one post, not a
+thread:** since February 2026 X lets a pay-per-use app reply only to someone
+who has mentioned or quoted the account, its docs don't say whether the next
+post of your own thread counts, and half a thread is worse than none. Paste a
+thread in by hand, or hand it to your scheduling tool.
 
 **Discord is one of the easiest to actually set up** — a webhook needs no
 OAuth app review at all, just `MANAGE_WEBHOOKS` permission on the channel

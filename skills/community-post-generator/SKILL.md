@@ -426,11 +426,14 @@ command below.
    writing-tell list above (no em dashes, no throat-clearing opener, no
    triadic padding) before the draft is shown to the user. `node
    ${CLAUDE_PLUGIN_ROOT}/scripts/video/slop.js --text <file>` finds most of
-   them: fix everything it marks "Fix". For Discord
-   specifically, also confirm the draft is under Discord's 2000-character
-   message limit (rejected outright, not truncated, if it's over). For
-   Slack specifically, confirm standard Markdown didn't slip back in
-   (check for stray `**double asterisks**`, which mean nothing special in
+   them: fix everything it marks "Fix". `python3
+   ${CLAUDE_PLUGIN_ROOT}/scripts/copy_check.py <file>` counts what a site
+   refuses when it's too long: a Show HN title (80 characters) and a
+   Product Hunt tagline (60), or a whole chat message with `--as discord`,
+   `--as slack`, or `--as telegram`. For Discord specifically, that has to
+   come out under its 2000-character message limit (rejected outright, not
+   truncated, if it's over). For Slack specifically, confirm standard
+   Markdown didn't slip back in (check for stray `**double asterisks**`, which mean nothing special in
    mrkdwn and will show up literally) and flag if the draft is over ~4,000
    characters — Slack's hard technical cap is 40,000, but a message over
    4,000 gets visually truncated behind a "see more" link, a display

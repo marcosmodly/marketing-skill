@@ -25,6 +25,8 @@ jobs:
         run: bash scripts/ci/smoke_publish.sh
       - name: Publish scripts (really sending, to a stand-in on the runner)
         run: python3 scripts/ci/smoke_send.py
+      - name: Copy checker (copy_check.py, and the skills' own examples through it)
+        run: bash scripts/ci/smoke_copy.sh
       - name: Project reader (project.py on made-up projects)
         run: bash scripts/ci/smoke_project.sh
       - name: Results numbers (results.py on made-up logs)

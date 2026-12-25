@@ -46,6 +46,25 @@ out=$(env TIKTOK_ACCESS_TOKEN=$fake python3 $d --platform tiktok --text hi --vid
 ! grep -q 'is_aigc' <<<"$out" || { echo "FAIL: tiktok labeled without --ai-generated"; exit 1; }
 out=$(env META_PAGE_ACCESS_TOKEN=$fake IG_USER_ID=1 python3 $d --platform instagram --text hi --video-url https://example.com/v.mp4 --ai-generated --dry-run 2>&1)
 grep -q 'is_ai_generated=true' <<<"$out" || { echo "FAIL: instagram --ai-generated"; echo "$out"; exit 1; }
+# too long for the platform: said before anything is sent, counted as the platform counts it
+refuses() {
+  local name=$1 pattern=$2
+  shift 2
+  if out=$("$@" --dry-run 2>&1) || ! grep -qF -- "$pattern" <<<"$out"; then echo "FAIL: $name"; echo "$out"; exit 1; fi
+  echo "ok: $name"
+}
+long() { python3 -c "import sys; print('x' * int(sys.argv[1]))" "$1"; }
+export LINKEDIN_ACCESS_TOKEN=$fake LINKEDIN_AUTHOR_URN=urn:li:person:1 X_ACCESS_TOKEN=$fake REDDIT_ACCESS_TOKEN=$fake REDDIT_USER_AGENT=smoke
+refuses "linkedin over 3000" "Post is 3001 characters" python3 $d --platform linkedin --text "$(long 3001)"
+refuses "a reddit title over 300" "--title is 301 characters" python3 $d --platform reddit --subreddit test --title "$(long 301)" --text hi
+refuses "an x thread as one post" "looks like a thread" python3 $d --platform x --text "$(printf '1/ one\n\n2/ two')"
+out=$(python3 $d --platform x --text "$(long 281)" --dry-run 2>&1)
+grep -q "X counts this as 281 characters" <<<"$out" || { echo "FAIL: x over 280 isn't flagged"; echo "$out"; exit 1; }
+out=$(python3 $d --platform x --text "$(long 250) https://example.com/$(long 60)" --dry-run 2>&1)
+! grep -q "X counts this" <<<"$out" || { echo "FAIL: x counts a link as 23"; echo "$out"; exit 1; }
+echo "ok: x over 280, with a link as 23"
+unset LINKEDIN_ACCESS_TOKEN LINKEDIN_AUTHOR_URN X_ACCESS_TOKEN REDDIT_ACCESS_TOKEN REDDIT_USER_AGENT
+
 if env X_ACCESS_TOKEN=$fake python3 $d --platform x --text hi --ai-generated --dry-run >/dev/null 2>&1; then
   echo "FAIL: x --ai-generated should refuse"
   exit 1

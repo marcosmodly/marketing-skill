@@ -677,6 +677,7 @@ scripts/
   publish_webhook.py     # stdlib-only webhook sender (see --help)
   http_send.py           # how both publish scripts reach the network: a redirect is a failed send, and credentials stay out of previews
   publish_direct.py      # stdlib-only direct-to-platform scaffold (LinkedIn/X/Meta/Reddit/Discord/Slack/Telegram/dev.to/YouTube/Instagram/TikTok), needs your own API credentials (see --help); --metrics reads a post's numbers back
+  copy_check.py          # stdlib-only: counts ad copy, X posts, page titles, and captions as their platforms do, against their limits
   email_check.py         # stdlib-only: checks drafted cold emails (length, subject, filler openers, placeholders, opt-out, address) and email sequences before they're queued
   outreach_queue.py      # stdlib-only: which queued cold emails may be sent now under your sending mode (drafts / approve / auto), and why the rest wait
   project.py             # stdlib-only: reads a project's README, manifest, changelog, and commits, so a video starts from what's true

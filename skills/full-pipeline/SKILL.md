@@ -8,10 +8,10 @@ allowed-tools: WebSearch, WebFetch, Read, Grep, Glob, Write, Edit, Bash
 
 ## Purpose
 
-Run four stages in one go — research, repurposing, a visual brief (or a
-short-form video), and publishing — each following that skill's own
-process, for requests that want the whole thing done in one shot rather
-than one skill at a time.
+Run the whole chain in one go — research, repurposing, a visual brief (or
+a short-form video), a stop for approval, and publishing — each stage
+following that skill's own process, for requests that want the whole thing
+done in one shot rather than one skill at a time.
 
 ## Step-by-step process
 
@@ -110,7 +110,7 @@ One end-of-run report, as Markdown `##` headings:
 3. **Stage 2: Repurposed Content** — the requested formats.
 4. **Stage 3: Visual Brief** — the brief, and whether an asset was
    actually generated.
-5. **Stage 4: Publish Result** — the dry-run preview shown, and either
+5. **Stage 5: Publish Result** — the dry-run preview shown, and either
    the confirmation received and final send result, or, if no reply
    arrived, which calendar row(s) and post file(s) the content was
    queued to instead.
@@ -149,7 +149,7 @@ blurb + a 1-platform visual brief → publish pending confirmation.
 [shot list and prompts per visual-brief-generator's structure; no
 connected tool, so brief-only]
 
-## Stage 4: Publish Result
+## Stage 5: Publish Result
 Payload and destination shown to user:
 "Ready to send the above to https://your-n8n-host/webhook/abc123 — confirm
 to proceed, or say what to change first."

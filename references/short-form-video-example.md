@@ -32,8 +32,8 @@ platform's current trending-sounds page before picking an actual track —
 this skill can't look up what's trending today.
 
 ## YouTube Shorts
-**Title (34 chars):** One Click Killed My Export Chaos
-**Description (128 chars):** Exporting reports used to eat 20 minutes a
+**Title (32 chars):** One Click Killed My Export Chaos
+**Description (115 chars):** Exporting reports used to eat 20 minutes a
 week. Now it's one click. Free to try today. #Shorts #productivity #saas
 **Hashtags:** #Shorts #productivity #saas
 **Suggested posting window:** Tuesday–Thursday, ~11am–4pm local audience
@@ -41,7 +41,7 @@ time (general benchmark, not this channel's own data).
 **Format:** 9:16, 35s.
 
 ## Instagram Reels
-**Caption (118 chars):** Exporting reports used to eat 20 minutes a
+**Caption (153 chars):** Exporting reports used to eat 20 minutes a
 week. Now it's one click. No templates, no copy-pasting. Free to try
 today. #productivity #saas #buildinpublic
 **Hashtags:** #productivity #saas #buildinpublic
@@ -50,7 +50,7 @@ today. #productivity #saas #buildinpublic
 **Format:** 9:16, 35s.
 
 ## TikTok
-**Caption (97 chars):** POV: exporting used to take 20 minutes. now
+**Caption (103 chars):** POV: exporting used to take 20 minutes. now
 it's one click and i'm never going back #productivity #saas
 **Hashtags:** #productivity #saas
 **Suggested posting window:** Evening/after-hours skews stronger in

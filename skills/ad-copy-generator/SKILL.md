@@ -51,21 +51,30 @@ command below.
    - The landing page URL and CTA, if any — kept identical across
      variants unless the user wants CTA itself tested as a variable.
    - How many variants per platform (default: 3, each a different hook
-     angle).
+     angle). Google Search is the exception: Google mixes one ad's
+     headlines and tests the mixes itself, so the default there is one ad
+     whose headlines cover the angles between them. Write an ad per angle
+     only when the user wants to compare the angles.
 
 3. **Draft variants**, one distinct hook angle per variant (e.g. pain
    point, concrete benefit/outcome, social proof, urgency/scarcity —
    don't reuse the same angle twice in one batch). Never invent a
    statistic, customer count, or claim not present in the source content.
 
-4. **Fit platform constraints.** Apply the character guidance in
-   "Platform constraints" below and show the actual character count next
-   to each field — don't just assert it fits.
+4. **Fit platform constraints.** Apply "Platform constraints" below, then
+   have the lengths counted rather than counting by eye, which is often
+   off by a few: write the drafts, in the output structure below, to a
+   file and run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/copy_check.py
+   <file>`. It counts each field as its platform does and fails one that's
+   too long, a written count that's wrong, a search ad with too few
+   headlines or descriptions to submit, two variants on one angle, and a
+   banned word. Fix what it marks FAIL, decide on its notes, and use its
+   counts in the tables. If it can't run, count by hand and say so.
 
-5. **Self-check before finalizing**: scan every variant against the
-   banned-words list, confirm the CTA/link is identical across variants
-   (unless CTA is deliberately being tested), and confirm no two variants
-   in the same batch use the same hook angle. Then run the ad text alone
+5. **Self-check before finalizing**: confirm the CTA/link is identical
+   across variants (unless CTA is deliberately being tested), that every
+   claim is in the source, and that each search headline makes sense alone,
+   beside any other, and in any order. Then run the ad text alone
    (no tables or notes) through the AI-slop check, `node
    ${CLAUDE_PLUGIN_ROOT}/scripts/video/slop.js --text <file>`, and
    rewrite what it marks "Fix": stock phrases, "it's not X, it's Y", em
@@ -89,8 +98,9 @@ Trigger on requests like:
 
 | Platform | Field | Guidance |
 |---|---|---|
-| Google Search (RSA) | Headline | ≤30 characters, up to 15 per ad |
-| Google Search (RSA) | Description | ≤90 characters, up to 4 per ad |
+| Google Search (RSA) | Headline | ≤30 characters, 3 to 15 per ad; Google suggests 8 to 10. No exclamation marks |
+| Google Search (RSA) | Description | ≤90 characters, 2 to 4 per ad |
+| Google Search (RSA) | Display path | Two parts, ≤15 characters each, optional |
 | Meta (Facebook/Instagram) | Primary text | Full text allowed, but plan for truncation around ~125 characters on most placements |
 | Meta (Facebook/Instagram) | Headline | ~27–40 characters before truncation |
 | LinkedIn Ads | Intro text | ~150 characters before truncation on most placements |
@@ -102,9 +112,20 @@ Use this exact section order, as Markdown `##` headings, per platform
 requested:
 
 ### [Platform Name]
-A table per variant: `Variant | Hook Angle | Headline (chars) | Body/Primary
-Text (chars) | Description (chars, if applicable) | CTA`. Follow the table
+**Meta and LinkedIn:** one table with a row per variant: `Variant | Hook
+Angle | Headline (chars) | Primary Text (chars) | Description (chars, if
+applicable) | CTA` (LinkedIn calls its main text `Intro Text`). Follow it
 with one line per variant naming why that angle was chosen.
+
+**Google Search:** a responsive search ad is a set of lines, not one
+headline: Google won't accept fewer than 3 headlines and 2 descriptions, and
+shows up to three and two of them at a time, in an order it picks. One table
+per ad: `Asset | Text (chars) | Angle`, with rows `Headline 1` to
+`Headline 8` or so, `Description 1` to `Description 3`, `Path 1` and
+`Path 2` if used, and the final URL. Every line stands on its own: no
+sentence split across two headlines, no "and that's why", no two that say the
+same thing. Whatever must always show (a legal line, the brand) is marked
+"pin", and nothing else is, since pinning leaves Google fewer mixes to test.
 
 ## Formatting rules
 
@@ -135,4 +156,30 @@ with one line per variant naming why that angle was chosen.
   export as wasted time).
 - Variant B leads with the mechanism itself as the selling point (how
   fast and simple it now is).
+```
+
+> And the same offer as one Google search ad.
+
+```markdown
+### Google Search (RSA)
+
+| Asset | Text (chars) | Angle |
+|---|---|---|
+| Headline 1 | "Export Reports In One Click" (27) | Benefit |
+| Headline 2 | "Stop Exporting By Hand" (22) | Pain point |
+| Headline 3 | "One-Click Report Export" (23) | What it is (the search itself) |
+| Headline 4 | "Skip The Copy And Paste" (23) | Pain point |
+| Headline 5 | "Pick A Report And A Format" (26) | How it works |
+| Headline 6 | "No Templates To Rebuild" (23) | Objection |
+| Headline 7 | "Ten Minutes Back Per Export" (27) | Benefit, in numbers |
+| Headline 8 | "Live For Every Customer" (23) | Availability |
+| Description 1 | "Pick a report and a format, and it's done. No templates and no copy-pasting." (76) | How it works |
+| Description 2 | "Exporting by hand takes ten minutes a report. One click replaces the whole process." (83) | Pain point |
+| Description 3 | "Live for every customer today, with nothing to set up." (54) | Availability |
+| Path 1 | reports | |
+| Path 2 | export | |
+| Final URL | https://example.com/export | |
+
+- Nothing is pinned: every line can follow any other, so Google is free to
+  test the mixes.
 ```

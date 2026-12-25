@@ -719,6 +719,9 @@ that applies to this run, per step 7 above.
   material isn't available, use a different type or leave the template's
   placeholder in the draft and say what's missing. Never render or post a
   placeholder.
+- Take every character count from `python3
+  ${CLAUDE_PLUGIN_ROOT}/scripts/copy_check.py <file>` (it reads the
+  sections above), never by eye.
 - Show the character count for every length-constrained caption/title/
   description field, the same convention `ad-copy-generator` uses.
 - Apply `references/brand-voice.md`'s banned-words list and tone to every
