@@ -329,6 +329,10 @@ edit: ${edit}
 
   // the plugin as someone uses it once it's set up: a brand's colors, logo, handle, and hook
   brand() {
+    write('blank.md', '## Sonic Identity\n- Genre: soul\n- Tempo:\n- Key: C major\n- Hook: \n- Energy: 3\n\n## Visual Identity\n- Accent: #2f6fed\n- Font:\n- Logo: \n- Handle: @tidewater\n');
+    const [look, sound] = [require(path.join(VIDEO, 'brand')).visualIdentity(at('blank.md')), require(path.join(VIDEO, 'compose')).sonicIdentity(at('blank.md'))];
+    check('a field left empty in the brand file is empty, not the line under it', !look.font && !look.logo && look.handle === '@tidewater' && !(sound.bpm > 0) && !sound.motif && sound.energy === 3, JSON.stringify([look, sound]));
+
     const root = path.join(__dirname, '..', '..');
     fs.mkdirSync(at('plugin/scripts/video'), { recursive: true });
     for (const f of fs.readdirSync(VIDEO)) if (f.endsWith('.js') || f === 'package.json') fs.copyFileSync(path.join(VIDEO, f), at('plugin/scripts/video', f));

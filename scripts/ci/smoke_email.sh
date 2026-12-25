@@ -52,6 +52,19 @@ expect "repeated subject" "same subject as Email 1"
 expect "missing preview text" "no preview text"
 expect "missing CTA" "no CTA"
 
+blank=$(mktemp -d)
+printf '### Email 1\n**Subject:**\n**Alternate subject:** One question about March\n**Preview text:** What the slow payers had in common, in one minute\n**Body:**\nWe looked at three.\n\n**CTA:** Reply yes\n' > "$blank/sequence.md"
+out=$(python3 $c --sequence "$blank/sequence.md") && { echo "FAIL: an empty subject exited 0"; exit 1; }
+expect "an empty subject isn't the line under it" "no subject line"
+sed -i 's/^\*\*Subject:\*\*$/**Subject:**\nThree late invoices/' "$blank/sequence.md"
+out=$(python3 $c --sequence "$blank/sequence.md")
+expect "a subject written under its label is read" "1 checked, 0 to rewrite."
+mkdir "$blank/references"
+printf '## Banned Words & Phrases\n-\n- "late invoices"\n' > "$blank/references/brand-voice.md"
+out=$(python3 $c --sequence "$blank/sequence.md" --plugin-root "$blank") && { echo "FAIL: a banned word exited 0"; exit 1; }
+expect "a banned word under an empty bullet still counts" "banned in brand-voice.md: \"late invoices\""
+rm -rf "$blank"
+
 out=$(python3 $c --json $f/good --address "$addr" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["checked"], d["failed"], d["emails"][0]["words"])')
 expect "--json" "3 0 64"
 
@@ -141,6 +154,20 @@ expect "auto mode pauses itself on bounces" "BLOCKED  paused: 2 bounced and 0 un
 sed -i "s/^- Auto-send reviewed: none/- Auto-send reviewed: 2026-11-11/" "$tmp/q/references/outreach-strategy.md"
 out=$(python3 scripts/outreach_queue.py --plugin-root "$tmp/q" --now $now)
 expect "and resumes once the user has reviewed" "Send now (2):"
+
+# a setting left empty is empty: it doesn't take the next line's
+with_mode auto
+sed -i "s/^- Daily send cap: 2/- Daily send cap:/; s/^- Auto-send reviewed: none/- Auto-send reviewed: 2026-11-11/" "$tmp/q/references/outreach-strategy.md"
+out=$(python3 scripts/outreach_queue.py --plugin-root "$tmp/q" --now $now)
+expect "an empty daily cap is the default" "of 10."
+with_mode auto
+sed -i "s/^- Daily send cap: 2/- Daily send cap: 1 (2 from March)/" "$tmp/q/references/outreach-strategy.md"
+out=$(python3 scripts/outreach_queue.py --plugin-root "$tmp/q" --now $now)
+expect "a cap with a note is its first number" "today's cap of 1 is reached"
+with_mode auto
+sed -i "s/^- Mailing address: .*/- Mailing address:/" "$tmp/q/references/outreach-strategy.md"
+out=$(python3 scripts/outreach_queue.py --plugin-root "$tmp/q" --now $now)
+expect "an empty mailing address isn't one" "BLOCKED  no mailing address in outreach-strategy.md"
 
 with_mode "send everything now"
 out=$(python3 scripts/outreach_queue.py --plugin-root "$tmp/q" --now $now)

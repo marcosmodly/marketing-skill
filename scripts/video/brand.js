@@ -55,7 +55,7 @@ function visualIdentity(file = path.join(ROOT, 'references', 'brand-voice.md')) 
   const section = (/^## Visual Identity\n([\s\S]*?)(?=^## |$(?![\s\S]))/m.exec(text) || [])[1] || '';
   if (!section.trim() || /not yet configured/i.test(section)) return null;
   const field = (name) => {
-    const v = ((new RegExp(`^-\\s*${name}:\\s*(.+)$`, 'mi')).exec(section) || [])[1];
+    const v = ((new RegExp(`^-[ \\t]*${name}:[ \\t]*(\\S.*)$`, 'mi')).exec(section) || [])[1]; // (an empty one is empty, not the next line)
     return v ? v.replace(/\s*\(.*\)\s*$/, '').trim() : undefined;
   };
   const color = (v) => (v && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v) ? v : undefined);

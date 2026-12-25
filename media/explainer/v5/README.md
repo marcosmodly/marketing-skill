@@ -62,7 +62,7 @@ node ../../../scripts/video/render.js shots.html marketing-skill-v5-landscape.mp
 node ../../../scripts/video/render.js shots-portrait.html marketing-skill-v5-portrait.mp4
 ```
 
-`wall.js` films the 30 template moments (they're not in the repo; about ten
+`wall.js` films the 30 template moments (they're not in the repo; about three
 minutes the first time). After changing the timing in `shots.md`, refresh the
 notes the "Score." shot draws before the last two:
 

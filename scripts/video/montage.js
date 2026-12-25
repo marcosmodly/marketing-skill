@@ -458,7 +458,7 @@ function clientProfile(slug) {
   if (!fs.existsSync(file)) fail(`No client profile at ${file}. Make one first (state/clients/README.md has the format).`);
   const text = fs.readFileSync(file, 'utf8');
   const section = (/^## Contact\n([\s\S]*?)(?=^## |$(?![\s\S]))/m.exec(text) || [])[1] || '';
-  const field = (name) => (((new RegExp(`^-\\s*${name}:\\s*(.+)$`, 'mi')).exec(section) || [])[1] || '').trim();
+  const field = (name) => (((new RegExp(`^-[ \\t]*${name}:[ \\t]*(\\S.*)$`, 'mi')).exec(section) || [])[1] || '').trim();
   return { file, name: field('Name'), business: field('Business'), phone: field('Phone'), website: field('Website'), email: field('Email'), fine: field('Fine print') };
 }
 

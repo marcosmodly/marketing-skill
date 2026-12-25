@@ -223,7 +223,7 @@ const parts = {
       const promo = fs.readFileSync(path.join(VIDEO, 'templates', 'promo.html'), 'utf8');
       const start = promo.indexOf('<body', promo.indexOf('</head>'));
       const changed = (name, edit) => fs.writeFileSync(at(name), promo.slice(0, start) + edit(promo.slice(start)));
-      const card = '<div class="endcard" style="--in:24.2s"><div class="handle">@acme</div></div>';
+      const card = '<i class="cue" hidden style="--in:9.1s; --zap:10.4s" data-accent="soft hard:zap"></i><div class="endcard" style="--in:24.2s"><div class="handle">@acme</div></div>';
       changed('later.html', (body) => body.replace('data-duration="24"', 'data-duration="26.4" data-brand-base="24"').replace('</body>', `${card}</body>`).replace(/--([\w-]+):(\s*)([\d.]+)s/g, (all, name, gap, t) => (/^(dur|for)$/.test(name) || +t < 8 ? all : `--${name}:${gap}${(+t + 0.17).toFixed(2)}s`)));
       changed('faster.html', (body) => body.replace('data-music="percussion"', 'data-music="percussion" data-bpm="112"'));
       for (const [name, why] of [['later.html', 'moved by hand'], ['faster.html', 'given another tempo']]) {
@@ -231,7 +231,7 @@ const parts = {
         const r = onbeat(name);
         const after = await read(at(name));
         const worst = Math.max(...after.settings.cuts.map((t) => after.miss(t, 1)));
-        check(`a page ${why} is told its cuts miss the beat, and onbeat.py puts them back`, /cuts? miss/.test(before.notes.join()) && r.status === 0 && !after.notes.length && worst < 12
+        check(`a page ${why} is told its cuts${name === 'later.html' ? ' and accents' : ''} miss the beat, and onbeat.py puts them back`, /cuts? miss/.test(before.notes.join()) && (name !== 'later.html' || /\d of 2 accents miss/.test(before.notes.join())) && r.status === 0 && !after.notes.length && worst < 12
           && after.settings.cuts.length === before.settings.cuts.length && after.settings.cues.length === before.settings.cues.length, `${before.notes.join('; ')} | ${said(r)} | ${after.notes.join('; ')} ${worst} ms`);
         if (name === 'later.html') check('the end card goes with them, on the beat, and stays up as long as it did', after.miss(after.settings.card, 1) < 12 && Math.abs(after.duration - after.settings.card - (before.duration - before.settings.card)) < 0.011, `${before.settings.card} of ${before.duration}, then ${after.settings.card} of ${after.duration}`);
         const top = /On the beat at ([\d.]+) BPM/.exec(fs.readFileSync(at(name), 'utf8'))[1];

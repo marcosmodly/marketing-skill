@@ -86,6 +86,12 @@ def cues(tag):
     return [cue(t) for found in CUES.findall(tag) for t in found.split()]
 
 
+def accents(tag):
+    """The times the music is to hit with ("hard:tap soft" is --tap and --in)."""
+    found = re.search(r'data-accent="([^"]*)"', tag)
+    return {(token.split(":") + ["in"])[1] for token in found.group(1).split()} if found else set()
+
+
 def classes(tag):
     cls = re.search(r'class="([^"]*)"', tag)
     return cls.group(1).split() if cls else []
@@ -123,8 +129,7 @@ def moments(body, cuts):
         sounds = cues(tag)
         heard = {var: sound for sound, var, _ in sounds if sound not in ROLLS}
         rolls = {var for sound, var, _ in sounds if sound in ROLLS}
-        accent = re.search(r'data-accent="\w+(?::([\w-]+))?"', tag)
-        hits = {accent.group(1) or "in"} if accent else set()
+        hits = accents(tag)
         cls = set(classes(tag))
         for var, time in times.items():
             strikes = var in heard and heard[var] not in MOVES
@@ -250,10 +255,7 @@ def on_the_beat(body, attrs, windows=(), bpm=None):
             return tag
         start = times.get("in", 0)
         sounds = cues(tag)
-        named = {*EVENTS, *ARRIVES, *FOLLOWS, *(var for _, var, _ in sounds)}
-        accent = re.search(r'data-accent="\w+:([\w-]+)"', tag)
-        if accent:
-            named.add(accent.group(1))
+        named = {*EVENTS, *ARRIVES, *FOLLOWS, *(var for _, var, _ in sounds), *accents(tag)}
         new = {k: moved(v) for k, v in times.items() if k in named}
         early = slot(tag)
         if early is not None:  # it starts ahead of its cut, and is gone just after the next one

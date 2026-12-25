@@ -251,7 +251,7 @@ function sonicIdentity(file = path.join(ROOT, 'references', 'brand-voice.md')) {
   const text = fs.readFileSync(file, 'utf8');
   const section = (/^## Sonic Identity\n([\s\S]*?)(?=^## |$(?![\s\S]))/m.exec(text) || [])[1] || '';
   if (!section.trim() || /not yet configured/i.test(section)) return null;
-  const field = (name) => ((new RegExp(`^-\\s*${name}:\\s*(.+)$`, 'mi')).exec(section) || [])[1];
+  const field = (name) => ((new RegExp(`^-[ \\t]*${name}:[ \\t]*(\\S.*)$`, 'mi')).exec(section) || [])[1];
   const key = /([A-G](?:#|b)?)\s*(major|minor)?/i.exec(field('Key') || '');
   const id = {
     music: (field('Genre') || '').trim().toLowerCase(),
@@ -298,7 +298,7 @@ function savedVoice(file = path.join(ROOT, 'references', 'brand-voice.md')) {
   if (!fs.existsSync(file)) return null;
   const section = (/^## Video Setup\n([\s\S]*?)(?=^## |$(?![\s\S]))/m.exec(fs.readFileSync(file, 'utf8')) || [])[1] || '';
   if (/not yet configured/i.test(section)) return null;
-  const line = ((/^-\s*Voice:\s*(.+)$/mi).exec(section) || [])[1] || '';
+  const line = ((/^-[ \t]*Voice:[ \t]*(\S.*)$/mi).exec(section) || [])[1] || '';
   const box = /voicebox:\s*([^,;(]+)/i.exec(line);
   if (box) return `voicebox:${box[1].trim()}`;
   return (/\b([a-z]{2}_[a-z]+)\b/.exec(line) || [])[1] || null;

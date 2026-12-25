@@ -55,7 +55,8 @@ FREEMAIL = {"gmail.com", "googlemail.com", "yahoo.com", "hotmail.com", "outlook.
 
 
 def setting(text, name):
-    m = re.search(r"^\s*-\s*\**%s:?\**:?\s*(.+?)\s*$" % re.escape(name), text, re.M | re.I)
+    """What a "- Name: value" line says, "" when it's empty or not there."""
+    m = re.search(r"^[ \t]*-[ \t]*\**%s\b\**[ \t]*:?\**[ \t]*(.*)$" % re.escape(name), text, re.M | re.I)
     return m.group(1).strip() if m else ""
 
 
@@ -117,10 +118,8 @@ def queue(root, log_dir, now):
     mode = mode[0].strip("`*.,") if mode else "drafts"
     if mode not in MODES:
         mode = "drafts"
-    try:
-        cap = min(int(re.sub(r"\D", "", setting(strategy, "Daily send cap")) or DEFAULT_CAP), MAX_CAP)
-    except ValueError:
-        cap = DEFAULT_CAP
+    cap = re.search(r"\d+", setting(strategy, "Daily send cap"))  # "10 (20 from March)" is 10
+    cap = min(int(cap.group(0)), MAX_CAP) if cap else DEFAULT_CAP
     address = email_check.strategy_address(root)
     domain_ok = setting(strategy, "Sending domain checked").lower().startswith(("yes", "confirmed", "pass"))
     reviewed = re.search(r"\d{4}-\d{2}-\d{2}", setting(strategy, "Auto-send reviewed"))
