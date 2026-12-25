@@ -75,14 +75,15 @@ const KINDS = {
   stamp: { dur: 1.8, sfx: 'impact', usage: 'stamp "✓ Fits your wall" [50%,46%] @2 [color=green]' },
   notify: { dur: 2.5, sfx: 'ping', usage: 'notify "New quote request" "Sand · Linen · $1,679" [47%,26%] @2 [app="ModlyAI · now"] [img=assets/logo.png]' },
   chips: { dur: 2.5, sfx: 'pop', usage: 'chips "88″ W" "38″ D" "33″ H" [47%,56%] @2 [style=check]' },
-  ticker: { dur: 3, sfx: 'tick', usage: 'ticker "$1,599" "$1,679" [47%,56%] @2 (counts from one to the other)' },
+  ticker: { dur: 3, sfx: 'ticks', usage: 'ticker "$1,599" "$1,679" [47%,56%] @2 (counts from one to the other)' },
 };
 const ALIASES = {
   'lower-third': 'lower', lowerthird: 'lower', l3: 'lower', title: 'text', kinetic: 'text', label: 'pin', callout: 'pin',
   ring: 'circle', rect: 'box', spotlight: 'spot', marker: 'highlight', shape: 'shapes',
 };
 const SHAPES = { burst: 'pop', rings: 'ping', lines: 'whoosh', dots: 'tick', confetti: 'pop' };
-const ANIMS = { pop: 'pop', slam: 'impact', type: 'typing', rise: 'whoosh', wave: 'swish', stretch: 'whoosh', glitch: 'glitch', count: 'tick' };
+// letters rising or stretching in place are a small move, so a swish; a whoosh is for what crosses the frame
+const ANIMS = { pop: 'pop', slam: 'impact', type: 'typing', rise: 'swish', wave: 'swish', stretch: 'swish', glitch: 'glitch', count: 'ticks' };
 const HUD = {
   lock: { dur: 2.5, sfx: '', pos: 'point' },
   frame: { dur: 4, sfx: '' },
@@ -500,6 +501,9 @@ function markup(g, { W = 1080, H = 1920, sounds = false, defaults = {} } = {}) {
   let style = '';
   let inner = '';
   let lint = true;
+  let turns = 0; // how long a ticker's number counts
+  // a graphic timed to a word (render.js moves it there) carries its sounds aside until it has moved
+  const soundAttr = g.anchor ? 'data-gx-sfx' : 'data-sfx';
   switch (g.kind) {
     case 'lower': {
       const st = g.opts.style || defaults.lowerStyle || 'bar';
@@ -592,7 +596,7 @@ function markup(g, { W = 1080, H = 1920, sounds = false, defaults = {} } = {}) {
     }
     case 'cursor': {
       const d = g.opts.from || 'dr';
-      style = `${at(x, y)}; --dx:${d[1] === 'r' ? 300 : -300}px; --dy:${d[0] === 'd' ? 360 : -360}px; --clk:${r2(g.in + 0.62)}s`;
+      style = `${at(x, y)}; --dx:${d[1] === 'r' ? 300 : -300}px; --dy:${d[0] === 'd' ? 360 : -360}px; --clk:calc(var(--in) + .62s)`;
       inner = '<i class="gx-tap"></i><svg width="44" height="58" viewBox="0 0 44 58"><path class="gx-ptr" d="M2 2 L2 44 L13 34 L21 52 L29 48 L21 31 L36 31 Z"/></svg>';
       lint = false;
       break;
@@ -621,25 +625,28 @@ function markup(g, { W = 1080, H = 1920, sounds = false, defaults = {} } = {}) {
       // as wide as its chips (up to the safe area's width), centered on the point
       style = `${at(cx, cy)}; width:max-content; max-width:${portrait ? 840 : 1400}px`;
       // a checklist ticks as each item lands (a sound per item, at its own time)
-      const ticks = check && !g.anchor && (g.opts.sfx ? g.opts.sfx !== 'none' : sounds);
-      inner = g.texts.map((t, k) => `<span class="gx-chip" style="--k:${k}${ticks ? `; --t:${r2(g.in + k * 0.28)}s` : ''}"${ticks ? ` data-sfx="${g.opts.sfx && g.opts.sfx !== 'none' ? g.opts.sfx : 'tick'}:t"` : ''}>`
+      const ticks = check && (g.opts.sfx ? g.opts.sfx !== 'none' : sounds);
+      inner = g.texts.map((t, k) => `<span class="gx-chip" style="--k:${k}${ticks ? `; --t:calc(var(--in) + ${r2(k * 0.28)}s)` : ''}"${ticks ? ` ${soundAttr}="${g.opts.sfx || 'tick'}:t"` : ''}>`
         + `${check ? '<i>✓</i>' : ''}${lit(t)}</span>`).join('');
       break;
     }
     case 'ticker': {
       const [tx, ty] = g.pos ? [x, y] : portrait ? [510, H * 0.56] : [W / 2, H * 0.68];
-      style = `${at(tx, ty)}; --for:${r2(Math.max(0.6, Math.min(2.2, g.dur - 0.8)))}s`;
+      turns = r2(Math.max(0.6, Math.min(2.2, g.dur - 0.8)));
+      style = `${at(tx, ty)}; --for:${turns}s; --clk:calc(var(--in) + .45s)`;
       inner = tickerHtml(g.texts[0], g.texts[1]);
       break;
     }
     default: break;
   }
   const color = g.opts.color ? `; --gc:${COLORS[g.opts.color.toLowerCase()] || g.opts.color}` : '';
-  const checklist = g.kind === 'chips' && g.opts.style === 'check' && !g.anchor;
+  const checklist = g.kind === 'chips' && g.opts.style === 'check';
   const sound = checklist ? '' : soundOf({ ...g, anim: g.opts.anim || defaults.textAnim }, sounds);
-  // a graphic timed to a word later (render.js) carries its sound aside, so it plays at the word;
-  // a cursor's click lands as it taps
-  const sfx = !sound ? '' : g.anchor ? ` data-gx-sfx="${sound}"` : ` data-sfx="${sound}${g.kind === 'cursor' ? ':clk' : ''}"`;
+  // a cursor's click lands as it taps, a number ticks for as long as it turns, and keys are heard
+  // for as long as the letters come (the times are the ones in templates/build.py's CSS)
+  const lasts = sound === 'typing' && g.kind === 'text' ? `:in:${r2(Math.max(0.3, Array.from(plain(g.texts[0]).replace(/\s+/g, '')).length * 0.045))}`
+    : sound === 'ticks' ? (g.kind === 'ticker' ? `:clk:${turns}` : ':in:1.1') : g.kind === 'cursor' ? ':clk' : '';
+  const sfx = sound ? ` ${soundAttr}="${sound}${lasts}"` : '';
   const anchor = g.anchor ? ` data-word="${esc(g.word)}" data-for="${g.dur}"` : '';
   return `    <div class="gx gx-${g.kind}${mods.length ? ` ${mods.join(' ')}` : ''}"`
     + ` style="--in:${g.in}s; --out:${g.out}s; ${style}${color}"${anchor}${sfx}${lint ? '' : ' data-lint="off"'}>${inner}</div>`;

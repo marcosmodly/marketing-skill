@@ -7,7 +7,8 @@
  * cuts are on the beat and on a frame, that a full stop is silent, and that the list of edits is right.
  * And with a Visual Identity and a Sonic Identity filled in (in a copy of the plugin, never in this one),
  * that each video ends on the brand's card, on the beat, with the music's last hit on the cut to it.
- *   node scripts/ci/smoke_build.js [part ...]     # film, compose, montage, cut, card, clips, brand (default: all)
+ * And that a graphic timed to a word shows at the word, with each of its sounds on its own movement.
+ *   node scripts/ci/smoke_build.js [part ...]     # film, compose, graphics, montage, cut, card, clips, brand (default: all)
  * The parts don't share anything, so several can run at once.
  */
 const fs = require('fs');
@@ -153,6 +154,43 @@ bpm: 112
     }
     const srt = fs.existsSync(at('photo.srt')) ? fs.readFileSync(at('photo.srt'), 'utf8') : 'no photo.srt';
     check('compose.js: the first line is captioned, all of it', /Most/.test(srt) && /invoices/.test(srt), srt);
+  },
+
+  // graphics on a script's lines, the way a skill writes them: at a second, and on a word that's said.
+  // compose.js times the word itself in one edit and leaves it to render.js in the other
+  graphics() {
+    voice('assets/take-1.wav', [[0.2, 1.1], [1.5, 3.4]]);
+    voice('assets/take-2.wav', [[0.2, 3.6]]);
+    for (const [edit, who] of [['fast', 'compose.js'], ['clean', 'render.js']]) {
+      const base = `gfx-${edit}`;
+      write(`${base}.md`, `---
+title: late invoices
+recordings: assets/take-{n}.wav
+music: none
+edit: ${edit}
+---
+1. Most freelancers lose real money on late invoices. [gfx: stamp "Late" @money +2.5 sfx=impact] [gfx: cursor 30%,40% @money sfx=click] [gfx: chips "Call" "Email" "Wait" style=check @money sfx=tick]
+2. Send it the day the work ends every time. [gfx: ticker "$1,599" "$1,679" @"the work" +3 sfx=ticks] [gfx: icon check 75%,30% @"the work" sfx=pop] [gfx: text "Same day" anim=type size=m @0.2 sfx=typing] [gfx: cursor 60%,30% @1 sfx=tap]
+`);
+      const r = tool('compose.js', `${base}.md`, '--out', `${base}.html`, '--no-media', '--no-check');
+      if (!check(`graphics timed by ${who}: the page builds`, r.status === 0 && fs.existsSync(at(`${base}.html`)) && /data-word="money"/.test(fs.readFileSync(at(`${base}.html`), 'utf8')) === (who === 'render.js'), said(r))) continue;
+      const second = parseFloat((/data-voice="assets\/take-2\.wav" style="--voice:([\d.]+)s/.exec(fs.readFileSync(at(`${base}.html`), 'utf8')) || [])[1]);
+      const sound = tool('render.js', `${base}.html`, `${base}.m4a`, '--audio-only', '--handoff');
+      const file = at(`${base}-timeline.json`);
+      if (!check(`graphics timed by ${who}: the soundtrack renders, every word found and every sound placed`, sound.status === 0 && fs.existsSync(file) && !/isn't said|unknown sound|has no --/.test(said(sound)), said(sound))) continue;
+      const cues = JSON.parse(fs.readFileSync(file, 'utf8')).effects;
+      const when = (name, from = 0, to = 99) => cues.filter((c) => c.sound === name && c.time >= from && c.time < to).map((c) => c.time);
+      const list = `${cues.map((c) => `${c.sound} ${c.time}`).join(', ')}; line 2 at ${second}`;
+      const near = (a, b) => Math.abs(a - b) < 0.012;
+      const [word] = when('impact', 0.3, second - 0.1);
+      const ticks = when('tick', 0, second);
+      const [work] = when('pop');
+      check(`graphics timed by ${who}: one on a word waits for the word`, word > 1 && word < second - 0.5, list);
+      check(`graphics timed by ${who}: a click is heard on the tap, not on the word`, when('click').length === 1 && near(when('click')[0], word + 0.62), list);
+      check(`graphics timed by ${who}: a checklist ticks once an item, as each one lands`, ticks.length === 3 && ticks.every((t, k) => near(t, word + k * 0.28)), list);
+      check(`graphics timed by ${who}: a counting number ticks from when it starts counting`, when('ticks').length === 1 && work > second + 0.5 && near(when('ticks')[0], work + 0.45), list);
+      check(`graphics timed by ${who}: one at a second sounds at that second`, near(when('typing')[0], second + 0.2) && near(when('tap')[0], second + 1.62), list);
+    }
   },
 
   montage() {

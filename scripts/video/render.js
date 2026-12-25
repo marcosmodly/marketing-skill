@@ -996,38 +996,10 @@ async function slideTimes(page, duration) {
 // data-accent="hard:in" has the music play a hit with the picture at that time (soft, hard, or
 // big), in the recorded styles.
 async function readPage(page) {
-  return page.evaluate((known) => {
-    const toSeconds = (v) => {
-      v = (v || '').trim();
-      if (!v) return NaN;
-      return v.endsWith('ms') ? parseFloat(v) / 1000 : parseFloat(v);
-    };
-    // a time can be a sum, "calc(var(--in) + .4s)", which the browser works out like any other
-    const timeOf = (el, name) => {
-      const v = getComputedStyle(el).getPropertyValue(name).trim();
-      if (!/^\w+\(/.test(v)) return toSeconds(v);
-      const was = el.style.transitionDelay;
-      el.style.transitionDelay = '';
-      el.style.transitionDelay = v;
-      const time = el.style.transitionDelay ? toSeconds(getComputedStyle(el).transitionDelay) : NaN;
-      el.style.transitionDelay = was;
-      return time;
-    };
-    const cues = [];
+  const { cues, problems: badCues } = await readCues(page, 'sfx');
+  const settings = await page.evaluate((times) => {
+    const { toSeconds, timeOf } = (0, eval)(`(${times})()`);
     const problems = [];
-    [...document.querySelectorAll('[data-sfx]')].forEach((el, k) => {
-      el.dataset.sfxIndex = String(k);
-      for (const token of el.dataset.sfx.trim().split(/\s+/)) {
-        const [sound, cssVar = 'in', length] = token.split(':');
-        const time = timeOf(el, `--${cssVar}`);
-        if (!known.includes(sound)) problems.push(`unknown sound "${sound}" (known: ${known.join(', ')})`);
-        else if (Number.isNaN(time)) problems.push(`data-sfx="${token}" but the element has no --${cssVar} time`);
-        else {
-          cues.push({ sound, time, el: k, dur: parseFloat(length) || undefined, level: parseFloat(el.dataset.sfxLevel) || 0,
-            keys: sound === 'typing' && el.dataset.keys ? el.dataset.keys.split(',').map(Number).filter(Number.isFinite) : undefined });
-        }
-      }
-    });
     const hits = [];
     for (const el of document.querySelectorAll('[data-accent]')) {
       for (const token of el.dataset.accent.trim().split(/\s+/)) {
@@ -1092,7 +1064,6 @@ async function readPage(page) {
     });
     for (const id of captionFor.keys()) problems.push(`a caption has data-clip="${id}" but no <video data-audio id="${id}"> was found`);
     return {
-      cues,
       hits,
       cuts,
       problems,
@@ -1117,7 +1088,56 @@ async function readPage(page) {
       musicStart: num(d.musicStart) || 0,
       musicAt: num(d.musicAt) || 0,
     };
-  }, SOUNDS);
+  }, pageTimes.toString());
+  return { ...settings, cues, problems: [...badCues, ...settings.problems] };
+}
+
+// Run in the page: reading times from an element's CSS variables, in seconds.
+function pageTimes() {
+  const toSeconds = (v) => {
+    v = (v || '').trim();
+    if (!v) return NaN;
+    return v.endsWith('ms') ? parseFloat(v) / 1000 : parseFloat(v);
+  };
+  // a time can be a sum, "calc(var(--in) + .4s)", which the browser works out like any other
+  const timeOf = (el, name) => {
+    const v = getComputedStyle(el).getPropertyValue(name).trim();
+    if (!/^\w+\(/.test(v)) return toSeconds(v);
+    const was = el.style.transitionDelay;
+    el.style.transitionDelay = '';
+    el.style.transitionDelay = v;
+    const time = el.style.transitionDelay ? toSeconds(getComputedStyle(el).transitionDelay) : NaN;
+    el.style.transitionDelay = was;
+    return time;
+  };
+  return { toSeconds, timeOf };
+}
+
+// The sound cues of every element with the attribute ("sfx": data-sfx; "gxSfx": data-gx-sfx, the
+// graphics timed to a word, once they've moved to it): { cues, problems }.
+async function readCues(page, attr) {
+  return page.evaluate(({ known, name, times }) => {
+    const { timeOf } = (0, eval)(`(${times})()`);
+    const attribute = `data-${name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
+    const cues = [];
+    const problems = [];
+    let k = document.querySelectorAll('[data-sfx-index]').length;
+    for (const el of document.querySelectorAll(`[${attribute}]`)) {
+      el.dataset.sfxIndex = String(k);
+      for (const token of el.dataset[name].trim().split(/\s+/)) {
+        const [sound, cssVar = 'in', length] = token.split(':');
+        const time = timeOf(el, `--${cssVar}`);
+        if (!known.includes(sound)) problems.push(`unknown sound "${sound}" (known: ${known.join(', ')})`);
+        else if (Number.isNaN(time)) problems.push(`${attribute}="${token}" but the element has no --${cssVar} time`);
+        else {
+          cues.push({ sound, time, el: k, dur: parseFloat(length) || undefined, level: parseFloat(el.dataset.sfxLevel) || 0,
+            keys: sound === 'typing' && el.dataset.keys ? el.dataset.keys.split(',').map(Number).filter(Number.isFinite) : undefined });
+        }
+      }
+      k++;
+    }
+    return { cues, problems };
+  }, { known: SOUNDS, name: attr, times: pageTimes.toString() });
 }
 
 // Checks the music settings, warning about anything it has to ignore.
@@ -1330,18 +1350,18 @@ async function prepareVoices(page, settings) {
 
 // Graphics timed to a word (graphics.js writes data-word="..." when the words weren't timed yet):
 // once the captions are, each moves to the first time its word is said at or after where it was
-// placed (the start of its line or shot), stays its data-for seconds, and its sound
-// (data-gx-sfx, kept off data-sfx so it isn't cued at the old time) is cued there. One whose word
-// isn't said stays where it was placed, and is reported.
+// placed (the start of its line or shot), and stays its data-for seconds. Its sounds (data-gx-sfx,
+// kept off data-sfx so they aren't cued at the old time) are read after that. One whose word isn't
+// said stays where it was placed, and is reported.
 async function anchorGraphics(page, settings) {
   const found = await page.evaluate(() => {
     const toSeconds = (v) => (String(v || '').trim().endsWith('ms') ? parseFloat(v) / 1000 : parseFloat(v));
     const words = [...document.querySelectorAll('.say.auto i')]
       .map((w) => ({ text: w.textContent, start: toSeconds(w.style.getPropertyValue('--in')) }))
       .filter((w) => Number.isFinite(w.start)).sort((a, b) => a.start - b.start);
-    const items = [...document.querySelectorAll('.gx[data-word], .gx[data-gx-sfx]')].map((el, i) => {
+    const items = [...document.querySelectorAll('.gx[data-word]')].map((el, i) => {
       el.dataset.gxIndex = String(i);
-      return { i, word: el.dataset.word || '', for: parseFloat(el.dataset.for), at: toSeconds(el.style.getPropertyValue('--in')), sfx: el.dataset.gxSfx || '' };
+      return { i, word: el.dataset.word, for: parseFloat(el.dataset.for), at: toSeconds(el.style.getPropertyValue('--in')) };
     });
     return { words, items, duration: parseFloat(document.body.dataset.duration) };
   });
@@ -1349,17 +1369,13 @@ async function anchorGraphics(page, settings) {
   const problems = [];
   const moves = [];
   for (const it of found.items) {
-    let at = it.at;
-    if (it.word) {
-      const t = graphics.findWord(found.words, it.word, it.at);
-      if (t === null) problems.push(`a graphic is timed to "${it.word}", which isn't said after ${it.at.toFixed(2)}s; it shows at ${it.at.toFixed(2)}s`);
-      else {
-        at = t;
-        const end = Number.isFinite(found.duration) ? found.duration - 0.05 : Infinity;
-        moves.push({ i: it.i, at: Math.round(t * 1000) / 1000, out: Math.round(Math.min(end, t + (it.for || 2.5)) * 1000) / 1000 });
-      }
+    const t = graphics.findWord(found.words, it.word, it.at);
+    if (t === null) {
+      problems.push(`a graphic is timed to "${it.word}", which isn't said after ${it.at.toFixed(2)}s; it shows at ${it.at.toFixed(2)}s`);
+      continue;
     }
-    if (it.sfx) settings.cues.push(...it.sfx.split(/\s+/).filter(Boolean).map((sound) => ({ sound, time: at })));
+    const end = Number.isFinite(found.duration) ? found.duration - 0.05 : Infinity;
+    moves.push({ i: it.i, at: Math.round(t * 1000) / 1000, out: Math.round(Math.min(end, t + (it.for || 2.5)) * 1000) / 1000 });
   }
   await page.evaluate((list) => {
     for (const m of list) {
@@ -1368,7 +1384,9 @@ async function anchorGraphics(page, settings) {
       el.style.setProperty('--out', `${m.out}s`);
     }
   }, moves);
-  return problems;
+  const sounds = await readCues(page, 'gxSfx');
+  settings.cues.push(...sounds.cues);
+  return [...problems, ...sounds.problems];
 }
 
 async function timeVoices(page, settings) {
