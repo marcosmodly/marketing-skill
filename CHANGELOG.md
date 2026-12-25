@@ -94,8 +94,8 @@ Skills that read "our changelog" for source material read this file too.
   lift is near its end.
 - Rendering a page with a video clip in it could give up after 30 seconds.
   A missing output folder is made at the start instead of failing after
-  every frame, and a render you stop halfway no longer leaves a broken file
-  behind.
+  every frame, and a render you stop halfway leaves the video that was there
+  before instead of a broken one.
 - Two effects, `riser` and `impact`, hadn't sounded as written since 0.8.0:
   each was in the code twice, and the second one won.
 - `check.js` keeps a wide page's shape on its contact sheet, and the sheets

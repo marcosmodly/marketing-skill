@@ -7,14 +7,15 @@
  * cut, every template is on its music's beat and onbeat.py puts a page back on it, the recorded music
  * and effects play and land where the picture does, every style of music thins out on the beat it's
  * told to and ends on its beat or on the brand's end card, the mix keeps its level with a voice, with a
- * licensed track, and with neither, and the stems add up.
- *   node scripts/ci/smoke_render.js [part ...]     # picture, cuts, seen, beat, music, endings, effects, mix (default: all)
+ * licensed track, and with neither, the stems add up, and a render that's told to stop does, with the video
+ * that was there before still whole.
+ *   node scripts/ci/smoke_render.js [part ...]     # picture, cuts, seen, beat, music, endings, effects, mix, stopped (default: all)
  * The parts don't share anything, so several can run at once.
  */
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { spawnSync } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
 
 const VIDEO = path.join(__dirname, '..', 'video');
 const { STYLES, buildScore, closing } = require(path.join(VIDEO, 'score'));
@@ -266,6 +267,36 @@ const parts = {
     }
   },
 
+
+  // `kill` and `timeout` end a render at once, even while ffmpeg is writing the finished file
+  async stopped() {
+    page('stopped.html', '<p>hi</p>', 'data-duration="2"');
+    fs.mkdirSync(at('temp'));
+    fs.mkdirSync(at('slow'));
+    // an ffmpeg that starts on the finished file and takes its time
+    const real = run('sh', ['-c', 'command -v ffmpeg']).stdout.trim();
+    fs.writeFileSync(at('slow/ffmpeg'), `#!/bin/sh\ncase "$*" in *" aac "*) for last in "$@"; do :; done; echo half > "$last"; touch "${at('writing')}"; sleep 5;; esac\nexec "${real}" "$@"\n`, { mode: 0o755 });
+    fs.mkdirSync(at('kept'));
+    fs.writeFileSync(at('kept/video.mp4'), 'the last good one');
+    const child = spawn(process.execPath, [path.join(VIDEO, 'render.js'), 'stopped.html', 'kept/video.mp4', '--draft', '--silent'],
+      { cwd: tmp, env: { ...process.env, PATH: `${at('slow')}${path.delimiter}${process.env.PATH}`, TMPDIR: at('temp') } });
+    const ended = new Promise((resolve) => { child.on('exit', () => resolve(Date.now())); });
+    const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+    for (let i = 0; i < 600 && !fs.existsSync(at('writing')) && child.exitCode === null; i++) await wait(50);
+    const [started, told] = [fs.existsSync(at('writing')), Date.now()];
+    child.kill('SIGTERM');
+    const took = (await ended) - told;
+    check('a render told to stop while it writes the finished file stops at once', started && took < 2000, `${started ? '' : 'it never got there; '}${took} ms`);
+    const left = fs.readdirSync(at('kept'));
+    check('and the last good video is still there, with nothing beside it', left.join() === 'video.mp4' && fs.readFileSync(at('kept/video.mp4'), 'utf8') === 'the last good one', left.join(', '));
+    // its browser closes by itself, a moment later
+    let closed = false;
+    for (let i = 0; i < 40 && !closed; i++) {
+      await wait(250);
+      try { fs.rmSync(at('temp'), { recursive: true, force: true }); closed = true; } catch { /* still closing */ }
+    }
+    check('and its browser closes with it', closed);
+  },
 
   music() {
     check('the recorded instruments load', ready());

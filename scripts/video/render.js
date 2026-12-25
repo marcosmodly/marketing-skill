@@ -318,18 +318,16 @@ function ffmpeg(args) {
   if (run.status !== 0) fail(`ffmpeg failed: ${run.stderr}`);
 }
 
-// A finished file takes the place of the one before it all at once: ffmpeg writes under another name first,
-// so a render that's stopped halfway, or fails, leaves the last good video where it was.
-function finish(out, write) {
-  const part = out.replace(/(\.[^./\\]+)$/, '.unfinished$1');
-  const tidy = () => fs.rmSync(part, { force: true });
-  const stop = () => process.exit(130);
-  process.once('exit', tidy);
-  for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, stop);
+// A finished file takes the place of the one before it all at once: ffmpeg writes it in the run's temporary
+// folder first, so a render that's stopped halfway, or fails, leaves the last good video where it was. (Nothing
+// listens for the stop itself: a handler can't run while ffmpeg does, and `kill` would go unheard.)
+function finish(out, tmp, write) {
+  const part = path.join(tmp, `finished${path.extname(out)}`);
   const result = write(part);
-  fs.renameSync(part, out);
-  process.off('exit', tidy);
-  for (const signal of ['SIGINT', 'SIGTERM']) process.off(signal, stop);
+  const near = out.replace(/(\.[^./\\]+)$/, '.unfinished$1'); // (the temporary folder can be on another disk)
+  fs.copyFileSync(part, near);
+  fs.renameSync(near, out);
+  fs.rmSync(part, { force: true });
   return result;
 }
 
@@ -1682,7 +1680,7 @@ function muxSoundtrack(videoOnly, mixAt, tmp, out) {
   const wav = path.join(tmp, 'mix.wav');
   // with no video, writes an audio-only file (an .m4a preview)
   const inputs = videoOnly ? ['-i', videoOnly, '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'copy'] : ['-i', wav, '-vn'];
-  const result = finish(out, (file) => {
+  const result = finish(out, tmp, (file) => {
     let got;
     for (const ceiling of CEILINGS) {
       fs.writeFileSync(wav, desk.wav(mixAt(ceiling)));
@@ -1698,9 +1696,9 @@ function muxSoundtrack(videoOnly, mixAt, tmp, out) {
   return result;
 }
 
-function muxSilence(videoOnly, out) {
+function muxSilence(videoOnly, tmp, out) {
   // some uploaders reject a file with no audio stream at all, so --silent still gets one
-  finish(out, (file) => ffmpeg(['-i', videoOnly, '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-map', '0:v', '-map', '1:a',
+  finish(out, tmp, (file) => ffmpeg(['-i', videoOnly, '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-map', '0:v', '-map', '1:a',
     '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', file]));
 }
 
@@ -1743,8 +1741,8 @@ function writeSoundtrack(settings, duration, tmp, videoOnly, out, { stems = fals
   const built = buildSoundtrack(settings.cues, { ...settings, music: licensed ? 'none' : settings.music, under: licensed?.bus, said: voice?.end, duration });
   for (const p of [...built.notes, ...(licensed?.problems || []), ...(voice?.problems || [])]) console.warn(`Warning: ${p}`);
   if (built.silent && !licensed && !voice) {
-    if (videoOnly) muxSilence(videoOnly, out);
-    else finish(out, (file) => ffmpeg(['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-t', String(duration), '-c:a', 'aac', file]));
+    if (videoOnly) muxSilence(videoOnly, tmp, out);
+    else finish(out, tmp, (file) => ffmpeg(['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-t', String(duration), '-c:a', 'aac', file]));
     return { audio: 'silent track' };
   }
   const music = licensed ? licensed.bus : built.music;
@@ -2074,7 +2072,7 @@ async function runPage(browser, pagePath, outPath, args, variant, many) {
     let audio = 'silent track';
     let stems = [];
     let plan = null;
-    if (args.silent) muxSilence(videoOnly, out);
+    if (args.silent) muxSilence(videoOnly, tmp, out);
     else {
       await trackCues(page, settings, duration);
       ({ audio, plan, stems = [] } = writeSoundtrack(settings, duration, tmp, videoOnly, out, { stems: args.stems, part }));
