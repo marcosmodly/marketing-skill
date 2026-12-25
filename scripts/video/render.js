@@ -53,7 +53,7 @@
  * overflowing or clipped, or colliding with other text is reported with its
  * time, which is how copy that runs long gets caught.
  *
- * Needs: Node 18+, ffmpeg (with libx264 and aac) on PATH, and Playwright
+ * Needs: Node 20+, ffmpeg (with libx264 and aac) on PATH, and Playwright
  * (`npm install` in this folder, then `npx playwright install chromium`, or
  * an installed Google Chrome, which is used as a fallback).
  */

@@ -138,7 +138,7 @@ how-to phone frame without being cropped. The output is 1080×1920
 (9:16), 30fps H.264 with AAC audio mixed to about −14 LUFS, which is what
 YouTube Shorts, Instagram Reels, and TikTok all expect.
 
-**One-time setup:** you need Node 18+, ffmpeg (`brew install ffmpeg` or
+**One-time setup:** you need Node 20+, ffmpeg (`brew install ffmpeg` or
 `apt install ffmpeg`), and Playwright:
 
 ```

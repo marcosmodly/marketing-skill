@@ -46,7 +46,7 @@ git diff --exit-code -- scripts/video/templates   # the built templates must mat
 ```
 
 If you touched anything under `scripts/video/`, also run the video checks.
-They need Node 18+ (CI uses 22), ffmpeg, and Playwright:
+They need Node 20+ (CI uses 20 and 22), ffmpeg, and Playwright:
 
 ```
 cd scripts/video

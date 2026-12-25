@@ -108,6 +108,9 @@ Skills that read "our changelog" for source material read this file too.
   An empty `Logo:`, `Hook:`, or `Phone:` used to take the line under it.
 - The guides are up to date on how long a Reel can be and still be
   recommended (3 minutes), and on Instagram's cap of five hashtags.
+- Making videos needs Node 20 or newer. The docs said 18, which stopped
+  being enough when Playwright, the browser library the renderer installs,
+  dropped it.
 - Pages you already made still render, with their own look, music style, and
   timing; rendering one again gives it the new mix and motion blur.
 
