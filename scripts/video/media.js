@@ -2,9 +2,9 @@
 'use strict';
 /*
  * Finds and downloads background media for rendered videos: vertical photos
- * and video clips from Pexels, Pixabay, or Openverse. Files are saved into a
- * page's assets folder, with credits the skill turns into caption credit
- * lines.
+ * and video clips (or 16:9 ones, with --landscape) from Pexels, Pixabay, or
+ * Openverse. Files are saved into a page's assets folder, with credits the
+ * skill turns into caption credit lines.
  *
  * Usage:
  *   node media.js search "<query>" --out <assets dir> [--type photo|video|music] [--count 3]
@@ -26,7 +26,8 @@
  *
  * --pick-from 6 downloads up to six candidates and keeps the --count that work best as a
  * background (fit.js: sharp enough, well exposed, a clear subject, calm room behind the captions
- * and the hook), deleting the rest; --landscape measures them for a 16:9 frame.
+ * and the hook), deleting the rest. --landscape looks for wide pictures, and measures them, for a
+ * 16:9 video.
  * - Openverse results are limited to licenses that allow commercial use and
  *   modification (no NC or ND); CC BY and BY-SA need a credit.
  *
@@ -57,8 +58,9 @@ const BASES = {
   pixabay: process.env.MEDIA_PIXABAY_BASE || 'https://pixabay.com/api',
   openverse: process.env.MEDIA_OPENVERSE_BASE || 'https://api.openverse.org/v1',
 };
-const MIN_W = 1080;
-const MIN_H = 1920;
+// the frame a picture has to fill, by the video's shape: a vertical photo in a 16:9 video would be
+// stretched 1.8 times and show only the band across its middle
+const FRAME = { portrait: [1080, 1920], landscape: [1920, 1080] };
 const MAX_COUNT = 10;
 const CACHE_HOURS = 24;
 const MAX_VIDEO_BYTES = 150 * 1024 * 1024;
@@ -106,29 +108,39 @@ async function getJson(url, headers, cacheDir) {
   return data;
 }
 
+// how much a file is enlarged to fill the frame (1 or less: it's big enough)
+const enlarged = (f, [W, H]) => Math.max(W / f.width, H / f.height);
+
+// Of the sizes a clip comes in, the smallest that fills the frame, or else the nearest to it.
+const rightSize = (sizes, frame) => sizes.filter((f) => f.width && f.height).sort((a, b) => {
+  const [x, y] = [enlarged(a, frame), enlarged(b, frame)];
+  return x <= 1 && y <= 1 ? y - x : x - y;
+})[0];
+
 // Each provider returns candidates: { id, url (file to download), width, height, creator, source, license, required, line }
 const PROVIDERS = {
   pexels: {
     key: 'PEXELS_API_KEY',
-    async search(q, type, n, cacheDir) {
+    async search(q, type, n, cacheDir, shape) {
+      const [W, H] = FRAME[shape];
       const headers = { Authorization: process.env.PEXELS_API_KEY };
       const per = Math.min(80, n * 3);
       if (type === 'photo') {
-        const d = await getJson(`${BASES.pexels}/v1/search?query=${encodeURIComponent(q)}&orientation=portrait&size=large&per_page=${per}`, headers, cacheDir);
-        return (d.photos || []).filter((p) => p.width >= MIN_W && p.height >= MIN_H).map((p) => ({
-          id: `pexels-${p.id}`,
+        const d = await getJson(`${BASES.pexels}/v1/search?query=${encodeURIComponent(q)}&orientation=${shape}&size=large&per_page=${per}`, headers, cacheDir);
+        return (d.photos || []).filter((p) => p.width >= W && p.height >= H).map((p) => ({
+          // the same photo cropped the other way is another file
+          id: `pexels-${p.id}${shape === 'landscape' ? '-wide' : ''}`,
           // Pexels serves resized crops through query parameters on the original URL
-          url: `${p.src.original}?auto=compress&cs=tinysrgb&fit=crop&w=${MIN_W}&h=${MIN_H}`,
-          width: MIN_W, height: MIN_H,
+          url: `${p.src.original}?auto=compress&cs=tinysrgb&fit=crop&w=${W}&h=${H}`,
+          width: W, height: H,
           creator: p.photographer, source: p.url, license: 'Pexels License',
           required: true, line: `Photo by ${p.photographer} on Pexels`,
         }));
       }
-      const d = await getJson(`${BASES.pexels}/videos/search?query=${encodeURIComponent(q)}&orientation=portrait&size=medium&per_page=${per}`, headers, cacheDir);
+      const d = await getJson(`${BASES.pexels}/videos/search?query=${encodeURIComponent(q)}&orientation=${shape}&size=medium&per_page=${per}`, headers, cacheDir);
       return (d.videos || []).map((v) => {
-        const files = (v.video_files || []).filter((f) => f.file_type === 'video/mp4' && f.height > f.width);
-        const big = files.filter((f) => f.width >= MIN_W && f.height >= MIN_H).sort((a, b) => a.width * a.height - b.width * b.height);
-        const pick = big[0] || files.sort((a, b) => b.width * b.height - a.width * a.height)[0];
+        const files = (v.video_files || []).filter((f) => f.file_type === 'video/mp4' && (W > H ? f.width > f.height : f.height > f.width));
+        const pick = rightSize(files, [W, H]);
         return pick && {
           id: `pexels-video-${v.id}`, url: pick.link, width: pick.width, height: pick.height, duration: v.duration,
           creator: v.user?.name, source: v.url, license: 'Pexels License',
@@ -140,11 +152,12 @@ const PROVIDERS = {
 
   pixabay: {
     key: 'PIXABAY_API_KEY',
-    async search(q, type, n, cacheDir) {
+    async search(q, type, n, cacheDir, shape) {
+      const [W, H] = FRAME[shape];
       const key = encodeURIComponent(process.env.PIXABAY_API_KEY);
       const per = Math.max(3, Math.min(200, n * 3));
       if (type === 'photo') {
-        const d = await getJson(`${BASES.pixabay}/?key=${key}&q=${encodeURIComponent(q)}&image_type=photo&orientation=vertical&min_width=${MIN_W}&min_height=${MIN_H}&safesearch=true&per_page=${per}`, {}, cacheDir);
+        const d = await getJson(`${BASES.pixabay}/?key=${key}&q=${encodeURIComponent(q)}&image_type=photo&orientation=${W > H ? 'horizontal' : 'vertical'}&min_width=${W}&min_height=${H}&safesearch=true&per_page=${per}`, {}, cacheDir);
         return (d.hits || []).map((h) => {
           // largeImageURL is capped at 1280px unless the key has full API access, which adds fullHDURL
           const url = h.fullHDURL || h.largeImageURL;
@@ -158,22 +171,22 @@ const PROVIDERS = {
       }
       const d = await getJson(`${BASES.pixabay}/videos/?key=${key}&q=${encodeURIComponent(q)}&safesearch=true&per_page=${per}`, {}, cacheDir);
       return (d.hits || []).map((h) => {
-        const sizes = Object.values(h.videos || {}).filter((v) => v && v.url);
-        // vertical clips first; otherwise the renderer crops the center of a landscape one
-        const tall = sizes.filter((v) => v.height > v.width && v.width >= MIN_W);
-        const pick = tall.sort((a, b) => a.width - b.width)[0] || sizes.filter((v) => v.height >= MIN_W).sort((a, b) => a.height - b.height)[0];
-        return pick && {
+        const pick = rightSize(Object.values(h.videos || {}).filter((v) => v && v.url), [W, H]);
+        // too small to fill the frame even half as sharp as it should be
+        return pick && enlarged(pick, [W, H]) <= 2 && {
           id: `pixabay-video-${h.id}`, url: pick.url, width: pick.width, height: pick.height, duration: h.duration,
           creator: h.user, source: h.pageURL, license: 'Pixabay Content License',
           required: false, line: `Video by ${h.user} from Pixabay`,
         };
-      }).filter(Boolean).sort((a, b) => (b.height > b.width) - (a.height > a.width));
+        // the frame's own shape first (there is no way to ask for it); the renderer crops the rest
+      }).filter(Boolean).sort((a, b) => ((b.height > b.width) - (a.height > a.width)) * (W > H ? -1 : 1));
     },
   },
 
   openverse: {
     key: null,
-    async search(q, type, n, cacheDir) {
+    async search(q, type, n, cacheDir, shape) {
+      const [W, H] = FRAME[shape];
       if (type === 'music') {
         const d = await getJson(`${BASES.openverse}/audio/?q=${encodeURIComponent(q)}&license_type=commercial,modification&category=music&mature=false&page_size=${Math.min(20, n * 4)}`, {}, cacheDir);
         // long enough to sit under a whole short (Openverse gives the length in milliseconds)
@@ -189,8 +202,8 @@ const PROVIDERS = {
         });
       }
       if (type !== 'photo') throw new ProviderError('has no video clips');
-      const d = await getJson(`${BASES.openverse}/images/?q=${encodeURIComponent(q)}&license_type=commercial,modification&aspect_ratio=tall&size=large&mature=false&page_size=${Math.min(20, n * 3)}`, {}, cacheDir);
-      return (d.results || []).filter((r) => !r.width || (r.width >= MIN_W * 0.75 && r.height >= MIN_H * 0.75)).map((r) => {
+      const d = await getJson(`${BASES.openverse}/images/?q=${encodeURIComponent(q)}&license_type=commercial,modification&aspect_ratio=${W > H ? 'wide' : 'tall'}&size=large&mature=false&page_size=${Math.min(20, n * 3)}`, {}, cacheDir);
+      return (d.results || []).filter((r) => !r.width || (r.width >= W * 0.75 && r.height >= H * 0.75)).map((r) => {
         const free = ['cc0', 'pdm'].includes(r.license);
         const license = r.license === 'pdm' ? 'Public Domain Mark'
           : `${r.license === 'cc0' ? 'CC0' : `CC ${r.license.toUpperCase()}`} ${r.license_version || ''}`.trim();
@@ -295,6 +308,7 @@ async function search(args) {
   const query = args.positional[1];
   const out = args.out;
   const type = args.type || 'photo';
+  const shape = args.landscape ? 'landscape' : 'portrait';
   const count = Math.min(MAX_COUNT, Math.max(1, Number(args.count || 3)));
   // with --pick-from, more candidates come down than are kept, and the best fits stay
   const pickFrom = type === 'music' ? count : Math.min(MAX_COUNT, Math.max(count, Number(args.pickFrom) || count));
@@ -324,7 +338,7 @@ async function search(args) {
   for (const name of order) {
     let candidates;
     try {
-      candidates = await PROVIDERS[name].search(query, type, pickFrom, cacheDir);
+      candidates = await PROVIDERS[name].search(query, type, pickFrom, cacheDir, shape);
     } catch (e) {
       if (!(e instanceof ProviderError)) throw e;
       problems.push(`${name}: ${e.message}`);
@@ -345,9 +359,10 @@ async function search(args) {
       fs.writeFileSync(path.join(out, file), got.bytes);
       const entry = { file, id: c.id, provider: name, type, width: c.width, height: c.height, duration: c.duration,
                       creator: c.creator, source: c.source, license: c.license, required: c.required, line: c.line, query };
+      if (shape === 'landscape' && type !== 'music') entry.wide = true;
       if (type === 'music') Object.assign(entry, { title: c.title }, rhythm(path.join(out, file)));
-      // below full 1080x1920 it gets upscaled, so it will look soft once the Ken Burns zoom kicks in
-      if (c.width && c.height && (Math.min(c.width, c.height) < MIN_W || Math.max(c.width, c.height) < MIN_H)) entry.soft = true;
+      // smaller than the frame it gets enlarged, so it will look soft once the Ken Burns zoom kicks in
+      if (c.width && c.height && enlarged(c, FRAME[shape]) > 1.02) entry.soft = true;
       credits.push(entry);
       files.push(entry);
     }
@@ -361,7 +376,7 @@ async function search(args) {
     const what = { photo: 'photos', video: 'clips', music: 'tracks' }[type];
     problems.push(candidates.length && !fresh.length
       ? `${name}: every result for "${query}" is already in ${out}; try a different query`
-      : `${name}: no usable ${what} at least ${MIN_W}x${MIN_H} for "${query}"`);
+      : `${name}: no usable ${what}${type === 'music' ? '' : ` at least ${FRAME[shape].join('x')}`} for "${query}"`);
   }
   fail(`No ${type}s downloaded.\n${problems.map((p) => `- ${p}`).join('\n')}\nTry a broader query (a setting or mood, not a specific product).`, 3);
 }

@@ -11,7 +11,7 @@
  *
  * Usage:
  *   node montage.js inspect <folder | files...> --slug <slug> [--out <dir>] [--force]
- *   node montage.js <script.md> [--out <page.html>] [--no-check]
+ *   node montage.js <script.md> [--out <page.html>] [--retake <shot>] [--no-check]
  *   node montage.js frames <clip> [--photo <photo>] [--out <sheet.png>]
  *   node montage.js frames <clip> --every 1 [--out <sheet.png>]
  *
@@ -111,7 +111,9 @@
  * lasts at least its line. A voiceover: plays from voiceover-at under the shots, the music
  * ducked under it, and the shots stretch to cover it (the last one held if they don't). A shot
  * is held longer when its label needs the time to be read.
- * Edit the script and run montage.js again rather than editing the page.
+ * Edit the script and run montage.js again rather than editing the page: [say: ...] lines that say
+ * the same keep their take, wherever their shot has moved, and --retake 3 (or 3,5) voices those
+ * shots' lines again.
  */
 const fs = require('fs');
 const os = require('os');
@@ -122,7 +124,7 @@ const { parseScript } = require('./voice');
 const { prepareVoice, prepareVoiceFiles, meanLuma, launchBrowser } = require('./render');
 const captions = require('./captions');
 const { visualIdentity, applyIdentity } = require('./brand');
-const { parseFrontmatter, sonicIdentity, chooseSound, savedVoice, NO_VOICE_CHOSEN } = require('./compose');
+const { parseFrontmatter, sonicIdentity, chooseSound, savedVoice, voiceLines, NO_VOICE_CHOSEN } = require('./compose');
 const { analyseTrack, alignTrack } = require('./beats');
 const { GENRES } = require('./soundtrack');
 const { asSeen } = require('./footage');
@@ -172,7 +174,7 @@ function parseArgs(argv) {
     const a = argv[i];
     if (a === '--no-check') args.noCheck = true;
     else if (a === '--force') args.force = true;
-    else if (['--out', '--slug', '--photo', '--every'].includes(a)) args[a.slice(2)] = argv[++i];
+    else if (['--out', '--slug', '--photo', '--every', '--retake'].includes(a)) args[a.slice(2)] = argv[++i];
     else if (a === '-h' || a === '--help') args.help = true;
     else args.positional.push(a);
   }
@@ -768,22 +770,9 @@ async function build(args) {
     if (!voiceName) notes.push(NO_VOICE_CHOSEN);
     const voice = voiceName || 'af_heart';
     const speed = String(meta.speed || 1);
-    const prefix = `${slug}-say-`;
-    for (const s of said) s.clipFile = `assets/${prefix}${s.n}.wav`;
-    const fresh = said.every((s) => {
-      const json = path.join(dir, s.clipFile.replace(/\.wav$/, '.json'));
-      if (!fs.existsSync(path.join(dir, s.clipFile)) || !fs.existsSync(json)) return false;
-      const m = JSON.parse(fs.readFileSync(json, 'utf8'));
-      return m.text === s.tags.say && m.voice === voice && String(m.speed) === speed;
-    });
-    if (!fresh) {
-      const tmp = path.join(assets, `.${slug}-say.md`);
-      fs.writeFileSync(tmp, said.map((s) => `${s.n}. ${s.tags.say}`).join('\n') + '\n');
-      console.log(`Voicing ${said.length} line${said.length === 1 ? '' : 's'} with ${voice} (voice.js)...`);
-      const res = run('voice.js', [tmp, '--out', assets, '--voice', voice, '--speed', speed, '--prefix', prefix], { stdio: ['ignore', 'inherit', 'pipe'] });
-      fs.rmSync(tmp, { force: true });
-      if (res.status !== 0) fail(`${(res.stderr || '').trim()}\n\nOr use the user's own recordings: one file per [say: ...] line in assets/, and\n"recordings: assets/${slug}-{n}.m4a" in the frontmatter.`);
-    }
+    const clips = voiceLines(said.map((s) => ({ n: s.n, text: s.tags.say })), { dir, prefix: `${slug}-say-`, voice, speed, retake: args.retake,
+      orElse: `Or use the user's own recordings: one file per [say: ...] line in assets/, and\n"recordings: assets/${slug}-{n}.m4a" in the frontmatter.` });
+    said.forEach((s, i) => { s.clipFile = clips[i]; });
   }
   // a recording with no audible voice in it stops here, by name (every one of them at once)
   let voices;

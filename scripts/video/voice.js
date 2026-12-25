@@ -29,7 +29,8 @@
  *
  * <script> is a text or Markdown file. Numbered lines ("1. ...") become voice-1.wav,
  * voice-2.wav, ...; with no numbered lines, each paragraph is a line. Anything after the
- * first "## " heading is ignored, so notes can follow the script. Each WAV gets a .json next
+ * first "## " heading is ignored, so notes can follow the script, and so are a video script's
+ * [bg: ...] tags and the marks on its *key* and ~wrong~ words. Each WAV gets a .json next
  * to it with its sentences' start and end times, which captions.js uses to time captions.
  *
  * One-time setup, from this folder: `npm install kokoro-js` (about 600 MB, mostly the ONNX
@@ -78,6 +79,10 @@ function parseScript(text) {
   return body.split(/\n\s*\n/).map((p) => p.replace(/^#.*$/gm, '').replace(/\s+/g, ' ').trim()).filter(Boolean)
     .map((t, i) => ({ n: i + 1, text: t }));
 }
+
+// What a line says aloud: without the [tag: ...]s that set its picture or sound, and without the
+// marks on *key* and ~wrong~ words.
+const spoken = (line) => line.replace(/\s*\[(?:[a-z-]+:[^\]]*|sound|staged|ai|facts)\]/gi, '').replace(/([*~])([^\s*~](?:[^*~]*[^\s*~])?)\1/g, '$2').trim();
 
 // 16-bit mono WAV from float samples.
 function wav(samples, rate) {
@@ -432,7 +437,7 @@ async function main() {
   const scriptFile = args.positional[0];
   if (!fs.existsSync(scriptFile)) fail(`No script at ${scriptFile}`);
   if (!args.out) fail('Pass --out <dir> for the voice files (usually the page\'s assets/ folder).');
-  const lines = parseScript(fs.readFileSync(scriptFile, 'utf8')).filter((l) => !args.line || l.n === Number(args.line));
+  const lines = parseScript(fs.readFileSync(scriptFile, 'utf8')).map((l) => ({ n: l.n, text: spoken(l.text) })).filter((l) => l.text && (!args.line || l.n === Number(args.line)));
   if (!lines.length) fail(args.line ? `No line ${args.line} in ${scriptFile}` : `No lines found in ${scriptFile}`);
   const voice = args.voice || DEFAULT_VOICE;
   const profile = voiceboxProfile(voice);

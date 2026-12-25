@@ -134,6 +134,13 @@ function run(args, url) {
     clip.rate === 48000 && Math.abs(clip.samples.length / clip.rate - meta.sentences[1].end) < 0.002 &&
     meta.sentences[0].end < (0.06 * 28) / 1.1 + 0.06, JSON.stringify(meta));
 
+  const tagged = path.join(tmp, 'tagged.md');
+  fs.writeFileSync(tagged, '---\ntitle: x\n---\n1. You lose *money* on it, not ~time~. [bg: tired desk] [cut: whip]\n2. Hi [Name], 2 * 3 * 4 is 24.\n');
+  const before = seen.length;
+  r = await run([tagged, '--out', path.join(tmp, 'tagged'), '--voice', 'voicebox:Maya'], url);
+  const words = seen.slice(before).filter((x) => x.url === '/v1/audio/speech').map((x) => JSON.parse(x.body).input);
+  check('a video script\'s tags and marks are not read aloud, and nothing else goes missing', words.join('|') === 'You lose money on it, not time.|Hi [Name], 2 * 3 * 4 is 24.', words.join('|'));
+
   r = await run(['--audition', path.join(tmp, 'samples'), 'Here is how it works.', '--voices', 'voicebox:Maya,voicebox:Morgan'], url);
   check('auditions Voicebox voices', r.code === 0 && fs.existsSync(path.join(tmp, 'samples', 'voicebox-Maya.wav')) && fs.existsSync(path.join(tmp, 'samples', 'voicebox-Morgan.wav')), r.out);
 

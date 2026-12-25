@@ -8,7 +8,12 @@
  *
  * Usage:
  *   node compose.js <script.md> [--out <page.html>] [--voice af_heart] [--speed 1]
- *                   [--style photo|3d|pixel] [--format portrait|landscape] [--no-media] [--no-check]
+ *                   [--style photo|3d|pixel] [--format portrait|landscape] [--retake <line>]
+ *                   [--no-media] [--new-media] [--no-check]
+ *
+ * To change something, edit the script and run it again. Lines that say the same keep their take,
+ * and a [bg: query] that's the same keeps its picture. --retake 3 (or 3,5) voices those lines again
+ * (a cloned voice reads a line a little differently each time); --new-media looks for other pictures.
  *
  * The script is Markdown: optional frontmatter, then numbered lines, one per scene. A line can
  * end with a background: [bg: a search query] fetches a stock photo for it (media.js), and
@@ -196,8 +201,9 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--no-media') args.noMedia = true;
+    else if (a === '--new-media') args.newMedia = true;
     else if (a === '--no-check') args.noCheck = true;
-    else if (['--out', '--voice', '--speed', '--style', '--format'].includes(a)) args[a.slice(2)] = argv[++i];
+    else if (['--out', '--voice', '--speed', '--style', '--format', '--retake'].includes(a)) args[a.slice(2)] = argv[++i];
     else if (a === '-h' || a === '--help') args.help = true;
     else args.positional.push(a);
   }
@@ -310,21 +316,83 @@ function run(cmd, args, opts = {}) {
   return spawnSync(process.execPath, [path.join(__dirname, cmd), ...args], { encoding: 'utf8', ...opts });
 }
 
-// One stock photo or clip for a query, via media.js. Returns a path relative to the page, or null.
-function fetchBackground(query, assets, type, count = 1, { landscape = false } = {}) {
+// Voices [{ n, text }] with voice.js, into assets/<prefix><n>.wav next to the page, and returns the
+// clips' paths. A line that's there already in this voice keeps its take, even when it has moved to
+// another number: every new take of a cloned voice sounds a little different, and this one may be
+// approved. `retake` ("3" or "3,5") names the lines to voice again anyway.
+function voiceLines(lines, { dir, prefix, voice, speed, retake = '', orElse }) {
+  const assets = path.join(dir, 'assets');
+  const again = String(retake).split(',').map((n) => n.trim()).filter(Boolean).map(Number);
+  const none = again.filter((n) => !lines.some((l) => l.n === n));
+  if (none.length) fail(`--retake ${retake}: there is no voiced line ${none.join(' or ')}. The lines are ${lines.map((l) => l.n).join(', ')}.`);
+  // Kokoro's timing and melody come from the words alone, so a second take is the same reading
+  if (again.length && !/^voicebox:/i.test(voice)) console.log(`Note: ${voice} reads the same words the same way every time. To hear line ${again.join(', ')} differently, change its words or punctuation, or the voice or speed.`);
+  const clips = lines.map((l) => `assets/${prefix}${l.n}.wav`);
+  const takes = [];
+  for (const f of fs.readdirSync(assets)) {
+    if (!f.startsWith(prefix) || !/^\d+\.json$/.test(f.slice(prefix.length))) continue;
+    const wav = path.join(assets, f.replace(/\.json$/, '.wav'));
+    const json = fs.readFileSync(path.join(assets, f), 'utf8');
+    const m = JSON.parse(json);
+    if (m.voice === voice && String(m.speed) === speed && fs.existsSync(wav)) takes.push({ text: m.text, wav, json, sound: fs.readFileSync(wav) });
+  }
+  const left = lines.filter((l, i) => {
+    const clip = path.join(dir, clips[i]);
+    if (again.includes(l.n)) return true;
+    // its own file first: it may be a newer take than a copy under another number
+    const take = takes.find((t) => t.text === l.text && t.wav === clip) || takes.find((t) => t.text === l.text);
+    if (take && take.wav !== clip) {
+      fs.writeFileSync(clip, take.sound);
+      fs.writeFileSync(clip.replace(/\.wav$/, '.json'), take.json);
+    }
+    return !take;
+  });
+  if (!left.length) return clips;
+  const script = path.join(assets, `.${prefix}script.md`);
+  fs.writeFileSync(script, left.map((l) => `${l.n}. ${l.text}`).join('\n') + '\n');
+  const count = `${lines.length} line${lines.length === 1 ? '' : 's'}`;
+  console.log(`Voicing ${left.length === lines.length ? count : `${left.length} of ${count} (the rest keep their takes)`} with ${voice} (voice.js)...`);
+  const res = run('voice.js', [script, '--out', assets, '--voice', voice, '--speed', speed, '--prefix', prefix], { stdio: ['ignore', 'inherit', 'pipe'] });
+  fs.rmSync(script, { force: true });
+  if (res.status !== 0) fail(`${(res.stderr || '').trim()}\n\n${orElse}`);
+  return clips;
+}
+
+// The stock pictures a page made earlier from this script shows, in order, with what each was the
+// answer to (media.js's credits.json): changing one line shouldn't change every other line's picture.
+function stockOn(page, assets) {
+  try {
+    const credits = new Map(JSON.parse(fs.readFileSync(path.join(assets, 'credits.json'), 'utf8')).filter((c) => c.query).map((c) => [c.file, c]));
+    const shown = [...fs.readFileSync(page, 'utf8').matchAll(/class="bg-media" src="assets\/([^"]+)"/g)].map((m) => m[1]);
+    return [...new Set(shown)].filter((f) => credits.has(f) && fs.existsSync(path.join(assets, f))).map((f) => credits.get(f));
+  } catch {
+    return []; // the first time, or nothing fetched
+  }
+}
+
+// Stock photos or clips for a query: the ones the page already had for it (taken out of `had`),
+// then new ones from media.js. Paths relative to the page; fewer, or none, when it can't find any.
+function fetchBackgrounds(query, assets, type, count, { landscape = false, had = [] } = {}) {
+  const files = [];
+  for (const c of [...had]) {
+    if (files.length >= count) break;
+    if (c.query !== query || c.type !== (type === 'video' ? 'video' : 'photo') || !!c.wide !== landscape) continue;
+    files.push(`assets/${c.file}`);
+    had.splice(had.indexOf(c), 1);
+  }
+  const n = count - files.length;
+  if (!n) return files;
   // three candidates for each picture kept, so the one with calm room behind the words wins (fit.js)
-  const res = run('media.js', ['search', query, '--out', assets, '--count', String(count), '--pick-from', String(Math.min(10, count * 3)),
+  const res = run('media.js', ['search', query, '--out', assets, '--count', String(n), '--pick-from', String(Math.min(10, n * 3)),
     ...(landscape ? ['--landscape'] : []), ...(type === 'video' ? ['--type', 'video'] : [])]);
   if (res.status !== 0) {
     console.warn(`Note: no background for "${query}": ${(res.stderr || '').trim().split('\n').slice(-3).join(' ')}`);
-    return count > 1 ? [] : null;
+    return files;
   }
   try {
-    const data = JSON.parse(res.stdout.slice(res.stdout.indexOf('{')));
-    const files = data.files.map((f) => `assets/${f.file}`);
-    return count > 1 ? files : files[0] || null;
+    return files.concat(JSON.parse(res.stdout.slice(res.stdout.indexOf('{'))).files.map((f) => `assets/${f.file}`));
   } catch {
-    return count > 1 ? [] : null;
+    return files;
   }
 }
 
@@ -499,8 +567,11 @@ async function main() {
   // the user's own rigged character in the mascot's place (character.py), from the script or the Visual Identity
   const character = (meta.character || '').trim();
   if (character && styleName !== '3d') console.warn('Note: character: is for style 3d, where it takes the mascot\'s place; ignored.');
-  const slug = slugify(meta.title || path.basename(scriptFile, path.extname(scriptFile)));
-  const page = path.resolve(args.out || path.join(ROOT, 'state', 'videos', `${new Date().toISOString().slice(0, 10)}-${slug}.html`));
+  const scriptName = path.basename(scriptFile, path.extname(scriptFile));
+  const slug = slugify(meta.title || scriptName);
+  // a script saved as <date>-<name>.md gives its page that name, so composing it again on another day writes the same page
+  const pageName = /^\d{4}-\d\d-\d\d-./.test(scriptName) ? scriptName : `${new Date().toISOString().slice(0, 10)}-${slug}`;
+  const page = path.resolve(args.out || path.join(ROOT, 'state', 'videos', `${pageName}.html`));
   const dir = path.dirname(page);
   const assets = path.join(dir, 'assets');
   fs.mkdirSync(assets, { recursive: true });
@@ -523,24 +594,8 @@ async function main() {
     const voice = args.voice || meta.voice || savedVoice() || 'af_heart';
     if (!args.voice && !meta.voice && !savedVoice()) console.warn(`Note: ${NO_VOICE_CHOSEN}`);
     const speed = String(args.speed || meta.speed || 1);
-    const prefix = `${slug}-`;
-    clips = lines.map((l) => `assets/${prefix}${l.n}.wav`);
-    const fresh = lines.every((l, i) => {
-      const json = path.join(dir, clips[i].replace(/\.wav$/, '.json'));
-      if (!fs.existsSync(path.join(dir, clips[i])) || !fs.existsSync(json)) return false;
-      const m = JSON.parse(fs.readFileSync(json, 'utf8'));
-      return m.text === l.text && m.voice === voice && String(m.speed) === speed;
-    });
-    if (!fresh) {
-      const tmp = path.join(assets, `.${slug}-script.md`);
-      fs.writeFileSync(tmp, lines.map((l) => `${l.n}. ${l.text}`).join('\n') + '\n');
-      console.log(`Voicing ${lines.length} lines with ${voice} (voice.js)...`);
-      const res = run('voice.js', [tmp, '--out', assets, '--voice', voice, '--speed', speed, '--prefix', prefix], { stdio: ['ignore', 'inherit', 'pipe'] });
-      fs.rmSync(tmp, { force: true });
-      if (res.status !== 0) {
-        fail(`${(res.stderr || '').trim()}\n\nOr use the user's own recordings: record each line as its own file in assets/ and add\n"recordings: assets/${slug}-{n}.m4a" to the script's frontmatter.`);
-      }
-    }
+    clips = voiceLines(lines, { dir, prefix: `${slug}-`, voice, speed, retake: args.retake,
+      orElse: `Or use the user's own recordings: record each line as its own file in assets/ and add\n"recordings: assets/${slug}-{n}.m4a" to the script's frontmatter.` });
   }
   // every line measured now, so a recording with no audible voice in it stops here, by name
   let voices;
@@ -645,6 +700,8 @@ async function main() {
   }
   let moveN = 0;
   const nextMove = () => edit.moves[moveN++ % edit.moves.length];
+  const had = args.newMedia || args.noMedia ? [] : stockOn(page, assets);
+  const hadN = had.length;
   if (!style.shots) {
     scenes.forEach((s, i) => {
       const start = i === 0 ? 0 : s.start;
@@ -663,12 +720,11 @@ async function main() {
       // the pictures: several listed, several stock results for one query, or one file reframed
       let media = [];
       if (items.length > 1) {
-        media = items.map((q) => (MEDIA_EXT.test(q) ? q : args.noMedia ? null : fetchBackground(q, assets, meta['bg-type'], 1, { landscape })));
+        media = items.map((q) => (MEDIA_EXT.test(q) ? q : args.noMedia ? null : fetchBackgrounds(q, assets, meta['bg-type'], 1, { landscape, had })[0] || null));
       } else if (items.length === 1 && MEDIA_EXT.test(items[0])) {
         media = Array(k).fill(items[0]);
       } else if (items.length === 1 && !args.noMedia) {
-        const found = fetchBackground(items[0], assets, meta['bg-type'], k, { landscape });
-        media = k > 1 ? found : [found];
+        media = fetchBackgrounds(items[0], assets, meta['bg-type'], k, { landscape, had });
         if (!media.length) media = [null];
       } else media = [null];
       for (const m of media) if (m && MEDIA_EXT.test(m) && !fs.existsSync(path.join(dir, m))) console.warn(`Note: background ${m} not found next to the page`);
@@ -695,6 +751,8 @@ async function main() {
       }
     });
   }
+
+  if (hadN > had.length) console.log(`Kept ${hadN - had.length} picture${hadN - had.length === 1 ? '' : 's'} from the last run (--new-media looks for others).`);
 
   // ---- how each picture works as a background (fit.js): soft, dark, no subject, or busy behind the words
   const fitNotes = [];
@@ -878,4 +936,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { parseFrontmatter, sonicIdentity, chooseSound, savedVoice, NO_VOICE_CHOSEN };
+module.exports = { parseFrontmatter, sonicIdentity, chooseSound, savedVoice, voiceLines, NO_VOICE_CHOSEN };

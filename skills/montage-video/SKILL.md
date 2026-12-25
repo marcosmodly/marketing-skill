@@ -269,6 +269,7 @@ command below. `VIDEO` below means `${CLAUDE_PLUGIN_ROOT}/scripts/video`.
    | "different song" | another licensed track in `music:` (send it to listen first) |
    | "add a voiceover" | `[say: ...]` lines and `voice:` (audition first) or `recordings:` |
    | "a man's voice" / "slower voice" | `voice:` another voice, `speed: 0.9` |
+   | "read shot 3 again" | a cloned voice: `node VIDEO/montage.js <script> --retake 3`, which reads it a little differently each time. Kokoro (the free voice) reads the same words the same way, so change the words or the punctuation in `[say:]`. Every other line keeps its take |
    | "change the text", "remove the price" | the label, `hook:`, `price:`, `specs:`, `cta:` |
    | "zoom in on the fireplace" | `[move: push-in focus=62%,48%]`, or `[move: dolly-in focus=62%,48%]` for a move in 3D |
    | "make it feel like a real camera" | 3D moves: `[move: orbit]` on wide rooms, `dolly-in` or `rise` on others (on by default when the depth model is set up) |
