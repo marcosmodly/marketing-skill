@@ -282,7 +282,7 @@ function voiceStrip(bus) {
 
 /** 0 to 1, a hundred times a second: whether someone is speaking, opening just before the words
  *  and holding through the gaps between them, so the music doesn't pump. */
-function speaking(voice) {
+function speaking(voice, back = null) {
   const hop = SR / 100;
   const slots = Math.ceil(voice.L.length / hop);
   const level = new Float32Array(slots);
@@ -297,6 +297,11 @@ function speaking(voice) {
   // eased in over about a tenth of a second and out over half of one
   let v = 0;
   for (let k = 0; k < slots; k++) { v += (on[k] - v) * (on[k] > v ? 0.2 : 0.045); on[k] = v; }
+  // the music's last hit doesn't wait for that: if the talking is over, it's at full level as it lands
+  const hit = back === null ? slots : Math.round(back * 100);
+  if (!level.subarray(Math.min(slots, hit + 2)).some((x) => x > top - 28)) {
+    for (let k = Math.max(0, hit - 4); k < slots; k++) on[k] = Math.min(on[k], Math.max(0, (hit - 1 - k) / 4));
+  }
   return (t) => {
     const x = Math.max(0, Math.min(slots - 1, t * 100));
     const k = Math.floor(x);
@@ -325,12 +330,13 @@ function roomTone(n, level = -58) {
  *
  * Returns the parts (stems) as they sit in the mix; master(ceiling), which makes the finished sound
  * at `loud` LUFS with no peak over `ceiling` dB, its hits still standing up from the rest; and
- * gain, what master turned the parts up by, in dB.
+ * gain, what master turned the parts up by, in dB. last: when the music's last hit lands, in seconds,
+ * which comes through at full level even right behind the last word.
  */
-function mixdown({ music = null, effects = null, voice = null, tone = null, loud = -14, fade = 0.25 }) {
+function mixdown({ music = null, effects = null, voice = null, tone = null, last = null, loud = -14, fade = 0.25 }) {
   const n = (music || effects || voice).L.length;
   const stems = {};
-  const talk = voice ? speaking(voice) : null;
+  const talk = voice ? speaking(voice, last) : null;
   if (voice) { stems.voice = copy(voice); levelTo(stems.voice, -18); }
   if (music) {
     stems.music = copy(music);

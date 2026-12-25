@@ -5,7 +5,9 @@
  * clips, and recordings: each builds its page, the page passes its own layout check, a stretch of it
  * renders with a picture, and its soundtrack comes out at the right level. For film.js, also that the
  * cuts are on the beat and on a frame, that a full stop is silent, and that the list of edits is right.
- *   node scripts/ci/smoke_build.js [part ...]     # film, compose, montage, cut, card, clips (default: all)
+ * And with a Visual Identity and a Sonic Identity filled in (in a copy of the plugin, never in this one),
+ * that each video ends on the brand's card, on the beat, with the music's last hit on the cut to it.
+ *   node scripts/ci/smoke_build.js [part ...]     # film, compose, montage, cut, card, clips, brand (default: all)
  * The parts don't share anything, so several can run at once.
  */
 const fs = require('fs');
@@ -81,7 +83,7 @@ const parts = {
     check('film.js: typing goes forward and takes the time it has', keys.length === 18 && keys[0] === 0 && keys.every((t, i) => !i || t > keys[i - 1]) && Math.abs(keys[17] - 2) < 0.01, keys.join(' '));
     for (const [list, why] of [
       ['1. Hello there. [loud]', 'an unknown tag'], ['1. Hello. [screen: nothing.png]', 'a missing file'], ['1. [push: sideways] Hello.', 'a push that goes nowhere'],
-      ['1. Hello. [sfx: kazoo]', 'an unknown sound'], ['no shots here', 'a list with no shots'],
+      ['1. Hello. [sfx: kazoo]', 'an unknown sound'], ['', 'a list with no shots'],
     ]) {
       write('film/bad.md', `---\ntitle: Bad\n---\n${list}\n`);
       const r = tool('film.js', 'film/bad.md', '--no-check');
@@ -146,15 +148,15 @@ bpm: 112
     picture('assets/street.png', '1200x1600', 120);
     for (const [name, more] of [['photo', ''], ['pixel', 'style: pixel\n']]) {
       write(`${name}.md`, `---\ntitle: late invoices\nhook: you lose money here\ncta: one habit a week\nrecordings: assets/take-{n}.wav\nmusic: lofi\n${more}---\n1. Most freelancers lose *money* on late invoices. ${more ? '' : '[bg: assets/desk.png]'}\n2. Send it the day the work ends. ${more ? '' : '[bg: assets/street.png]'}\n3. Follow for one habit a week. ${more ? '' : '[bg: assets/desk.png]'}\n`);
-      const r = tool('compose.js', `${name}.md`, '--no-media', '--no-check');
-      if (check(`compose.js: a ${name} page builds from a script and three takes`, r.status === 0 && fs.existsSync(at(`${name}.html`)), said(r))) works(`compose.js (${name})`, `${name}.html`, [0.5, 1.3]);
+      const r = tool('compose.js', `${name}.md`, '--out', `${name}.html`, '--no-media', '--no-check');
+      if (check(`compose.js: a ${name} page builds from a script and three takes`, r.status === 0 && fs.existsSync(at(`${name}.html`)), said(r))) works(`compose.js (${name})`, `${name}.html`, [0, 2.4]);
     }
-    tool('render.js', 'photo.html', 'photo.m4a', '--audio-only');
-    check('compose.js: the voice is captioned', fs.existsSync(at('photo.srt')) && /invoices/.test(fs.readFileSync(at('photo.srt'), 'utf8')));
+    const srt = fs.existsSync(at('photo.srt')) ? fs.readFileSync(at('photo.srt'), 'utf8') : 'no photo.srt';
+    check('compose.js: the first line is captioned, all of it', /Most/.test(srt) && /invoices/.test(srt), srt);
   },
 
   montage() {
-    ['a', 'b', 'c'].forEach((x, i) => picture(`shoot/${x}.jpg`, i === 1 ? '1000x1400' : '1600x1100', i * 100));
+    ['a', 'b', 'c'].forEach((x, i) => picture(`shoot/${x}.jpg`, i === 1 ? '1800x2600' : '3600x2400', i * 100));
     clip('shoot/d.mp4', '720x1280', 5, [[0.5, 1.5], [2, 3.4]]);
     const seen = tool('montage.js', 'inspect', 'shoot', '--slug', 'maple', '--out', '.');
     const list = fs.readdirSync(tmp).find((f) => /-maple\.md$/.test(f));
@@ -178,6 +180,48 @@ bpm: 112
     write('card.md', '---\nvideo: assets/demo.mp4\nhook: Will it *fit*?\nbrand: Acme\ntagline: See it first.\ncta: Try it\nurl: acme.example\n---\n1. 0 [zoom: 100,80,900,506]\n2. 2.5 They *return* it. [anim: pop] [gfx: icon cross 72%,44% @0.4 color=red]\n3. 4.2 - [shake]\n');
     const r = tool('card.js', 'card.md', '--no-check');
     if (check('card.js: the page builds', r.status === 0 && fs.existsSync(at('card.html')), said(r))) works('card.js', 'card.html', [2.2, 3.2]);
+  },
+
+  // the plugin as someone uses it once it's set up: a brand's colors, logo, handle, and hook
+  brand() {
+    const root = path.join(__dirname, '..', '..');
+    fs.mkdirSync(at('plugin/scripts/video'), { recursive: true });
+    for (const f of fs.readdirSync(VIDEO)) if (f.endsWith('.js') || f === 'package.json') fs.copyFileSync(path.join(VIDEO, f), at('plugin/scripts/video', f));
+    for (const dir of ['templates', 'sounds', 'node_modules']) if (fs.existsSync(path.join(VIDEO, dir))) fs.symlinkSync(path.join(VIDEO, dir), at('plugin/scripts/video', dir));
+    const voiceFile = fs.readFileSync(path.join(root, 'references', 'brand-voice.md'), 'utf8')
+      .replace(/## Visual Identity\n[\s\S]*?(?=\n## )/, '## Visual Identity\n- Accent: #2f6fed\n- Background: #0b1020\n- Text: #f5f7ff\n- Font: Space Grotesk\n- Logo: logo.png\n- Handle: @tidewater\n')
+      .replace(/## Sonic Identity\n[\s\S]*?(?=\n## )/, '## Sonic Identity\n- Genre: percussion\n- Tempo: 108 BPM\n- Key: A minor\n- Energy: 4 (of 5)\n- Hook: 1 3 5 6 | 5 3 2 -\n');
+    write('plugin/references/brand-voice.md', voiceFile);
+    picture('logo.png', '400x400', 200);
+    voice('assets/say-1.wav', [[0.2, 1.1], [1.5, 2.3]]);
+    voice('assets/say-2.wav', [[0.2, 1.9]]);
+    picture('assets/desk.png', '1600x2600');
+    picture('assets/street.png', '1600x2600', 120);
+    clip('take.mp4', '1080x1920', 8, [[0.4, 1.8], [3, 4.4], [5.6, 7.2]]);
+    write('say.md', '---\ntitle: late invoices\nhook: you lose money here\nrecordings: assets/say-{n}.wav\n---\n1. Most freelancers lose *money* on late invoices. [bg: assets/desk.png]\n2. Send it the day the work ends. [bg: assets/street.png]\n');
+    write('trip.md', '---\ntitle: harbor day\nkind: product\nhook: one day at the harbor\nvoice: none\ndepth: off\npace: 2 beats\n---\n1. assets/desk.png  Morning\n2. assets/street.png  Noon\n3. assets/desk.png  Night\n');
+    fs.copyFileSync(path.join(VIDEO, 'templates', 'promo.html'), at('promo.html'));
+    write('house.html', fs.readFileSync(at('promo.html'), 'utf8').replace(/(<body[^>]*data-music=")\w+"/, '$1house"').replace(/(<body[^>]*data-duration=")[\d.]+"/, '$124.13"'));
+    const mine = (name, ...args) => run(process.execPath, [at('plugin/scripts/video', name), ...args]);
+    for (const [name, page, r] of [
+      ['compose.js', 'say.html', mine('compose.js', 'say.md', '--out', 'say.html', '--no-media', '--no-check')],
+      ['cut.js', 'talk.html', mine('cut.js', 'take.mp4', '--text', 'We rebuilt invoicing from *scratch*. It took a whole year. Try it this week.', '--hook', 'we rebuilt it', '--page', 'talk.html')],
+      ['montage.js', 'trip.html', mine('montage.js', 'trip.md', '--no-check')],
+      ['brand.js, on a template', 'promo.html', mine('brand.js', 'promo.html')],
+      ['brand.js, on a synthesized style', 'house.html', mine('brand.js', 'house.html')],
+    ]) {
+      const html = fs.existsSync(at(page)) ? fs.readFileSync(at(page), 'utf8') : '';
+      const cardAt = parseFloat((/<div class="endcard[^"]*" style="--in:([\d.]+)s">/.exec(html) || [])[1]);
+      const sound = html && mine('render.js', page, page.replace('.html', '.m4a'), '--audio-only', '--handoff');
+      const file = at(page.replace('.html', '-timeline.json'));
+      const line = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
+      if (!check(`${name}: the video ends on the brand's card, and the music's last hit is on the cut to it`, r.status === 0 && !!line && Math.abs(line.music.end - cardAt) < 0.015 && line.duration - cardAt >= 2, `card at ${cardAt}s, last hit at ${line && line.music.end}s of ${line && line.duration}s; ${said(r)} ${sound && said(sound)}`)) continue;
+      const beat = 60 / line.music.bpm;
+      const off = ((cardAt - line.music.drop) / beat) % 1;
+      check(`${name}: that cut is on the beat`, Math.min(off, 1 - off) * beat < 0.04, `${(Math.min(off, 1 - off) * beat * 1000).toFixed(0)} ms off at ${line.music.bpm} bpm`);
+      const lint = mine('render.js', page, '--check');
+      check(`${name}: the page passes the layout check`, lint.status === 0, said(lint));
+    }
   },
 
   // a clip in a page: it loads, keeps the styles written for a video, and shows the right moment

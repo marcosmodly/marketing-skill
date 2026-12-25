@@ -119,6 +119,7 @@ const { prepareVoice, prepareVoiceFiles } = require('./render');
 const { visualIdentity, applyIdentity } = require('./brand');
 const { analyseTrack, alignTrack } = require('./beats');
 const { SOUNDS, GENRES } = require('./soundtrack');
+const { closing, LOGO } = require('./score');
 const EDIT = require('./edit');
 const LOOK = require('./look');
 const FIT = require('./fit');
@@ -128,7 +129,7 @@ const captions = require('./captions');
 const ROOT = path.resolve(__dirname, '..', '..');
 const LEAD = 0.15; // the first line starts almost at once; the hook is already on screen
 const GAP = 0.35; // a beat between one line ending and the next scene
-const TAIL = 1.2; // after the last line, room for the sonic logo
+const TAIL = 1.2; // after the last line, when there's no music to end (with music, score.js's closing works it out)
 const BOLD_WHOLE = 8; // in the bold look, lines of up to this many words show whole
 // Landscape (16:9): the same page in a 1920x1080 frame, the text low and centered, as YouTube,
 // Reddit, and LinkedIn show it; the 3D shots read the canvas's size and widen their framing.
@@ -613,7 +614,14 @@ async function main() {
     scenes.push({ ...l, clip: clips[i], start: r2(start), voiceAt: r2(voiceAt), length, end: r2(end) });
     t = end;
   });
-  const duration = r2(scenes[scenes.length - 1].voiceAt + scenes[scenes.length - 1].length + TAIL);
+  // the ending: the music's last hit, on the beat and clear of the last word, on the cut to the brand's end
+  // card when there is one (brand.js adds it after this)
+  const identity0 = visualIdentity();
+  const card = !!(identity0 && (identity0.logo || identity0.handle));
+  const said = scenes[scenes.length - 1].voiceAt + scenes[scenes.length - 1].length;
+  const logo = snap && (sound.motif || !GENRES[sound.music]?.recorded) ? LOGO : 0;
+  const duration = r2(snap ? closing({ said, drop, beat, notes: logo, card })
+    : (track && card && track.video.beats.find((b) => b >= said + 0.3 && b < said + TAIL)) || said + TAIL);
   if (track) sound.bpm = track.bpm; // the page's tempo is the track's, so anything on the beat (the mascot's dance) follows it
   scenes[scenes.length - 1].end = duration;
 
@@ -703,7 +711,6 @@ async function main() {
   const bodyClass = (/<body[^>]*\bclass="([^"]*)"/.exec(html.slice(html.indexOf('</head>'))) || [])[1] || 'fyp';
   // the edit's finishing: caption style, grain, vignette, and a color grade (the bold look keeps its own)
   // the look (look.js): its classes and textures, its headline font, and its accent when the brand has none
-  const identity0 = visualIdentity();
   const looked = LOOK.lookClasses(look);
   const headFont = identity0 && identity0.head ? null : look && look.head; // the brand's Headline font wins
   if (headFont) head = head.replace('</head>', `${LOOK.fontLink(look)}</head>`);

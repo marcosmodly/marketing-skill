@@ -168,10 +168,12 @@
   .now { animation: nowIn .5s cubic-bezier(.2,.8,.2,1) 0s both, fadeOut .3s ease-in var(--out, 999s) forwards; }
   @keyframes nowIn { from { transform: scale(1.05); } to { transform: none; } }
 
-  /* the end card brand.js adds: the logo and handle, landing on the sonic logo */
+  /* the end card brand.js adds: the logo and handle, landing with the music's last hit */
   .endcard { position: absolute; left: 90px; right: 150px; top: 330px; bottom: 470px; z-index: 5;
              display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 34px; text-align: center;
-             animation: fadeIn .35s ease-out var(--in, 999s) both; }
+             animation: fadeIn .12s ease-out var(--in, 999s) both; }
+  /* after footage (a filmed take, a montage) it sits on the brand's background, not over the last picture */
+  .endcard.solid::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--bg); }
   .endcard .logo { max-width: 380px; max-height: 300px; object-fit: contain; animation: popIn .55s cubic-bezier(.2,.9,.3,1.25) var(--in, 999s) both; }
   .endcard .handle { font-size: 60px; font-weight: 800; letter-spacing: -1px; animation: riseIn .45s cubic-bezier(.2,.8,.2,1) calc(var(--in, 999s) + .15s) both; }
   .endcard .line { font-size: 44px; font-weight: 700; line-height: 1.2; animation: riseIn .45s cubic-bezier(.2,.8,.2,1) calc(var(--in, 999s) + .3s) both; }

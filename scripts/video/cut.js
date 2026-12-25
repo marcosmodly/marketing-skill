@@ -51,13 +51,17 @@ const captions = require('./captions');
 const { probeDuration } = require('./render');
 const { keepColor } = require('./footage');
 const { sonicIdentity, chooseSound } = require('./compose');
+const { GENRES } = require('./soundtrack');
 const { visualIdentity, applyIdentity } = require('./brand');
 const EDIT = require('./edit');
 const LOOK = require('./look');
 const GFX = require('./graphics');
 
 const TEMPLATE = path.join(__dirname, 'templates', 'narrated.html');
-const TAIL = 1.2; // after the take ends, room for the sonic logo
+// after the take ends: its last frame held, pushing in, while the music's last hit rings (with the brand's
+// end card, the cut to it comes instead). Longer when there's a hook to close on.
+const TAIL = 1.3;
+const TAIL_WITH_HOOK = 2;
 
 function fail(message) {
   console.error(message);
@@ -145,6 +149,15 @@ function jumpZoomCss(bounds, length, zoom) {
   return `<style>\n  /* the dynamic zoom on the jump cuts (cut.js): a new framing at every cut */\n  @keyframes jumpZoom {\n    ${frames.join('\n    ')}\n  }\n</style>\n`;
 }
 
+// The end of a take without an end card: its last frame stays, darker and pushing in, so it reads as a
+// held moment under the call to action and not as a player that has stalled.
+const HOLD_CSS = `<style>
+  /* the last frame, held while the music's last hit rings (cut.js) */
+  .hold { position: absolute; inset: 0; animation: hold var(--dur) cubic-bezier(.1,.7,.2,1) var(--in) both; }
+  @keyframes hold { from { transform: none; filter: none; } 25% { filter: brightness(.7) saturate(.85); } to { transform: scale(1.07); filter: brightness(.62) saturate(.8); } }
+</style>
+`;
+
 // Where a b-roll cutaway goes: "file@6.2+2" or "file@a phrase+2.5", against the timed words.
 function placeBroll(spec, words, length) {
   const m = /^\s*([^@]+?)\s*@\s*(.+?)\s*(?:\+\s*([\d.]+)\s*s?)?\s*$/.exec(spec);
@@ -171,13 +184,21 @@ function writePage(page, clipSrc, length, args, { bounds = [], words = [] } = {}
   const defaults = {};
   for (const m of /<body([^>]*)>/.exec(html.slice(html.indexOf('</head>')))[1].matchAll(/data-([\w-]+)="([^"]*)"/g)) defaults[m[1]] = m[2];
   const id = sonicIdentity();
-  const sound = chooseSound(defaults, id, { quieter: 1 });
+  const sound = chooseSound(defaults, id, { quieter: 1, onBeat: true });
   const look = LOOK.resolveLook({ look: args.look, motion: args.motion });
   const edit = EDIT.resolveStyle({ edit: args.edit || (look ? look.edit : 'ugc'), 'hook-fx': args.hookFx, punch: args.punch, motion: args.motion }, sound, look);
   if (edit.hook === 'montage') edit.hook = 'zoom'; // one take, so no burst of other pictures
-  const duration = r2(length + TAIL);
   // the look's classes, textures, headline font, and accent (the brand's own win over it)
   const id0 = visualIdentity();
+  // the ending: the music's last hit lands as the take ends, on the cut to the end card or on the held frame
+  const card = !!(id0 && (id0.logo || id0.handle));
+  const plays = GENRES[sound.music];
+  const tail = card ? 0 : plays && (sound.motif || !plays.recorded) ? TAIL_WITH_HOOK : TAIL;
+  const duration = r2(length + tail);
+  // and the beat comes in a whole number of beats before that, about two seconds in
+  const beat = 60 / (parseFloat(sound.bpm) || 112);
+  const wanted = Math.min(2, length / 3);
+  const drop = Math.max(0, length - Math.round((length - wanted) / beat) * beat);
   const looked = LOOK.lookClasses(look);
   const headFont = id0 && id0.head ? null : look && look.head;
   if (headFont) head = head.replace('</head>', `${LOOK.fontLink(look)}</head>`);
@@ -185,7 +206,7 @@ function writePage(page, clipSrc, length, args, { bounds = [], words = [] } = {}
     ...looked.classes, headFont ? 'has-head' : ''].filter(Boolean))].join(' ');
   const vars = [...(edit.grade && !args.bold ? [`--grade: ${edit.grade}`] : []), ...(headFont ? looked.vars : []),
     ...LOOK.accentVars(look, id0)];
-  const attrs = [`class="fyp${args.bold ? ' bold' : ''}${fx ? ` ${fx}` : ''}"`, `data-duration="${duration}"`, `data-drop="${Math.min(2, r2(length / 3))}"`, `data-edit="${edit.name}"`,
+  const attrs = [`class="fyp${args.bold ? ' bold' : ''}${fx ? ` ${fx}` : ''}"`, `data-duration="${duration}"`, `data-drop="${r2(drop)}"`, ...(card ? [] : [`data-end="${r2(length)}"`]), `data-edit="${edit.name}"`,
     ...(look ? [`data-look="${look.name}"`] : []), ...(vars.length ? [`style="${vars.join('; ')}"`] : []),
     ...['music', 'bpm', 'key', 'mode', 'energy', 'motif'].filter((k) => sound[k] !== undefined).map((k) => `data-${k}="${esc(String(sound[k]))}"`)].join(' ');
   // the dynamic zoom: a new framing at every jump cut (not in the clean edit)
@@ -193,6 +214,7 @@ function writePage(page, clipSrc, length, args, { bounds = [], words = [] } = {}
   if (zoom) head = head.replace('</head>', `${jumpZoomCss(bounds, length, zoom)}</head>`);
   const [fx0, fy0] = String(args.focus || '50%,32%').split(',').map((v) => v.trim());
   const takeKb = zoom ? `--kb:jumpZoom; --dur:${r2(length)}s` : `--kb:none; --dur:${duration}s`;
+  if (tail) head = head.replace('</head>', HOLD_CSS + '</head>');
   const parts = [];
   const hookFx = { glitch: 'hk-glitch', shake: 'hk-shake', bounce: 'hk-bounce' }[edit.hook] || '';
   if (args.hook) {
@@ -248,7 +270,7 @@ function writePage(page, clipSrc, length, args, { bounds = [], words = [] } = {}
     const g = GFX.parse(line);
     if (g.error) { notes.push(g.error); continue; }
     if (g.word && !words.length) { notes.push(`gfx "${g.spec}" is timed to "${g.word}", so it needs --text (or give it @seconds)`); continue; }
-    const placed = GFX.place(g, { base: 0, words, end: length + TAIL });
+    const placed = GFX.place(g, { base: 0, words, end: duration });
     if (placed.error) notes.push(placed.error);
     else gfx.push(placed);
   }
@@ -266,7 +288,7 @@ ${head}
 <body ${attrs}>
 ${camOpen}
   <!-- the take, the whole video long; a light scrim so the captions read without hiding faces -->
-  <div class="bg now" style="--in:0s; ${takeKb}; --shade:.12"><video class="bg-media" id="take" src="${esc(clipSrc)}" data-audio data-loop="false" style="transform-origin: ${esc(fx0)} ${esc(fy0 || '32%')}"></video></div>
+  ${tail ? `<div class="hold" style="--in:${r2(length)}s; --dur:${tail}s">` : ''}<div class="bg now" style="--in:0s; ${takeKb}; --shade:.12"><video class="bg-media" id="take" src="${esc(clipSrc)}" data-audio data-loop="false" style="transform-origin: ${esc(fx0)} ${esc(fy0 || '32%')}"></video></div>${tail ? '</div>' : ''}
 ${brollHtml ? `${brollHtml}\n` : ''}  </div>
 ${gfxHtml}${overlays.length ? `${overlays.join('\n')}\n` : ''}${cues.length ? `${cues.join('\n')}\n` : ''}${corners}
 
@@ -276,7 +298,7 @@ ${parts.join('\n')}
 </body>
 </html>
 `;
-  const branded = id0 ? applyIdentity(doc, id0, { pageDir: path.dirname(page) }) : { html: doc, changes: [], problems: [] };
+  const branded = id0 ? applyIdentity(doc, id0, { pageDir: path.dirname(page), solid: true, onBeat: false }) : { html: doc, changes: [], problems: [] };
   fs.writeFileSync(page, branded.html);
   return { duration, sound, identity: !!id, look: branded, edit, brolls, gfx, notes, zoom, lookName: look ? `${look.name}: ${look.about}` : '' };
 }

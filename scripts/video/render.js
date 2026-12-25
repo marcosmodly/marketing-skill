@@ -1041,6 +1041,8 @@ async function readPage(page) {
     // when the picture changes, so the recorded styles can pick a tempo that catches the cuts
     // (data-cut: the cut itself, for a shot that's already on its way in before it)
     const cuts = [...new Set([...document.querySelectorAll('.scene, .bg')].map((el) => (el.dataset.cut ? parseFloat(el.dataset.cut) : toSeconds(el.style.getPropertyValue('--in')))).filter((t) => t > 0.05))].sort((a, b) => a - b);
+    const endCard = document.querySelector('body > .endcard');
+    const card = (endCard && toSeconds(endCard.style.getPropertyValue('--in'))) || undefined;
     const d = document.body.dataset;
     const num = (v) => (v !== undefined && v !== '' ? parseFloat(v) : undefined);
     // spoken lines: one take on <body>, and/or one clip per element at its --voice (or --in) time
@@ -1098,6 +1100,7 @@ async function readPage(page) {
       duration: num(d.duration),
       drop: num(d.drop),
       end: num(d.end),
+      card, // the brand's end card (brand.js), which the music's last hit lands on
       // pixel art moves in whole steps, and a page drawn on a canvas knows its own blur (and is
       // slow to draw many times over), so those are left sharp unless they ask
       blur: d.blur ? d.blur !== 'off' : !document.body.classList.contains('pixel') && !document.querySelector('canvas'),
@@ -1506,7 +1509,7 @@ function voiceTrack(clips, duration) {
       bus.R[from + i] += line.R[i];
     }
   }
-  return { bus, problems };
+  return { bus, problems, end: Math.min(duration, Math.max(0, prevEnd)) };
 }
 
 // Watches the page move, so its sounds can go with it. For a whoosh or a swish, finds what is
@@ -1664,8 +1667,8 @@ function writeSoundtrack(settings, duration, tmp, videoOnly, out, { stems = fals
   const licensed = settings.musicFile ? licensedTrack(settings.musicFile, settings.musicStart, duration, settings.musicAt) : null;
   const voices = settings.voiceClips || [];
   if (licensed) desk.levelTo(hushed(licensed.bus, settings.hush), -18);
-  const built = buildSoundtrack(settings.cues, { ...settings, music: licensed ? 'none' : settings.music, under: licensed?.bus, duration });
   const voice = voices.length ? voiceTrack(voices, duration) : null;
+  const built = buildSoundtrack(settings.cues, { ...settings, music: licensed ? 'none' : settings.music, under: licensed?.bus, said: voice?.end, duration });
   for (const p of [...built.notes, ...(licensed?.problems || []), ...(voice?.problems || [])]) console.warn(`Warning: ${p}`);
   if (built.silent && !licensed && !voice) {
     if (videoOnly) muxSilence(videoOnly, out);
@@ -1674,7 +1677,7 @@ function writeSoundtrack(settings, duration, tmp, videoOnly, out, { stems = fals
   }
   const music = licensed ? licensed.bus : built.music;
   const tone = music && !licensed && kitReady() ? desk.roomTone(Math.floor(duration * SAMPLE_RATE)) : null;
-  const mix = desk.mixdown({ music, effects: built.effects, voice: voice?.bus, tone, loud: TARGET_LUFS });
+  const mix = desk.mixdown({ music, effects: built.effects, voice: voice?.bus, tone, last: built.plan?.end, loud: TARGET_LUFS });
   // a part is cut out of the finished mix, so it sounds as it does in the whole video
   const [a, b] = (part || [0, duration]).map((t) => Math.round(t * SAMPLE_RATE));
   const cut = (bus) => (part ? { ...bus, L: bus.L.subarray(a, b), R: bus.R.subarray(a, b) } : bus);

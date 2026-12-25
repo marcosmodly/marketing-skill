@@ -10,8 +10,9 @@
  *   node brand.js <page.html> [--endcard | --no-endcard]
  *   node brand.js --show                     # the Visual Identity it finds, and its contrast
  *
- * Running it again replaces what it added before. The end card adds 1.6 seconds after the
- * video's last scene. It goes on marketing and narrated pages by default, not on everyday
+ * Running it again replaces what it added before. The end card adds 2.2 seconds after the
+ * video's last scene, which is held to the next beat of the page's own music so that the cut to the
+ * card is on it. It goes on marketing and narrated pages by default, not on everyday
  * posts (they loop better without one); --endcard and --no-endcard override that.
  * compose.js applies it on its own, and montage.js applies a client's (state/clients/<slug>.md,
  * the same sections) with their contact lines and fine print on the card.
@@ -32,11 +33,12 @@
  */
 const fs = require('fs');
 const path = require('path');
+const { GENRES } = require('./soundtrack');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-// The end card is added after the video's own end, so nothing is cut short. The sonic logo
-// lands a second before the (new) end, while the card is up.
-const ENDCARD_SECONDS = 1.6;
+// The end card is added after the video's own end, so nothing is cut short. The music's last hit
+// lands on the cut to it (score.js, landing) and rings out while it's up.
+const ENDCARD_SECONDS = 2.2;
 
 function fail(message) {
   console.error(message);
@@ -151,10 +153,24 @@ function onBody(html, edit) {
   return html.slice(0, at) + html.slice(at).replace(/<body([^>]*)>/, (m, attrs) => `<body${edit(attrs)}>`);
 }
 
+// The first beat of the page's music at or after a time, when its tempo is known and it's under half a
+// second away: where the cut to the end card, and the music's last hit with it, belongs.
+function nextBeat(attrs, time) {
+  const value = (name) => (new RegExp(`data-${name}="([^"]*)"`).exec(attrs) || [])[1];
+  const style = GENRES[value('music')];
+  const bpm = parseFloat(value('bpm')) || (style && !style.recorded ? style.bpm : NaN);
+  if (!style || !(bpm > 0) || value('music-src') || value('end')) return time;
+  const beat = 60 / bpm;
+  const drop = parseFloat(value('drop')) || 0;
+  const t = drop + Math.ceil((time - drop) / beat - 0.05) * beat;
+  return t > drop && t - time < 0.5 ? +t.toFixed(2) : time;
+}
+
 // Applies the identity to the page's HTML. Returns { html, changes, problems }.
 // lines: contact lines under the handle (a name, a phone number, a website); fine: small print
-// (a brokerage and license number); seconds: how long the card stays up.
-function applyIdentity(html, id, { pageDir = '.', endcard, lines = [], fine = '', seconds = ENDCARD_SECONDS } = {}) {
+// (a brokerage and license number); seconds: how long the card stays up; solid: on a ground of its own,
+// for a card that follows footage; onBeat: whether the last scene may be held to the next beat first.
+function applyIdentity(html, id, { pageDir = '.', endcard, lines = [], fine = '', seconds = ENDCARD_SECONDS, solid = false, onBeat = true } = {}) {
   const changes = [];
   const problems = contrastProblems(id);
   // what an earlier run added
@@ -240,7 +256,7 @@ function applyIdentity(html, id, { pageDir = '.', endcard, lines = [], fine = ''
   const everyday = body && /class="[^"]*\bfyp\b/.test(body[1]) && !/class="say auto"/.test(html);
   const wantCard = endcard ?? !everyday;
   if (wantCard && (id.logo || id.handle || lines.length || fine) && duration > 2) {
-    const at = duration;
+    const at = onBeat ? nextBeat(body[1], duration) : duration;
     const logo = id.logo ? placeFile(id.logo, pageDir, 'logo') : null;
     if (id.logo && !logo) problems.push(`logo ${id.logo} not found; the end card shows the handle only`);
     const parts = [];
@@ -253,11 +269,12 @@ function applyIdentity(html, id, { pageDir = '.', endcard, lines = [], fine = ''
       let cleared = false;
       html = html.replace(/<div class="scene([^"]*)">(?![\s\S]*<div class="scene[^"]*">)/, (m, cls) => {
         cleared = true;
-        return `<div class="scene${cls}" style="--out:${(at - 0.1).toFixed(2)}s" data-brand-out>`;
+        // gone by the time the logo lands on the same ground; a card with its own covers it, so that's a cut
+        return `<div class="scene${cls}" style="--out:${(solid ? at : at - 0.3).toFixed(2)}s" data-brand-out>`;
       });
-      const total = +(duration + seconds).toFixed(2);
+      const total = +(at + seconds).toFixed(2);
       html = onBody(html, (attrs) => `${attrs.replace(/data-duration="[\d.]+"/, `data-duration="${total}"`)} data-brand-base="${duration}"`);
-      const card = `  <!-- brand:endcard -->\n  <div class="endcard" style="--in:${at}s">${parts.join('')}</div>\n  <!-- /brand:endcard -->`;
+      const card = `  <!-- brand:endcard -->\n  <div class="endcard${solid ? ' solid' : ''}" style="--in:${at}s">${parts.join('')}</div>\n  <!-- /brand:endcard -->`;
       html = html.replace(/\n<\/body>/, `\n${card}\n</body>`);
       const shown = [logo && 'logo', id.handle && 'handle', lines.length && `${lines.length} contact line${lines.length > 1 ? 's' : ''}`, fine && 'fine print'].filter(Boolean);
       changes.push(`end card from ${at}s, making the video ${total}s (${shown.join(', ')})${cleared ? '' : '; no open last scene found, so it overlays the last frame'}`);

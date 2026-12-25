@@ -1087,7 +1087,7 @@ ${scenes.join('\n\n')}${voiceover ? `
   const seconds = r2(clamp(longest / READ_WPS + 1.3, 2.5, 4.5));
   if (words(fine) > 14) notes.push(`the fine print is ${words(fine)} words; it gets ${seconds}s on the end card, so keep it short or put the rest in the caption`);
   const branded = look || lines.length || fine
-    ? applyIdentity(doc, look || {}, { pageDir: dir, lines, fine, seconds })
+    ? applyIdentity(doc, look || {}, { pageDir: dir, lines, fine, seconds, solid: true })
     : { html: doc, changes: [], problems: [] };
   fs.writeFileSync(page, branded.html);
   const total = parseFloat((/<body[^>]*data-duration="([\d.]+)"/.exec(branded.html.slice(branded.html.indexOf('</head>'))) || [])[1]) || duration;

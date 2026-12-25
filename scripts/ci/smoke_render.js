@@ -3,9 +3,11 @@
 /*
  * Checks what render.js makes, by rendering small pages and measuring the files: the colors on the
  * page are the colors in the video, fast movement is blurred and still frames aren't, a cut stays a
- * cut, the recorded music and effects play and land where the picture does, the mix keeps its level
- * with a voice, with a licensed track, and with neither, and the stems add up.
- *   node scripts/ci/smoke_render.js [part ...]     # picture, music, effects, mix (default: all of them)
+ * cut, the recorded music and effects play and land where the picture does, every style of music ends
+ * on its beat or on the brand's end card, the mix keeps its level with a voice, with a licensed track,
+ * and with neither, and the stems add up.
+ *   node scripts/ci/smoke_render.js [part ...]     # picture, music, endings, effects, mix (default: all)
+ * The parts don't share anything, so several can run at once.
  */
 const fs = require('fs');
 const os = require('os');
@@ -13,7 +15,8 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const VIDEO = path.join(__dirname, '..', 'video');
-const { STYLES, buildScore } = require(path.join(VIDEO, 'score'));
+const { STYLES, buildScore, closing } = require(path.join(VIDEO, 'score'));
+const { GENRES, buildSoundtrack } = require(path.join(VIDEO, 'soundtrack'));
 const { playFoley, RECORDED } = require(path.join(VIDEO, 'foley'));
 const { index, takes, ready } = require(path.join(VIDEO, 'kit'));
 const { probe, colorOf } = require(path.join(VIDEO, 'footage'));
@@ -114,6 +117,48 @@ const parts = {
       const [opening, after, tail] = [slice(0, 3), slice(5, 9), slice(13.5, 14)];
       check(`${style} plays at its level, builds, and rings out`, Math.abs(lufs + 18) < 1 && s.bpm >= low && s.bpm <= high && after > opening + 1.5 && !(tail > after - 6),
         `${lufs.toFixed(1)} LUFS at ${s.bpm} bpm; opening ${opening.toFixed(1)}, after the drop ${after.toFixed(1)}, the last half second ${tail.toFixed(1)}`);
+    }
+  },
+
+  // the last hit: on the beat, or on the cut to the brand's end card, with the sonic logo (the hook's first
+  // three notes, then home) leading into it, or after it when somebody talks right up to it
+  endings() {
+    const motif = '1 3 5 6 | 5 3 2 -';
+    const power = (bus, from, to) => {
+      let sum = 0;
+      for (let i = Math.round(from * 48000); i < Math.round(to * 48000); i++) sum += bus.L[i] ** 2 + bus.R[i] ** 2;
+      return 10 * Math.log10(sum / ((to - from) * 96000) + 1e-12);
+    };
+    for (const style of Object.keys(GENRES)) {
+      const play = (opts) => buildSoundtrack([], { music: style, motif, drop: 2, cues: [], hits: [], cuts: [], ...opts });
+      const open = play({ duration: 11 });
+      const carded = play({ duration: 13.2, card: 11.02 });
+      const beat = 60 / open.plan.bpm;
+      const off = Math.abs((open.plan.end - 2) / beat - Math.round((open.plan.end - 2) / beat)) * beat;
+      check(`${style} ends on a beat, with room to ring, and on the end card when there is one`, off < 0.01 && open.plan.end <= 10.2 && Math.abs(carded.plan.end - 11.02) < 0.01,
+        `${(off * 1000).toFixed(0)} ms off the beat at ${open.plan.end.toFixed(2)}s of 11; ${carded.plan.end.toFixed(3)}s for the card at 11.02`);
+      const over = [open, carded].map(({ music, plan }) => power(music, plan.end, plan.end + 0.35) - power(music, plan.end - 6 * beat, plan.end - 2 * beat));
+      const rung = power(carded.music, 12.6, 12.9) - power(carded.music, 11.02, 11.37);
+      check(`${style}'s last hit is its loudest moment, and it rings out`, Math.min(...over) > 1 && rung < -8, `${over.map((x) => x.toFixed(1)).join(' and ')} dB over the bars before; ${rung.toFixed(1)} dB by the end`);
+      if (!STYLES[style]) continue;
+      // the notes, as steps of the key above home
+      const { notes, bpm, end } = carded.plan;
+      const tonic = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[STYLES[style].key];
+      const third = STYLES[style].mode === 'major' ? 4 : 3;
+      const near = (t) => notes.filter((n) => n.note !== undefined && Math.abs(n.time - t) < 0.12 * (60 / bpm)).map((n) => (Math.round(n.note) - tonic + 120) % 12);
+      const late = STYLES[style].swing ? 0.15 * (60 / bpm) : 0; // a swung eighth
+      const heard = [0, 1, 2, 3].map((i) => near(end - (3 - i) * (30 / bpm) + (i % 2 ? 0 : late) * (i < 3 ? 1 : 0)));
+      check(`${style} plays the hook's first notes into it, and home`, [0, third, 7, 0].every((step, i) => heard[i].includes(step)), heard.map((x) => x.join(',')).join(' | '));
+      const last = notes.filter((n) => n.note !== undefined && Math.abs(n.time - end) < 0.03).map((n) => (Math.round(n.note) - tonic + 120) % 12);
+      check(`${style}'s last chord is home`, last.length > 1 && last.every((step) => [0, third, 7, 2, 9, 10, 11].includes(step)) && last.includes(0), last.join(','));
+    }
+    // a narrated video is made long enough for that: clear of the last word, on the beat
+    for (const [said, bpm, card] of [[7.05, 104, false], [7.05, 104, true], [12.4, 126, true], [30.31, 76, false]]) {
+      const [drop, beat] = [2.8, 60 / bpm];
+      const length = closing({ said, drop, beat, notes: 3, card });
+      const hit = card ? length : length - 1.3;
+      const k = (hit - drop) / beat;
+      check(`a voice that stops at ${said}s leaves the ending its room at ${bpm} bpm`, Math.abs(k - Math.round(k)) < 1e-6 && hit - 1.5 * beat >= said - 0.12 && hit - said < 2.6 * beat + 0.31, `the last hit is ${(hit - said).toFixed(2)}s after the last word`);
     }
   },
 
