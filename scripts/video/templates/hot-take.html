@@ -140,8 +140,8 @@
 
   /* background media: one photo or clip per scene, behind the text (see promo.html) */
   .bg { position: absolute; inset: 0; overflow: hidden; isolation: isolate; background: #000;
-        animation: fadeIn .45s ease-out var(--in) both, fadeOut .45s ease-in var(--out, 999s) forwards; }
-  .bg.now { animation: fadeOut .45s ease-in var(--out, 999s) forwards; }
+        animation: fadeIn .45s ease-out var(--in) both, fadeOut .45s ease-in var(--out, 999s) forwards, var(--leave, none); }
+  .bg.now { animation: fadeOut .45s ease-in var(--out, 999s) forwards, var(--leave, none); }
   .bg:empty { display: none; }
   .bg-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0;
               object-position: var(--ox, 50%) var(--oy, 50%); transform-origin: var(--fx, 50%) var(--fy, 50%);
@@ -412,25 +412,29 @@
   /* transitions: a class on the incoming .bg slot (a crossfade is the default). Under all but
      the crossfade, the outgoing slot stays until the incoming one covers it: give it an --out of
      at least the incoming --in plus the transition's length (edit.js slotTimes does). */
-  .bg.t-cut   { animation: fadeIn .01s linear var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
-  .bg.t-slide { animation: slideBg .5s cubic-bezier(.7,0,.25,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
-  .bg.t-zoom  { animation: zoomBg .5s cubic-bezier(.2,.8,.2,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
-  .bg.t-wipe  { animation: wipeBg .6s cubic-bezier(.7,0,.25,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
-  /* a whip pan: the next picture flies in sideways, blurred with the speed */
-  .bg.t-whip  { animation: whipBg .32s cubic-bezier(.6,0,.2,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
+  .bg.t-cut   { animation: fadeIn .01s linear var(--in) both, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
+  .bg.t-slide { animation: slideBg .5s cubic-bezier(.7,0,.25,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
+  .bg.t-zoom  { animation: zoomBg .5s cubic-bezier(.2,.8,.2,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
+  .bg.t-wipe  { animation: wipeBg .6s cubic-bezier(.7,0,.25,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
+  /* a whip pan: the camera turns from one picture to the next. Both slots move as one strip, so
+     give the outgoing one class o-whip and --go, the incoming one's --in (edit.js leaving) */
+  .bg.t-whip  { animation: whipBg .4s cubic-bezier(.86,0,.14,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
   /* a punch-in cut: a hard cut that lands zoomed in and snaps back */
-  .bg.t-punch { animation: fadeIn .01s linear var(--in) both, punchBg .32s cubic-bezier(.2,.8,.2,1) var(--in) forwards, fadeOut .01s linear var(--out, 999s) forwards; }
+  .bg.t-punch { animation: fadeIn .01s linear var(--in) both, punchBg .32s cubic-bezier(.2,.8,.2,1) var(--in) forwards, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
   /* a glitch: the next picture tears in, in slices, its colors split (the RGB split filter is added by the script in <head>) */
-  .bg.t-glitch { animation: fadeIn .01s linear var(--in) both, glitchBg .42s steps(1, end) var(--in) forwards, fadeOut .01s linear var(--out, 999s) forwards; }
-  .bg.t-spin  { animation: spinBg .5s cubic-bezier(.2,.8,.2,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
-  .bg.t-blur  { animation: blurBg .5s ease-out var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
+  .bg.t-glitch { animation: fadeIn .01s linear var(--in) both, glitchBg .42s steps(1, end) var(--in) forwards, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
+  .bg.t-spin  { animation: fadeIn .01s linear var(--in) both, spinBg .36s cubic-bezier(.1,.5,.3,1) var(--in) forwards, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
+  .bg.t-blur  { animation: blurBg .5s ease-out var(--in) both, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
   /* a mask: the next picture opens out of a circle at --mx/--my */
-  .bg.t-mask  { animation: maskBg .55s cubic-bezier(.6,0,.3,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
-  .bg.t-leak  { animation: fadeIn .5s ease-out var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
+  .bg.t-mask  { animation: maskBg .55s cubic-bezier(.6,0,.3,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
+  .bg.t-leak  { animation: fadeIn .5s ease-out var(--in) both, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
+  .bg.o-whip  { --leave: whipAway .4s cubic-bezier(.86,0,.14,1) var(--go) forwards; }
+  .bg.o-spin  { --leave: spinAway .22s cubic-bezier(.6,0,.9,.6) var(--go) forwards; }
   @keyframes slideBg { from { transform: translateX(100%); } to { transform: none; } }
   @keyframes zoomBg  { from { opacity: 0; transform: scale(1.3); } to { opacity: 1; transform: none; } }
   @keyframes wipeBg  { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
-  @keyframes whipBg  { from { translate: 100% 0; filter: blur(30px); } 65% { filter: blur(12px); } to { translate: 0 0; filter: none; } }
+  @keyframes whipBg  { from { translate: 100% 0; } to { translate: 0 0; } }
+  @keyframes whipAway { to { translate: -100% 0; } }
   @keyframes punchBg { from { scale: 1.24; } to { scale: 1; } }
   @keyframes glitchBg {
     0%   { filter: url(#fx-rgb); translate: -5% 0; clip-path: inset(8% 0 58% 0); }
@@ -440,7 +444,8 @@
     56%  { filter: url(#fx-rgb); translate: -1% 0; clip-path: inset(0); }
     76%  { filter: url(#fx-rgb2); translate: .5% 0; clip-path: inset(0); }
     100% { filter: none; translate: 0 0; clip-path: inset(0); } }
-  @keyframes spinBg  { from { opacity: 0; rotate: -28deg; scale: 1.7; filter: blur(14px); } to { opacity: 1; rotate: 0deg; scale: 1; filter: none; } }
+  @keyframes spinBg  { from { rotate: -28deg; scale: 1.7; } to { rotate: 0deg; scale: 1; } }
+  @keyframes spinAway { to { rotate: 24deg; scale: 1.6; } }
   @keyframes blurBg  { from { opacity: 0; filter: blur(36px); scale: 1.06; } to { opacity: 1; filter: none; scale: 1; } }
   @keyframes maskBg  { from { clip-path: circle(0% at var(--mx, 50%) var(--my, 45%)); } to { clip-path: circle(120% at var(--mx, 50%) var(--my, 45%)); } }
 

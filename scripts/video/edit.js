@@ -12,18 +12,21 @@
 // how early the incoming slot starts before the cut (a crossfade starts early, a hard cut on it);
 // `covers` means the outgoing slot stays put underneath until the incoming one has covered it;
 // `overlay` is a full-frame element dropped on the cut (a flash, a light leak, a film burn); `sfx`
-// is the sound that sells it, when the edit style wants sounds on its cuts.
+// is the sound that sells it, when the edit style wants sounds on its cuts. `leaves` marks a
+// camera move (a whip, a spin): the camera takes the outgoing picture with it, from this many
+// seconds before the incoming slot starts, so the cut falls where both are moving fastest and
+// nobody sees it. (render.js blurs them by how fast they really move.)
 const TRANSITIONS = {
   fade: { dur: 0.45, lead: 0.25, covers: false },
   cut: { dur: 0, lead: 0, covers: true },
   flash: { dur: 0, lead: 0, covers: true, cls: 'cut', overlay: 'flash', sfx: 'impact' },
   slide: { dur: 0.5, lead: 0.25, covers: true, sfx: 'swish' },
-  whip: { dur: 0.32, lead: 0.16, covers: true, sfx: 'whoosh' },
+  whip: { dur: 0.4, lead: 0.2, covers: true, sfx: 'whoosh', leaves: 0 },
   zoom: { dur: 0.5, lead: 0.25, covers: true, sfx: 'whoosh' },
   punch: { dur: 0.32, lead: 0, covers: true, sfx: 'impact' },
   wipe: { dur: 0.6, lead: 0.3, covers: true, sfx: 'swish' },
   glitch: { dur: 0.42, lead: 0, covers: true, sfx: 'glitch' },
-  spin: { dur: 0.5, lead: 0.25, covers: true, sfx: 'whoosh' },
+  spin: { dur: 0.36, lead: 0, covers: true, sfx: 'whoosh', leaves: 0.22 },
   blur: { dur: 0.5, lead: 0.25, covers: true },
   mask: { dur: 0.55, lead: 0.2, covers: true, sfx: 'swish' },
   leak: { dur: 0.5, lead: 0.2, covers: true, overlay: 'leak' },
@@ -247,7 +250,8 @@ function cameraAnimation({ hook = 'none', dropFx = 'none', drop = 0, drawn = fal
 }
 
 // Slot timing for a run of shots with transitions: when slot i comes in and when it may go.
-// shots: [{ start, end, transition }]; returns [{ into, out, dur }] (out null for the last).
+// shots: [{ start, end, transition }]; returns [{ into, out, dur, leave }] (out null for the last;
+// leave is what leaving() says about the transition that follows it).
 function slotTimes(shots) {
   const lead = (s) => Math.min(TRANSITIONS[s.transition].lead, Math.max(0, (s.end - s.start) / 3));
   return shots.map((s, i) => {
@@ -255,14 +259,23 @@ function slotTimes(shots) {
     const next = shots[i + 1];
     const into = i === 0 ? 0 : r2(s.start - lead(s));
     let out = null;
+    let leave = null;
     if (!last) {
       const t = TRANSITIONS[next.transition];
       const nextIn = r2(next.start - lead(next));
       out = t.covers ? r2(nextIn + t.dur + 0.06) : r2(s.end - 0.2);
+      leave = leaving(next.transition, nextIn);
     }
     const dur = r2((last ? s.end : (out ?? s.end) + 0.45) - into);
-    return { into, out, dur };
+    return { into, out, dur, leave };
   });
+}
+
+// What the outgoing slot does under a whip or a spin that brings the next one in at `nextIn`:
+// { cls, go }, a class for it and when it starts moving (its --go), or null when it stays put.
+function leaving(name, nextIn) {
+  const t = TRANSITIONS[name];
+  return t.leaves === undefined ? null : { cls: `o-${name}`, go: r2(Math.max(0, nextIn - t.leaves)) };
 }
 
 // The class a transition puts on its slot ('' for the default crossfade).
@@ -279,4 +292,4 @@ function overlayAt(name, t) {
 
 const r2 = (t) => Math.round(t * 100) / 100;
 
-module.exports = { TRANSITIONS, MOVES, HOOK_FX, DROP_FX, CAPTION_FX, EDIT_STYLES, MOTION, applyMotion, transitionFor, autoStyle, resolveStyle, parsePunch, pixelPunch, cameraAnimation, slotTimes, transitionClass, overlayAt };
+module.exports = { TRANSITIONS, MOVES, HOOK_FX, DROP_FX, CAPTION_FX, EDIT_STYLES, MOTION, applyMotion, transitionFor, autoStyle, resolveStyle, parsePunch, pixelPunch, cameraAnimation, slotTimes, leaving, transitionClass, overlayAt };

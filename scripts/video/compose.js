@@ -370,11 +370,11 @@ window.renderReady = Promise.all([...document.querySelectorAll('.bg-insert')].ma
 // One background slot: its picture, when it comes in and goes (edit.js slotTimes), how it comes
 // in (a transition class), and its camera move.
 function bgSlot(i, shot, slot, extraClass = '') {
-  const cls = ['bg', i === 0 ? 'now' : EDIT.transitionClass(shot.transition), shot.card ? 'card' : '', shot.ground ? `c-${shot.ground}` : '', shot.low ? 'low' : '', extraClass].filter(Boolean).join(' ');
+  const cls = ['bg', i === 0 ? 'now' : EDIT.transitionClass(shot.transition), shot.card ? 'card' : '', shot.ground ? `c-${shot.ground}` : '', shot.low ? 'low' : '', slot.leave ? slot.leave.cls : '', extraClass].filter(Boolean).join(' ');
   // a focus point keeps the subject in frame however the picture is cropped (9:16 or 16:9), and is where its zoom heads
   const [fx, fy] = String(shot.focus || '').split(',').map((v) => v.trim());
   const focus = fx && fy ? `; --ox:${fx}; --oy:${fy}; --fx:${fx}; --fy:${fy}` : '';
-  const style = `--in:${slot.into}s; ${slot.out !== null ? `--out:${slot.out}s; ` : ''}--dur:${slot.dur}s${shot.move ? `; --kb:${shot.move}` : ''}${focus}`;
+  const style = `--in:${slot.into}s; ${slot.out !== null ? `--out:${slot.out}s; ` : ''}${slot.leave ? `--go:${slot.leave.go}s; ` : ''}--dur:${slot.dur}s${shot.move ? `; --kb:${shot.move}` : ''}${focus}`;
   const media = shot.media;
   const insert = shot.insert;
   const len = shot.card ? plainText(shot.card).length : 0;

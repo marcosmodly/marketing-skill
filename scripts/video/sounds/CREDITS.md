@@ -59,8 +59,8 @@ The Freesound ones were made from the site's 128 kbps previews.
 
 ## If a platform flags a video's sound
 
-The melodies and rhythms are written by `score.js` for each video, so no
-other video has the same track. Nobody has checked these recordings against
-YouTube's Content ID, though, and people do register recordings that are
-free for everyone. If a claim ever comes in, dispute it with this page: the
+The melodies and rhythms are written by `score.js` to fit each video, not
+taken from a song. Nobody has checked these recordings against YouTube's
+Content ID, though, and people do register recordings that are free for
+everyone. If a claim ever comes in, dispute it with this page: the
 recording is CC0, and the source is linked above.

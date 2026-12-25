@@ -202,6 +202,22 @@ async function routeCached(page) {
 // Opens a page at the frame size with its fonts loaded, and its frame-drawing script (if it
 // has one) ready. Returns the page and any problems: fonts that failed, since a fallback font
 // changes every line break the layout lint checks, and scripts that failed or threw.
+// Call before a page loads; the function it returns waits until nothing has been loading for half a
+// second. Clips don't count: a paused <video> can hold its file open for good (its frames are read
+// with ffmpeg anyway), so Playwright's own "networkidle" may never come.
+function quietPage(page) {
+  const busy = new Set();
+  let last = Date.now();
+  const done = (req) => { if (busy.delete(req)) last = Date.now(); };
+  page.on('request', (req) => { if (req.resourceType() !== 'media') busy.add(req); });
+  page.on('requestfinished', done);
+  page.on('requestfailed', done);
+  return async () => {
+    const start = Date.now();
+    while ((busy.size || Date.now() - last < 500) && Date.now() - start < 30000) await new Promise((resolve) => setTimeout(resolve, 50));
+  };
+}
+
 async function openPage(browser, pagePath) {
   useFrameOf(pagePath);
   const page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 1 });
@@ -226,7 +242,9 @@ async function openPage(browser, pagePath) {
   } catch (e) {
     scriptProblems.push(`couldn't hold the page's animations still while it loads (${e.message}), so the first half second's effects may be missing`);
   }
-  await page.goto('file://' + path.resolve(pagePath), { waitUntil: 'networkidle' });
+  const settled = quietPage(page);
+  await page.goto('file://' + path.resolve(pagePath), { waitUntil: 'load' });
+  await settled();
   await page.evaluate(() => document.fonts.ready);
   const ready = await page.evaluate(() => Promise.race([
     Promise.resolve(window.renderReady).then(() => ''),
@@ -1576,6 +1594,40 @@ function sample(args) {
 // every worker; `onFrame(page, t)` runs before each capture (the layout lint uses it). `scale`
 // below 1 captures smaller frames, for drafts. `blur` opens a shutter on the fast frames
 // (shutter.js). Returns the size it encoded, which is always even, and how many frames it blurred.
+/**
+ * The color grade is a CSS filter, which the browser works out again for every frame it draws, and
+ * on a photo that fills the frame that's half the time a render takes. A photo's colors don't
+ * change as it moves, so the same filter is run once and the photo is drawn with it already in.
+ */
+async function bakeGrade(page) {
+  await page.evaluate(async () => {
+    const baked = new Map();
+    const bake = async (img, filter) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext('2d');
+      ctx.filter = filter;
+      ctx.drawImage(img, 0, 0);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+      return blob && URL.createObjectURL(blob);
+    };
+    for (const img of document.querySelectorAll('img.bg-media:not([data-frames])')) {
+      const { filter } = getComputedStyle(img);
+      if (!img.naturalWidth || !/^((saturate|contrast|brightness|grayscale|sepia|hue-rotate)\([^()]*\)\s*)+$/.test(filter)) continue;
+      if (img.getAnimations().some((a) => a.effect.getKeyframes().some((k) => 'filter' in k))) continue;
+      try {
+        const key = `${img.currentSrc}|${filter}`;
+        if (!baked.has(key)) baked.set(key, await bake(img, filter));
+        if (!baked.get(key)) continue;
+        img.src = baked.get(key);
+        await img.decode();
+        img.style.filter = 'none';
+      } catch { /* a photo the canvas can't read back keeps its filter */ }
+    }
+  });
+}
+
 async function renderFrames({ chromium, open, from = 0, to, fps, workers = 1, file, crf = 18, preset = 'slow', tune,
   scale = 1, width = WIDTH, height = HEIGHT, onFrame, blur = false }) {
   // libx264 (yuv420p) refuses an odd width or height, so a frame that scales to one (a draft of a
@@ -1604,6 +1656,7 @@ async function renderFrames({ chromium, open, from = 0, to, fps, workers = 1, fi
     const browser = await launchBrowser(chromium);
     try {
       const page = await open(browser);
+      await bakeGrade(page);
       const cdp = await page.context().newCDPSession(page);
       const output = ['-vf', TO_VIDEO, '-c:v', 'libx264', '-preset', preset, '-crf', String(crf), ...(tune ? ['-tune', tune] : []),
         '-profile:v', 'high', ...VIDEO_LABELS, '-r', String(fps), out];

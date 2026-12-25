@@ -148,7 +148,11 @@ const READ_WPS = 4; // words a second, the reading pace render.js --check holds 
 const EDIT = require('./edit');
 const GFX = require('./graphics');
 const TRANSITIONS = Object.fromEntries(Object.entries(EDIT.TRANSITIONS).map(([k, v]) => [k, v.dur]));
-const leadOf = (name) => (EDIT.TRANSITIONS[name].lead === 0 ? 0 : Math.min(0.3, TRANSITIONS[name] / 2 + 0.05));
+// (a camera move cuts exactly on the beat, where it's fastest; anything else lands a hair before it)
+const leadOf = (name) => {
+  const { lead, leaves } = EDIT.TRANSITIONS[name];
+  return lead === 0 || leaves !== undefined ? lead : Math.min(0.3, TRANSITIONS[name] / 2 + 0.05);
+};
 // 3D moves draw the photo from its depth map, so the camera seems to move through the space
 const MOVES_3D = ['orbit', 'orbit-left', 'orbit-right', 'dolly', 'dolly-in', 'dolly-out', 'rise'];
 const MOVES = ['push-in', 'pull-out', 'pan-left', 'pan-right', 'pan-up', 'pan-down', 'drift', 'none', ...MOVES_3D];
@@ -940,8 +944,10 @@ async function build(args) {
     const into = i === 0 ? 0 : r2(s.start - leadOf(s.transition));
     // a fade crossfades; under a cut, slide, or wipe this slot stays until the next covers it
     let out = null;
+    let leave = null;
     if (!last) {
       const nextIn = r2(next.start - leadOf(next.transition));
+      leave = EDIT.leaving(next.transition, nextIn);
       out = !EDIT.TRANSITIONS[next.transition].covers ? r2(s.end - 0.2) : r2(nextIn + TRANSITIONS[next.transition] + 0.06);
     }
     const dur = r2((last ? s.end : (out ?? s.end) + 0.45) - into);
@@ -951,8 +957,8 @@ async function build(args) {
     s.is3d = !!move.depth;
     s.place = move.place;
     const cls = ['bg', i === 0 ? 'now' : '', s.fit === 'cover' ? '' : s.fit === 'contain' ? 'fit' : 'card',
-      i > 0 ? EDIT.transitionClass(s.transition) : ''].filter(Boolean).join(' ');
-    const vars = { '--in': `${into}s`, ...(out !== null ? { '--out': `${out}s` } : {}), '--dur': `${dur}s`, '--shade': 0, ...move.vars };
+      i > 0 ? EDIT.transitionClass(s.transition) : '', leave ? leave.cls : ''].filter(Boolean).join(' ');
+    const vars = { '--in': `${into}s`, ...(out !== null ? { '--out': `${out}s` } : {}), ...(leave ? { '--go': `${leave.go}s` } : {}), '--dur': `${dur}s`, '--shade': 0, ...move.vars };
     if (s.tags.before) vars['--at'] = `${r2(s.start + Math.max(0.8, 0.4 * (s.end - s.start)))}s`;
     const style = Object.entries(vars).map(([k, v]) => `${k}:${v}`).join('; ');
     const src = esc(s.media);
