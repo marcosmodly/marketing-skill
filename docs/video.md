@@ -3,9 +3,10 @@
 How `short-form-video` makes the actual video: with a connected
 image/video tool, or rendered on your machine for free. The renderer is
 the main path: templates for marketing and everyday posts, narrated
-videos with captions synced to the voice (`compose.js`), 3D and
-pixel-art animation narrated the same way, your own filmed takes
-(`cut.js`), and the brand's look and sound on every one.
+videos with captions synced to the voice (`compose.js`), launch films
+nobody speaks in (`film.js`), 3D and pixel-art animation narrated the same
+way, your own filmed takes (`cut.js`), and the brand's look and sound on
+every one.
 
 - [What Claude asks before a video](#what-claude-asks-before-a-video)
 - [Connecting a visual-generation tool](#connecting-a-visual-generation-tool)
@@ -162,8 +163,10 @@ node render.js --batch week/*.html --outdir renders     # a week of pages in one
 node render.js templates/promo.html --check             # lint the layout over the whole timeline, in seconds
 node render.js templates/promo.html --slides            # each scene's settled frame as a PNG (also a carousel)
 node render.js templates/promo.html --stills 1.5,6,12   # preview frames at chosen times
+node render.js page.html out.mp4 --part 8.5-12          # one stretch of it, with its sound, to work on a cut
 node render.js templates/promo.html out.m4a --audio-only  # just the soundtrack, in seconds
-node render.js --sample pop out.m4a --motif "1 3 5 3 | 6 5 3 -" --key D   # audition a sound
+node render.js page.html out.mp4 --handoff              # and for an editor: the cuts as an EDL, the sounds as JSON, music and effects as WAVs
+node render.js --sample soul out.m4a --motif "1 3 5 3 | 6 5 3 -" --key D   # audition a sound
 node render.js page.html out.mp4 --silent               # silent audio track instead of the soundtrack
 node media.js search "cozy coffee shop morning" --out assets --count 3     # stock photos (+ --type video)
 node media.js search "upbeat acoustic" --type music --out assets          # Creative Commons music, with tempo and credits
@@ -173,6 +176,8 @@ node voice.js script.md --out assets --voice af_heart     # a free voiceover, on
 node voice.js --audition samples "One line to try."       # the same line in four voices, to pick one
 node compose.js script.md                                 # a narrated video page from a script: voice, backgrounds, synced captions
 node compose.js script.md --style 3d                      # the same, drawn as 3D scenes (or --style pixel, as pixel art)
+node compose.js script.md --retake 3                      # after an edit: the rest keeps its takes and pictures, line 3 is read again
+node film.js shots.md                                     # a launch film's page from a shot list; --list prints the timeline first
 node montage.js inspect clips/ --slug maple              # copy a client's clips or photos in: metadata stripped, contact sheet
 node montage.js frames assets/maple-02.mp4 --every 1     # a clip's frame every second with its time, and when its sound is loud
 node montage.js state/videos/2026-10-21-maple.md         # a montage page from them: clip moments, moves, beat-synced cuts, labels, end card
@@ -203,8 +208,14 @@ whose text leaves before it can be read. Hook variants (`data-variant`)
 render several versions of one video to test, and `--cover` writes the
 cover frame, checked against the 3:4 crop the profile grids show.
 `brand.js` applies the Visual Identity saved in `brand-voice.md` (colors,
-a display font, and an end card with the logo and handle that lands with
-the sonic logo), the visual counterpart of the Sonic Identity.
+a display font, and an end card with the logo and handle that lands on the
+beat, with the music's last hit), the visual counterpart of the Sonic
+Identity.
+
+Where something on the page moves fast, its frames get real motion blur,
+drawn the way a camera's shutter would catch it, so a whip or a slammed
+word doesn't strobe. It's on by default, except in the 3D and pixel-art
+styles; `--no-blur` turns it off.
 
 Every render lints its layout as it goes: text outside the area the
 platforms' buttons and captions leave clear, text spilling out of its box
@@ -254,35 +265,48 @@ photos and screenshots.
 ### Sound
 
 Every video gets music composed for it in your project's **sonic
-identity**: one genre, tempo, key, energy, and signature hook. It's saved
+identity**: one style, tempo, key, energy, and signature hook. It's saved
 in `references/brand-voice.md` and used for every video, so your sound
-becomes recognizable the way a jingle does. There are twelve genres:
-`pop`, `house`, `hiphop`, `acoustic`, `cinematic`, `tech`, `lofi`, `calm`,
-three for very online Gen Z and Gen Alpha feeds: `phonk`, `jersey`
-(jersey club), and `funk` (Brazilian funk), and `chiptune`, an old game
-console's sound, for pixel art.
+becomes recognizable the way a jingle does.
+
+Six styles are played on **recorded instruments**: `percussion` (stomps,
+claps, sticks), `jazz` (an upright bass, a ride cymbal, finger snaps),
+`soul` (an electric bass, a tight kit, a piano), `piano`, `strings`, and
+`mallets` (marimba, plucked strings). Every note is a real recording in
+several takes, all public domain (CC0), so no two hits are the same and
+there's nothing to license or credit. Twelve more are synthesized, for
+when the genre is electronic to begin with: `pop`, `house`, `hiphop`,
+`acoustic`, `cinematic`, `tech`, `lofi`, `calm`, three for very online Gen Z
+and Gen Alpha feeds, `phonk`, `jersey` (jersey club), and `funk` (Brazilian
+funk), and `chiptune`, an old game console's sound, for pixel art.
 The first time you render, the skill proposes two identities that fit your
 audience and plays you a short preview of each.
 [`references/sound-guide.md`](../references/sound-guide.md) explains the
-genres and how they map to audiences, and has a library of hooks.
+styles and how they map to audiences, and has a library of hooks.
 
 How a video's soundtrack is put together:
-- **The hook:** enters as the melody when the beat drops, answered by a
-  variation every four bars. Chords are chosen to fit it.
-- **The ending:** a **sonic logo**, the hook's first notes resolving
-  home on the last beat.
-- **Sound effects:** land on the moments the page marks (words popping
-  in, list items, checkmarks, a button press, scene changes), in the
-  music's key. Everyday posts also get the meme cues: a boom, a record
-  scratch, an air horn, a rimshot, a sad trombone, a drumroll, a ding and
-  a buzzer, message pings, typing, a camera shutter, a ka-ching, a glitch,
-  and a sub drop. Pixel art gets 8-bit ones: a coin, a jump, a power-up,
-  a dialog-box blip, and a hit. The edit's own sounds sell the cuts: a
-  whoosh on a whip, a tight impact on a punch-in, a riser and a reversed
-  swell that build into the moment they're cued on.
-- **No licensing:** it's all synthesized from scratch, so there's nothing
-  to license, and it works when posting through an API, where in-app
-  trending sounds can't be added.
+- **Written to the picture:** the recorded styles take the tempo that lands
+  your cuts on a beat, build under the hook, hold their breath, and come in
+  as it ends. They can thin out under a quiet stretch or stop dead before
+  the line that matters (`data-break`, `data-hush`), and hit with a word or
+  a cut you mark (`data-accent`).
+- **The hook:** your signature melody comes in once the beat has dropped,
+  with chords chosen to fit it.
+- **The ending:** a **sonic logo**, the hook's first notes, leads into the
+  music's last hit, which lands on your end card and rings out.
+- **Sound effects:** 34 of the 44 are recordings (mouse and keys, paper and
+  cloth, air, wood, bells, drums), placed the way a sound editor places
+  them: a click lands on its click, a riser ends on the reveal, and a whoosh
+  is loudest where the thing on screen moves fastest and crosses the
+  speakers with it. Everyday posts also get the meme cues (a record
+  scratch, an air horn, a rimshot, a sad trombone, a drumroll, a buzzer) and
+  pixel art the 8-bit ones.
+- **The mix:** each effect is set just loud enough to be heard over the
+  music at that moment, everything steps back under a voice, and the result
+  lands at −14 LUFS with no peak over −1 dBTP, with its hits still standing
+  up from the rest.
+- **No licensing:** nothing in it needs a license or a credit, and it works
+  when posting through an API, where in-app trending sounds can't be added.
 - **Your own track instead:** add `data-music-src="assets/track.mp3"`.
   The renderer trims it, fades it, and dips it under the sound effects.
   `beats.js` finds the track's tempo, beats, bars, and its biggest lift
@@ -291,15 +315,15 @@ How a video's soundtrack is put together:
   is; on music without a steady beat, scenes follow the voice instead.
   `sound-guide.md` lists where to get licensed tracks; never use a
   popular song without a license.
-- **Longer videos:** the generated music is written for shorts and
-  repeats the same few bars, so for anything over about 45 seconds use
-  your own track. The renderer warns when a long video doesn't.
+- **Longer videos:** a recorded style holds up for about 100 seconds, a
+  synthesized one for about 45. For anything longer use your own track. The
+  renderer warns when a long video doesn't.
 - **A voiceover:** record each line of the script on your phone, put the
   files in `assets/`, and add `data-voice="assets/voice-1.m4a"` to the
   element each line belongs to (or `<body data-voice-src>` for one
-  continuous take). The renderer trims the silence before each line,
-  evens out their levels, and ducks the music and effects under your
-  voice.
+  continuous take). The renderer trims the silence before each line, cleans
+  up a boomy or dull recording, evens out their levels, and lowers the music
+  and effects under your voice.
 - **A free generated voice instead:** `voice.js` reads the script with
   Kokoro, an open-source voice model (Apache-2.0) that runs on your own
   machine, so there's no account, API key, or cost. It writes one WAV per
@@ -398,9 +422,9 @@ the edit:
 | `meme` | Comedic timing | Hard cuts and exaggerated punch-ins that shake on the keywords |
 | `clean` | Plain | Crossfades and slow zooms |
 
-Without one, it picks from your sound (a phonk or house identity gets
-`fast`, a calm or cinematic one gets `cinematic`, the rest `ugc`) and says
-which. Mark the words that sell each line with asterisks (`lose *money* on
+Without one, it picks from your sound (a driving identity such as
+percussion or house gets `fast`, a quiet one such as piano, strings, or jazz
+gets `cinematic`, the rest `ugc`) and says which. Mark the words that sell each line with asterisks (`lose *money* on
 every late invoice`): they stay lit, pop bigger, and the camera punches in
 on them. `hook-fx:` sets the visual hook, what moves in the first half
 second (`zoom`, `shake`, `glitch`, `flash`, `bounce`, or `montage`),
@@ -468,19 +492,19 @@ which checks hooks before anything renders.
 ### Templates by video type
 
 `short-form-video` picks a type from
-[`references/video-types.md`](../references/video-types.md), a catalog of 23
+[`references/video-types.md`](../references/video-types.md), a catalog of 24
 marketing video types with the beats for each, how it gets made, and what
 background and sound suit it. It then starts from the matching template
 in `scripts/video/templates/`:
 
 | Template | Length | For | Default sound |
 |---|---|---|---|
-| `promo.html` | 24s | Ads, brand profile, explainer, educational lists (it's a promo for this plugin) | tech |
-| `how-to.html` | 20s | Tutorials, and product demos told as steps on a phone screen | tech |
-| `testimonial.html` | 20s | Customer testimonials, case studies with counted-up results, interview pull-quotes | calm |
-| `faq.html` | 18s | FAQ replies to a comment, myth vs fact | pop |
-| `announcement.html` | 18s | Launches, plus event, webinar, and live-stream promos | house |
-| `team.html` | 18s | Meet the team, the people side of a company profile | acoustic |
+| `promo.html` | 24s | Ads, brand profile, explainer, educational lists (it's a promo for this plugin) | percussion |
+| `how-to.html` | 20s | Tutorials, and product demos told as steps on a phone screen | mallets |
+| `testimonial.html` | 20s | Customer testimonials, case studies with counted-up results, interview pull-quotes | piano |
+| `faq.html` | 18s | FAQ replies to a comment, myth vs fact | mallets |
+| `announcement.html` | 18s | Launches, plus event, webinar, and live-stream promos | strings |
+| `team.html` | 18s | Meet the team, the people side of a company profile | soul |
 | `narrated.html` | per script | A voiceover over one background per line, with captions synced to the voice: explainers, tips, text-led brand stories (built by `compose.js`) | the identity, energy −1 |
 | `3d.html` | per script | The same, over 3D scenes in the brand's colors: explainers, launches, a product reveal with your screenshot (`compose.js`, `style: 3d`) | the identity, energy −1 |
 | `pixel.html` | per script | The same, over pixel-art game scenes with a dialog box for captions: playful explainers, tips, brand stories (`compose.js`, `style: pixel`) | `chiptune` |
@@ -905,8 +929,14 @@ The skill saves its pages and renders under `state/videos/`, with media in
 `slop.js` looks for what makes people scroll past: stock phrases ("game
 changer", "it's not just X, it's Y"), em dashes in captions, leftover
 template copy, glowing orbs and gradient text, one entrance used for
-everything, a single background, cuts like a metronome, flicker, silence.
-Run it on the script, then the page, then the finished video:
+everything, a single background, cuts like a metronome, flicker, silence,
+the same whoosh on every cut. On the finished video it also counts flashes
+that could set off a seizure, and measures the sound: a quiet opening,
+music that never changes level, a mix with everything in the middle, peaks
+that would crackle, an ending that's cut off. Its limits for sound come
+from eight published videos, launch films and TikToks from companies and
+motion designers. Run it on the script, then the page, then the finished
+video:
 
 ```
 node slop.js script.md

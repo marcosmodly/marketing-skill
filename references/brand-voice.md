@@ -82,12 +82,12 @@ to recognize it. `short-form-video` (or `/marketing-skill:marketing-setup`)
 proposes two options with audio previews and saves your pick here; see
 `references/sound-guide.md`. Once set, it looks like:
 
-- Genre: tech
-- Tempo: 112 BPM
+- Genre: soul
+- Tempo: 104 BPM
 - Key: C major
 - Energy: 3 (of 5)
-- Hook: 1 5 3 5 | 6 5 3 2
-- Why: clean and optimistic, for technical buyers; no hype
+- Hook: 1 3 5 3 | 6 5 3 -
+- Why: warm and easygoing, for shop owners; real players, no hype
 
 ## Visual Identity
 Not yet configured. The look of every video rendered for this project:

@@ -50,10 +50,11 @@ async function main() {
       await page.close();
       tiles.push({ name: shot ? `${name} · ${shot}` : name, file });
     }
-    // each tile scaled down with its name in a band underneath, then side by side
+    // each tile scaled down with its name in a band underneath (the names on one baseline), then
+    // side by side
     const inputs = tiles.flatMap((t) => ['-i', t.file]);
     const labeled = tiles.map((t, i) => `[${i}:v]scale=${TILE.w}:${TILE.h},pad=${TILE.w}:${TILE.h + 44}:0:0:color=0x16161c,`
-      + `drawtext=text='${t.name}':x=(w-text_w)/2:y=${TILE.h + 11}:fontsize=22:fontcolor=0xd8d7de[t${i}]`).join(';');
+      + `drawtext=text='${t.name}':x=(w-text_w)/2:y=${TILE.h + 29}-ascent:fontsize=22:fontcolor=0xd8d7de[t${i}]`).join(';');
     const filter = `${labeled};${tiles.map((_, i) => `[t${i}]`).join('')}hstack=inputs=${tiles.length}`;
     const file = path.join(out, `${group}.jpg`);
     const run = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', ...inputs, '-filter_complex', filter, '-frames:v', '1', '-q:v', '4', file], { encoding: 'utf8' });

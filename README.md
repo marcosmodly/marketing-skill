@@ -650,7 +650,7 @@ references/
   community-research.md  # how community-post-generator researches each platform's rules, and community-post-examples.md, its worked examples
   ai-slop.md             # what makes copy or a video read as machine-made, and what to do instead (slop.js measures it)
   video-setup.md         # what to ask before making videos: where they go, who's in them, which tools and voice
-  video-types.md         # 23 marketing video types: goal, short-form beats, and how each gets made (hand-editable)
+  video-types.md         # 24 marketing video types: goal, short-form beats, and how each gets made (hand-editable)
   sound-guide.md         # music styles, sound effects, how to pick a project's sonic identity, a hook library, licensed tracks
   hooks.md               # hook patterns by goal, written to work with the sound off, and how to test them
   visual-design.md       # how a video's look is chosen: style, color, pictures, type, motion, and pace

@@ -206,9 +206,11 @@ command below.
      ask whether they have one. For a style the renderer can't draw
      (cartoon or anime characters, claymation, a mascot that's only a
      drawing), see step 3.
-   - A product launch or demo (software, an app, a plugin, a tool): show
-     the product working, the way shared launch videos do, rather than a
-     presenter ("The product demo" in `video-rendering.md`): a desk at
+   - A product launch or demo (software, an app, a plugin, a tool): first,
+     does anyone speak in it? If not (big words, the product up close, cut
+     to the beat), it's a launch film: hand over to `launch-film`. If it's
+     narrated, show the product working, the way shared launch videos do,
+     rather than a presenter ("The product demo" in `video-rendering.md`): a desk at
      night pushing into its screen, a terminal typing the real commands,
      an AI agent's session doing the task, the real things it made, the
      camera moving between them without a cut, small subtitles. Ask for
@@ -560,7 +562,7 @@ Trigger on requests like:
 - "Help me go viral with a video about..."
 - "Make a POV / tier list / text-message skit / storytime about..."
 - "Make a 3D animated video / a pixel-art or 8-bit video with a voiceover about..."
-- "Make a launch video / a product demo for my app, plugin, or tool"
+- "Make a product demo / a launch video with a voiceover for my app, plugin, or tool"
 - "Make it like this video" (with a video attached), "edit ours like theirs"
 - "Use our own mascot / character / avatar (here's the .glb)"
 - "Make a 16:9 version for YouTube / Reddit / LinkedIn"
@@ -573,15 +575,17 @@ product, or an event to be edited into a montage (a listing video, a
 recap, highlights, a reel of the shop) — that's `clip-montage` — or only
 photos of a property, a room, or a product — that's `montage-video`.
 Both keep a profile per client and edit the montage with them. **Do
-not** trigger on a request for a long-form video brief (a script for a
-video over about three minutes, to film or generate elsewhere) or a
-static image brief — that's `visual-brief-generator`'s job. A short video
-rendered here for YouTube, Reddit, LinkedIn, X, or a website (16:9) is
-this skill's, from the same script as the vertical cut. Do not trigger on "post this to
-Instagram" with no video involved (a photo/carousel/text-adjacent post) —
-that's `content-repurposer`/`publish_direct.py`'s territory, not this
-skill's; this skill is for short videos: vertical for these three
-platforms, 16:9 for the others.
+not** trigger on a launch film, teaser, or sizzle reel that nobody speaks
+in — that's `launch-film`. **Do not** trigger on a request for a
+long-form video brief (a script for a video over about three minutes, to
+film or generate elsewhere) or a static image brief — that's
+`visual-brief-generator`'s job. A short video rendered here for YouTube,
+Reddit, LinkedIn, X, or a website (16:9) is this skill's, from the same
+script as the vertical cut. Do not trigger on "post this to Instagram"
+with no video involved (a photo/carousel/text-adjacent post) — that's
+`content-repurposer`/`publish_direct.py`'s territory, not this skill's;
+this skill is for short videos: vertical for these three platforms, 16:9
+for the others.
 
 ## Platform specs (current, as of this writing — verify before a real campaign)
 

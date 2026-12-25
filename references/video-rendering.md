@@ -10,7 +10,8 @@ plugin folder, resolved the way the skill describes.
 Motion graphics (kinetic text, shapes, UI mockups) over stock photos, stock
 video clips, or AI images, or narrated animation drawn in 3D (the brand's
 own mascot, a character that moves and lip-syncs) or pixel art (below),
-with an original soundtrack in the project's sonic identity and
+with an original soundtrack in the project's sonic identity, played on
+recorded instruments and written to the cuts, and
 sound effects synced to what's on screen. It's not filmed footage of the
 user's product or people, and the only voiceover is one the user records
 or supplies (or a free generated one, below). It suits the types
@@ -57,8 +58,13 @@ hook under about 8 words. Then preview and render as below; the render
 also writes an `.srt` caption file next to the MP4.
 
 To change a line, edit the script and run `compose.js` again: the timing is
-measured from the voice, so don't hand-edit it in the page. Send the user
-the voice (`--audio-only`) or a render to check, since you can't hear it.
+measured from the voice, so don't hand-edit it in the page. Every line you
+didn't touch keeps its take and its picture. For another take of a line
+that reads badly, add `--retake 3` (a cloned voice says it a little
+differently each time; Kokoro reads the same words the same way, so
+reword the line); for another picture, reword its `[bg: ...]`, or add
+`--new-media` to replace them all. Send the user the voice (`--audio-only`)
+or a render to check, since you can't hear it.
 
 **Landscape (16:9).** The renders are vertical (9:16) for TikTok, Reels,
 and Shorts. For YouTube's main feed, Reddit, LinkedIn, or a website, add
@@ -418,6 +424,10 @@ product (`[shot: mascot do=talk prop=laptop src=assets/app.png]`).
 
 ## The product demo: a launch video's look
 
+When nobody speaks in it (big words, the product up close, cut to the
+beat), it's a launch film: the `launch-film` skill makes that from a shot
+list. This is the narrated kind.
+
 When the user wants a launch video, a product demo, or "a video like
 <some product>'s launch", show the product working rather than a
 presenter talking about it. Launch videos that get shared spend most of
@@ -499,20 +509,31 @@ mockups, tier lists, polls, timers) documented at the top of `promo.html`.
 Set the `<body>` music attributes from the Sonic Identity in
 `brand-voice.md`: `data-music`, `data-bpm`, `data-key`, `data-mode`,
 `data-energy`, `data-motif`.
-- Testimonials and sensitive topics use `data-music="calm"`, keeping the
+- **The recorded styles are written to this page**: the players hit on its
+  cuts, breathe before `data-drop`, and end on its last moment. Leave
+  `data-bpm` out and the tempo is the one that lands the most cuts on a
+  beat; with the identity's tempo set, put scene changes on its beats (60
+  divided by the BPM, in seconds, counted from `data-drop`).
+- Testimonials and sensitive topics use `data-music="piano"`, keeping the
   project's key and hook.
 - Pixel art uses `data-music="chiptune"`, keeping the project's key and
   hook; its 8-bit cues (`coin`, `jump`, `powerup`, `blip`, `hurt`) go on
   the shots' events.
 - An announcement can raise energy one step.
-- An everyday post can take its template's genre (`phonk` under a
-  "nobody: / me:", `lofi` under a text skit), keeping the identity's key
-  and hook, within what the brand voice allows (see "Everyday and FYP
+- An everyday post can take its template's own style (`jazz` under a
+  "nobody: / me:" or a text skit, `percussion` under a tier list), keeping
+  the identity's key and hook, within what the brand voice allows (see "Everyday and FYP
   posts" in `sound-guide.md`). Its meme cues (`scratch`, `boom`,
   `rimshot`, `ding`, `buzzer`, and the rest) are listed there; one or two
   per video is plenty.
-- Add `data-break="<start>-<end>"` under a quote or any moment the words
-  should carry alone.
+- Add `data-break="<start>-<end>"` to thin the music out under a quote or
+  any moment the words should carry, and `data-hush="<start>-<end>"` to stop
+  it dead before the one line that matters most. What comes back after a
+  silence lands harder than anything louder would.
+- `data-accent="hard"` on an element has the band hit with it (`soft` or
+  `big` too), for a cut or a word that should land.
+- **The ending takes care of itself:** the last hit lands on the cut to the
+  end card, or on a beat that leaves it room to ring. `data-end` moves it.
 - **No identity saved yet:** propose two from
   `${CLAUDE_PLUGIN_ROOT}/references/sound-guide.md`, each with one line on
   why it fits. Render a preview of each (`node
@@ -544,9 +565,9 @@ Set the `<body>` music attributes from the Sonic Identity in
   frontmatter does all of this in `compose.js`: it reads the beat, starts
   the track so its lift lands as the hook ends, and moves every scene
   change onto a beat.
-- **Longer than about 45 seconds:** the generated music repeats the same
-  few bars and wears thin, so ask for a licensed track instead. The
-  renderer warns about it.
+- **Longer videos:** a recorded style holds up for about 100 seconds and a
+  synthesized one for about 45. Past that they repeat themselves, so ask for
+  a licensed track instead. The renderer warns about it.
 
 ## A voiceover
 
@@ -632,12 +653,15 @@ Every scene has an empty `.bg` slot timed to it.
 
 Set `<body data-duration>` to the script's length and `data-drop` to when
 the hook ends, so the beat drops as the body starts. Put `data-sfx` cues
-only on moments that should land: words popping in, list items, a
-checkmark, a button press, a scene change. A sound on everything reads as
-noise. The comment at the top of `promo.html` documents the sounds, music
-settings, background slots, and attributes, and each template's own
-comment says what to replace. Replace every bracketed placeholder; never
-ship one.
+only where a sound editor would: what moves fast, what lands, and what gets
+pressed or typed. A thing that only appears needs none, and a plain cut
+needs none either, since the music marks it. A sound on everything, or the
+same whoosh on every cut, is what cheap videos sound like ("How many, and
+where" in `sound-guide.md`). A `whoosh` or a `swish` follows the element's
+own movement: the renderer measures it. The comment at the top of
+`promo.html` documents the sounds, music settings, background slots, and
+attributes, and each template's own comment says what to replace. Replace
+every bracketed placeholder; never ship one.
 
 ## Your own footage
 
@@ -653,8 +677,9 @@ ship one.
   ${CLAUDE_PLUGIN_ROOT}/state/videos/<date>-<slug>.html` cuts out the pauses
   (`--min-pause`, default 0.35s), and writes a page with the clip full
   frame and its own sound, captions synced to it, the hook from the first
-  frame, the music one energy step lower, and the brand's end card. It runs
-  `--check`; render as usual. Captions use the person's real words only,
+  frame, the music one energy step lower, and the brand's end card (without
+  one, the last frame is held under the call to action while the music
+  rings out). It runs `--check`; render as usual. Captions use the person's real words only,
   never a tidied version, and only post people who agreed to it.
   - **The edit** (`--edit`, default `ugc`): every jump cut changes the
     framing, wide then punched in, so the cuts read as deliberate (toward
@@ -747,8 +772,9 @@ people), say so and offer the nearest thing it can.
 - **The brand's look.** Run `node ${CLAUDE_PLUGIN_ROOT}/scripts/video/brand.js
   <page>` after rewriting a template. It applies the Visual Identity from
   `brand-voice.md` (colors, display font) and, on marketing and narrated
-  pages, adds a 1.6-second end card with the logo and handle after the
-  last scene, landing with the sonic logo. It warns when the colors are too
+  pages, adds a 2.2-second end card with the logo and handle after the
+  last scene, on the beat, with the music's last hit on the cut to it and
+  the sonic logo leading in. It warns when the colors are too
   low in contrast to read. Running it again replaces what it added.
   `compose.js` does this itself. With no Visual Identity saved yet, ask
   for one (colors from their site or a description, a font, the logo, the
@@ -787,6 +813,18 @@ render, `--draft` makes a half-size 15fps version in a fraction of the
 time; never post a draft. Several pages at once (a week of videos):
 `render.js --batch <page> <page> ... [--outdir dir] [--cover 0]` renders
 each to `<page>.mp4`, every hook variant included.
+
+- **One stretch at a time:** `--part 8.5-12` renders only those seconds,
+  with their sound, for working on one cut without waiting for the rest.
+- **Motion blur** is added on the frames where something moves fast, the way
+  a camera's shutter does it, so whips, pushes, and slams don't strobe. It
+  makes those frames slower to render; `--no-blur` leaves it out (`<body
+  data-blur="off">` for good). A draft never has it, and neither do the 3D
+  and pixel-art styles.
+- **For an editor to finish it:** `--handoff` writes the cuts as an EDL
+  (Premiere, Resolve, and Avid read it), every effect and musical hit with
+  its time as JSON, and the music, the effects, and the voice as separate
+  WAV files. `--stems` writes only the WAVs.
 
 **Then check it for AI slop,** before it's shown as finished: `node
 ${CLAUDE_PLUGIN_ROOT}/scripts/video/slop.js <video>.mp4`, and before that

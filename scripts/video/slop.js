@@ -352,7 +352,7 @@ const EYES = {
   ],
 };
 
-// How a finished video sounds, against what well-made ones measure (references/ai-slop.md, "Sound").
+// How a finished video sounds, against what well-made ones measure (references/ai-slop.md, "The sound").
 function soundFindings(h) {
   const out = [];
   if (!h) return out;
