@@ -27,7 +27,7 @@ function check(name, ok, detail) {
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-media-'));
 const at = (...names) => path.join(tmp, ...names);
-const KEYS = { PEXELS_API_KEY: 'pexels-secret-1', PIXABAY_API_KEY: 'pixabay-secret-2' };
+const KEYS = { PEXELS_API_KEY: 'fake-pexels', PIXABAY_API_KEY: 'fake-pixabay' };
 
 // a made-up picture or clip of a size: a gradient turned by its number, so no two are the same
 const made = new Map();
