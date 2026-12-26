@@ -1,0 +1,47 @@
+<!-- the three finished pieces, side by side -->
+<style>
+  :scope { background: #1f4fd8; border-radius: 0; display: flex; align-items: center; gap: 70px; padding: 0 80px; }
+  .piece { width: 1000px; height: 1260px; overflow: hidden; border-radius: 14px; }
+  .linkedin { background: #fff; color: #15181d; padding: 88px 92px; font: 460 44px/1.44 "Archivo", sans-serif; }
+  .linkedin .tag { font: 600 24px/1 "JetBrains Mono", monospace; color: #6b7079; margin-bottom: 36px; }
+  .linkedin .first { font-size: 86px; font-weight: 800; letter-spacing: -.032em; line-height: 1.04; margin-bottom: 46px; }
+  .linkedin p + p { margin-top: 30px; }
+  .linkedin .tags { color: #1d4ed8; font-weight: 640; }
+  .thread { background: #15181d; color: #f7f5ef; padding: 84px 88px; font: 480 52px/1.3 "Archivo", sans-serif; }
+  .thread .tag { font: 600 24px/1 "JetBrains Mono", monospace; color: #9aa1ad; margin-bottom: 40px; }
+  .thread .post { display: grid; grid-template-columns: 118px 1fr; border-top: 2px solid #353b45; padding: 38px 0 42px; }
+  .thread .post b { font: 700 40px/1.6 "JetBrains Mono", monospace; color: #ffc53d; }
+  .thread .post:nth-of-type(1) p { font-size: 74px; font-weight: 760; letter-spacing: -.028em; line-height: 1.08; }
+  .newsletter { background: #ffc53d; color: #15181d; padding: 88px 92px; font: 480 45px/1.42 "Archivo", sans-serif; }
+  .newsletter .tag { font: 600 24px/1 "JetBrains Mono", monospace; margin-bottom: 36px; }
+  .newsletter .subject { font-size: 100px; font-weight: 820; letter-spacing: -.035em; line-height: 1; margin-bottom: 48px; }
+  .newsletter ul { list-style: none; margin: 38px 0 44px; padding: 0; }
+  .newsletter li { border-top: 3px solid #15181d; padding: 22px 0; font-weight: 640; }
+  .newsletter .go { font-weight: 760; }
+</style>
+<div class="piece linkedin">
+<p class="tag">LinkedIn post</p>
+<p class="first">Most teams lose an afternoon every month just exporting reports by hand.</p>
+<div>
+  <p>We just shipped one-click export: pick a report, pick a format, done.</p>
+  <p>It’s live for all customers today, with nothing to set up.</p>
+  <p>What’s still eating your afternoons? Curious what to automate next.</p>
+  <p class="tags">#ProductUpdate #Automation #B2BSaaS</p>
+</div>
+</div>
+<div class="piece thread">
+<p class="tag">X thread</p>
+<div class="post"><b>1/</b><p>Exporting reports by hand costs most teams an afternoon a month.</p></div>
+<div class="post"><b>2/</b><p>So we made it one click. Pick a report, pick a format, done.</p></div>
+<div class="post"><b>3/</b><p>Every report type works. No templates to rebuild.</p></div>
+<div class="post"><b>4/</b><p>It’s live now, and there’s nothing to turn on.</p></div>
+</div>
+<div class="piece newsletter">
+<p class="tag">Newsletter, subject line</p>
+<p class="subject">One click. No more manual exports.</p>
+<div>
+  <p>Manual exports have quietly cost teams hours every month, so we removed the manual part.</p>
+  <ul><li>Live today for all customers</li><li>Supports every report type</li><li>Nothing to turn on</li></ul>
+  <p class="go">See it in your dashboard →</p>
+</div>
+</div>

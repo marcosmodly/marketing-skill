@@ -1,0 +1,30 @@
+<!-- the templates in five moving columns; the clips are the ones clips.js and ../v5/wall.js film -->
+<style>
+  :scope { background: #17102b; overflow: hidden; border-radius: 0; }
+  .col { position: absolute; top: -560px; width: 344px; display: grid; gap: 22px; animation: shelf-down calc(var(--len) + .3s) linear var(--in) both; }
+  .col:nth-of-type(even) { animation-name: shelf-up; }
+  .col video { width: 344px; height: 612px; object-fit: cover; border-radius: 14px; }
+  @keyframes shelf-down { from { transform: translateY(-120px); } to { transform: translateY(300px); } }
+  @keyframes shelf-up { from { transform: translateY(300px); } to { transform: translateY(-120px); } }
+</style>
+<div class="col" style="left:2px">
+  <video src="../../v5/assets/wall/quiz-1_4.mp4" data-loop="false"></video>
+  <video src="../../v5/assets/wall/promo-4_6.mp4" data-loop="false"></video>
+  <video src="../../v5/assets/wall/faq-3.mp4" data-loop="false"></video>
+  <video src="../../v5/assets/wall/pixel-12_1.mp4" data-loop="false"></video>
+  <video src="../../v5/assets/wall/before-after-3_4.mp4" data-loop="false"></video>
+</div>
+<div class="col" style="left:368px">
+  <video src="../../v5/assets/wall/3d-6_6.mp4" data-loop="false"></video>
+  <video src="../../v5/assets/wall/how-to-6_6.mp4" data-loop="false"></video>
+  <video src="../../v5/assets/wall/rating-1_4.mp4" data-loop="false"></video>
+  <video src="../../v5/assets/wall/announcement-11_9.mp4" data-loop="false"></video>
+  <video src="../../v5/assets/wall/text-chat-3.mp4" data-loop="false"></video>
+</div>
+<div class="col" style="left:734px">
+  <video src="../../v5/assets/wall/flags-1.mp4" data-loop="false"></video>
+  <video src="../../v5/assets/wall/post-card-3_8.mp4" data-loop="false"></video>
+  <video src="../../v5/assets/wall/3d-0.mp4" data-loop="false"></video>
+  <video src="../../v5/assets/wall/tier-list-4.mp4" data-loop="false"></video>
+  <video src="../../v5/assets/wall/promo-_6.mp4" data-loop="false"></video>
+</div>
