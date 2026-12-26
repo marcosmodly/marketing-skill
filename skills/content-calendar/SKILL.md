@@ -112,7 +112,8 @@ command below.
      structure rules as `content-repurposer` (read
      `${CLAUDE_PLUGIN_ROOT}/skills/content-repurposer/SKILL.md` for the
      exact formatting rules rather than reinventing them here), its
-     AI-slop check on every draft included.
+     AI-slop check on every draft and its length check on every X post
+     included.
    - YouTube Shorts / Instagram Reels / TikTok slots: hand off to
      `${CLAUDE_PLUGIN_ROOT}/skills/short-form-video/SKILL.md` instead of
      `content-repurposer` or `visual-brief-generator` for this slot — it

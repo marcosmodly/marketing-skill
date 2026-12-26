@@ -28,6 +28,10 @@ media/explainer/v4/assets/v4-*.wav
 media/explainer/v4/assets/opening.mp4
 media/explainer/v4/assets/*.glb
 media/explainer/character/assets/*
+# the launch film's wall of templates (wall.js films it again), and the slides it does keep
+media/explainer/v5/assets/wall/
+media/explainer/v5/assets/sound*
+!media/explainer/v5/assets/slides/
 
 # claude plugin eval output (each run writes a timestamped folder)
 evals/results/

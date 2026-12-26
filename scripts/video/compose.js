@@ -8,7 +8,12 @@
  *
  * Usage:
  *   node compose.js <script.md> [--out <page.html>] [--voice af_heart] [--speed 1]
- *                   [--style photo|3d|pixel] [--format portrait|landscape] [--no-media] [--no-check]
+ *                   [--style photo|3d|pixel] [--format portrait|landscape] [--retake <line>]
+ *                   [--no-media] [--new-media] [--no-check]
+ *
+ * To change something, edit the script and run it again. Lines that say the same keep their take,
+ * and a [bg: query] that's the same keeps its picture. --retake 3 (or 3,5) voices those lines again
+ * (a cloned voice reads a line a little differently each time); --new-media looks for other pictures.
  *
  * The script is Markdown: optional frontmatter, then numbered lines, one per scene. A line can
  * end with a background: [bg: a search query] fetches a stock photo for it (media.js), and
@@ -23,7 +28,7 @@
  *   recordings: assets/invoices-{n}.m4a                 # the user's own takes, one per line, instead
  *   bg: freelancer desk                                 # for lines without their own [bg: ...]
  *   bg-type: photo                                      # or video (needs a Pexels or Pixabay key)
- *   music: identity                                     # identity (default), none, a genre, or assets/track.mp3
+ *   music: identity                                     # identity (default), none, a style, or assets/track.mp3
  *   edit: ugc                                           # how it's cut (below): ugc, kinetic, fast, cinematic, meme, clean
  *   ---
  *   1. Most freelancers lose money on invoices they send late. [bg: stressed laptop night]
@@ -65,7 +70,7 @@
  * (micro-cuts, whips, glitches, and flashes, a rapid-montage hook, a riser into the drop),
  * cinematic (blurs, light leaks, a film burn, grain, a vignette, a warm grade, J-cuts), meme
  * (exaggerated punch-ins that shake on the keywords), or clean (crossfades and slow zooms). auto
- * picks by the sound's genre and energy. Each part can be set on its own:
+ * picks by the music's style and energy. Each part can be set on its own:
  *   edit: ugc
  *   hook-fx: glitch          # what moves in the first half second: zoom, shake, glitch, flash, bounce, montage, none
  *   hook-audio: silence      # what plays under the hook: build (the music's intro builds into the drop,
@@ -82,6 +87,9 @@
  * cut between as it's said (b-roll; one query alone fetches as many as the line needs), and
  * [sfx: ping] for a sound as the line starts (any sound in references/sound-guide.md: a
  * notification, a click, a ka-ching under the hook when it explains the picture).
+ * [quiet] thins the music out while a line is said and [hush] stops it dead, and either way it comes
+ * back whole on the cut to the next line. One line per video is plenty: the one that matters most.
+ *   4. Nothing goes out until you say yes. [hush]
  * [gfx: ...] puts a graphic over the picture while the line plays, one tag per graphic
  * (graphics.js has them all): a lower third, an arrow, circle, box, highlight, spotlight, or pin,
  * an icon, a burst or confetti, kinetic type, or HUD elements. Its @word comes in as that word of
@@ -118,7 +126,8 @@ const { parseScript } = require('./voice');
 const { prepareVoice, prepareVoiceFiles } = require('./render');
 const { visualIdentity, applyIdentity } = require('./brand');
 const { analyseTrack, alignTrack } = require('./beats');
-const { SOUNDS } = require('./soundtrack');
+const { SOUNDS, GENRES } = require('./soundtrack');
+const { closing, LOGO } = require('./score');
 const EDIT = require('./edit');
 const LOOK = require('./look');
 const FIT = require('./fit');
@@ -128,7 +137,7 @@ const captions = require('./captions');
 const ROOT = path.resolve(__dirname, '..', '..');
 const LEAD = 0.15; // the first line starts almost at once; the hook is already on screen
 const GAP = 0.35; // a beat between one line ending and the next scene
-const TAIL = 1.2; // after the last line, room for the sonic logo
+const TAIL = 1.2; // after the last line, when there's no music to end (with music, score.js's closing works it out)
 const BOLD_WHOLE = 8; // in the bold look, lines of up to this many words show whole
 // Landscape (16:9): the same page in a 1920x1080 frame, the text low and centered, as YouTube,
 // Reddit, and LinkedIn show it; the 3D shots read the canvas's size and widen their framing.
@@ -173,7 +182,7 @@ const STYLES = {
     shots: ['walk', 'boss', 'coins', 'levelup', 'city', 'space', 'photo'],
     first: 'walk', last: 'space', cycle: ['boss', 'coins', 'levelup', 'city'], // pixel's own shots, no mascot
     sfx: { boss: 'hurt:hit', coins: 'coin:open', levelup: 'powerup:up' },
-    music: 'chiptune', // in the identity's key and hook, the way everyday posts borrow a genre
+    music: 'chiptune', // in the identity's key and hook, the way everyday posts borrow a style
   },
 };
 
@@ -195,8 +204,9 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--no-media') args.noMedia = true;
+    else if (a === '--new-media') args.newMedia = true;
     else if (a === '--no-check') args.noCheck = true;
-    else if (['--out', '--voice', '--speed', '--style', '--format'].includes(a)) args[a.slice(2)] = argv[++i];
+    else if (['--out', '--voice', '--speed', '--style', '--format', '--retake'].includes(a)) args[a.slice(2)] = argv[++i];
     else if (a === '-h' || a === '--help') args.help = true;
     else args.positional.push(a);
   }
@@ -241,7 +251,7 @@ function sonicIdentity(file = path.join(ROOT, 'references', 'brand-voice.md')) {
   const text = fs.readFileSync(file, 'utf8');
   const section = (/^## Sonic Identity\n([\s\S]*?)(?=^## |$(?![\s\S]))/m.exec(text) || [])[1] || '';
   if (!section.trim() || /not yet configured/i.test(section)) return null;
-  const field = (name) => ((new RegExp(`^-\\s*${name}:\\s*(.+)$`, 'mi')).exec(section) || [])[1];
+  const field = (name) => ((new RegExp(`^-[ \\t]*${name}:[ \\t]*(\\S.*)$`, 'mi')).exec(section) || [])[1];
   const key = /([A-G](?:#|b)?)\s*(major|minor)?/i.exec(field('Key') || '');
   const id = {
     music: (field('Genre') || '').trim().toLowerCase(),
@@ -254,13 +264,41 @@ function sonicIdentity(file = path.join(ROOT, 'references', 'brand-voice.md')) {
   return id.music ? id : null;
 }
 
+// The music a page gets: the script's own choice, or else the brand's Sonic Identity, or else what
+// the template came with. A tempo belongs to the style it was picked for, so another style plays at
+// its own; the brand's key and hook carry over, which is what makes it sound like the brand.
+// `quieter` takes the energy down that many steps, for music under a voice. `onBeat` is for a page
+// whose scenes are about to be placed on the beat, so it needs a tempo now; without one, a recorded
+// style finds the tempo that fits the page's own cuts.
+function chooseSound(defaults, identity, { music = '', quieter = 0, onBeat = false } = {}) {
+  const sound = {};
+  for (const k of ['music', 'bpm', 'key', 'mode', 'energy', 'motif']) if (defaults[k] !== undefined) sound[k] = defaults[k];
+  if (identity) {
+    for (const k of ['bpm', 'key', 'mode', 'motif']) delete sound[k];
+    for (const [k, v] of Object.entries(identity)) if (v !== undefined && v !== '' && !Number.isNaN(v)) sound[k] = v;
+    if (Number.isFinite(identity.energy)) sound.energy = Math.max(1, identity.energy - quieter);
+  }
+  if (music && music !== sound.music) {
+    sound.music = music;
+    delete sound.bpm;
+    if (!identity) for (const k of ['key', 'mode', 'motif']) delete sound[k];
+  }
+  const style = GENRES[sound.music];
+  if (style && onBeat) {
+    sound.bpm = sound.bpm || style.bpm;
+    sound.key = sound.key || style.key || 'C';
+    sound.mode = sound.mode || style.mode;
+  }
+  return sound;
+}
+
 // The voice saved under Video Setup in brand-voice.md ("- Voice: Kokoro am_michael", "- Voice: voicebox:Maya"),
 // or null: not set yet, or something voice.js can't speak (the user's recordings, a paid service).
 function savedVoice(file = path.join(ROOT, 'references', 'brand-voice.md')) {
   if (!fs.existsSync(file)) return null;
   const section = (/^## Video Setup\n([\s\S]*?)(?=^## |$(?![\s\S]))/m.exec(fs.readFileSync(file, 'utf8')) || [])[1] || '';
   if (/not yet configured/i.test(section)) return null;
-  const line = ((/^-\s*Voice:\s*(.+)$/mi).exec(section) || [])[1] || '';
+  const line = ((/^-[ \t]*Voice:[ \t]*(\S.*)$/mi).exec(section) || [])[1] || '';
   const box = /voicebox:\s*([^,;(]+)/i.exec(line);
   if (box) return `voicebox:${box[1].trim()}`;
   return (/\b([a-z]{2}_[a-z]+)\b/.exec(line) || [])[1] || null;
@@ -281,21 +319,83 @@ function run(cmd, args, opts = {}) {
   return spawnSync(process.execPath, [path.join(__dirname, cmd), ...args], { encoding: 'utf8', ...opts });
 }
 
-// One stock photo or clip for a query, via media.js. Returns a path relative to the page, or null.
-function fetchBackground(query, assets, type, count = 1, { landscape = false } = {}) {
+// Voices [{ n, text }] with voice.js, into assets/<prefix><n>.wav next to the page, and returns the
+// clips' paths. A line that's there already in this voice keeps its take, even when it has moved to
+// another number: every new take of a cloned voice sounds a little different, and this one may be
+// approved. `retake` ("3" or "3,5") names the lines to voice again anyway.
+function voiceLines(lines, { dir, prefix, voice, speed, retake = '', orElse }) {
+  const assets = path.join(dir, 'assets');
+  const again = String(retake).split(',').map((n) => n.trim()).filter(Boolean).map(Number);
+  const none = again.filter((n) => !lines.some((l) => l.n === n));
+  if (none.length) fail(`--retake ${retake}: there is no voiced line ${none.join(' or ')}. The lines are ${lines.map((l) => l.n).join(', ')}.`);
+  // Kokoro's timing and melody come from the words alone, so a second take is the same reading
+  if (again.length && !/^voicebox:/i.test(voice)) console.log(`Note: ${voice} reads the same words the same way every time. To hear line ${again.join(', ')} differently, change its words or punctuation, or the voice or speed.`);
+  const clips = lines.map((l) => `assets/${prefix}${l.n}.wav`);
+  const takes = [];
+  for (const f of fs.readdirSync(assets)) {
+    if (!f.startsWith(prefix) || !/^\d+\.json$/.test(f.slice(prefix.length))) continue;
+    const wav = path.join(assets, f.replace(/\.json$/, '.wav'));
+    const json = fs.readFileSync(path.join(assets, f), 'utf8');
+    const m = JSON.parse(json);
+    if (m.voice === voice && String(m.speed) === speed && fs.existsSync(wav)) takes.push({ text: m.text, wav, json, sound: fs.readFileSync(wav) });
+  }
+  const left = lines.filter((l, i) => {
+    const clip = path.join(dir, clips[i]);
+    if (again.includes(l.n)) return true;
+    // its own file first: it may be a newer take than a copy under another number
+    const take = takes.find((t) => t.text === l.text && t.wav === clip) || takes.find((t) => t.text === l.text);
+    if (take && take.wav !== clip) {
+      fs.writeFileSync(clip, take.sound);
+      fs.writeFileSync(clip.replace(/\.wav$/, '.json'), take.json);
+    }
+    return !take;
+  });
+  if (!left.length) return clips;
+  const script = path.join(assets, `.${prefix}script.md`);
+  fs.writeFileSync(script, left.map((l) => `${l.n}. ${l.text}`).join('\n') + '\n');
+  const count = `${lines.length} line${lines.length === 1 ? '' : 's'}`;
+  console.log(`Voicing ${left.length === lines.length ? count : `${left.length} of ${count} (the rest keep their takes)`} with ${voice} (voice.js)...`);
+  const res = run('voice.js', [script, '--out', assets, '--voice', voice, '--speed', speed, '--prefix', prefix], { stdio: ['ignore', 'inherit', 'pipe'] });
+  fs.rmSync(script, { force: true });
+  if (res.status !== 0) fail(`${(res.stderr || '').trim()}\n\n${orElse}`);
+  return clips;
+}
+
+// The stock pictures a page made earlier from this script shows, in order, with what each was the
+// answer to (media.js's credits.json): changing one line shouldn't change every other line's picture.
+function stockOn(page, assets) {
+  try {
+    const credits = new Map(JSON.parse(fs.readFileSync(path.join(assets, 'credits.json'), 'utf8')).filter((c) => c.query).map((c) => [c.file, c]));
+    const shown = [...fs.readFileSync(page, 'utf8').matchAll(/class="bg-media" src="assets\/([^"]+)"/g)].map((m) => m[1]);
+    return [...new Set(shown)].filter((f) => credits.has(f) && fs.existsSync(path.join(assets, f))).map((f) => credits.get(f));
+  } catch {
+    return []; // the first time, or nothing fetched
+  }
+}
+
+// Stock photos or clips for a query: the ones the page already had for it (taken out of `had`),
+// then new ones from media.js. Paths relative to the page; fewer, or none, when it can't find any.
+function fetchBackgrounds(query, assets, type, count, { landscape = false, had = [] } = {}) {
+  const files = [];
+  for (const c of [...had]) {
+    if (files.length >= count) break;
+    if (c.query !== query || c.type !== (type === 'video' ? 'video' : 'photo') || !!c.wide !== landscape) continue;
+    files.push(`assets/${c.file}`);
+    had.splice(had.indexOf(c), 1);
+  }
+  const n = count - files.length;
+  if (!n) return files;
   // three candidates for each picture kept, so the one with calm room behind the words wins (fit.js)
-  const res = run('media.js', ['search', query, '--out', assets, '--count', String(count), '--pick-from', String(Math.min(10, count * 3)),
+  const res = run('media.js', ['search', query, '--out', assets, '--count', String(n), '--pick-from', String(Math.min(10, n * 3)),
     ...(landscape ? ['--landscape'] : []), ...(type === 'video' ? ['--type', 'video'] : [])]);
   if (res.status !== 0) {
     console.warn(`Note: no background for "${query}": ${(res.stderr || '').trim().split('\n').slice(-3).join(' ')}`);
-    return count > 1 ? [] : null;
+    return files;
   }
   try {
-    const data = JSON.parse(res.stdout.slice(res.stdout.indexOf('{')));
-    const files = data.files.map((f) => `assets/${f.file}`);
-    return count > 1 ? files : files[0] || null;
+    return files.concat(JSON.parse(res.stdout.slice(res.stdout.indexOf('{'))).files.map((f) => `assets/${f.file}`));
   } catch {
-    return count > 1 ? [] : null;
+    return files;
   }
 }
 
@@ -342,11 +442,11 @@ window.renderReady = Promise.all([...document.querySelectorAll('.bg-insert')].ma
 // One background slot: its picture, when it comes in and goes (edit.js slotTimes), how it comes
 // in (a transition class), and its camera move.
 function bgSlot(i, shot, slot, extraClass = '') {
-  const cls = ['bg', i === 0 ? 'now' : EDIT.transitionClass(shot.transition), shot.card ? 'card' : '', shot.ground ? `c-${shot.ground}` : '', shot.low ? 'low' : '', extraClass].filter(Boolean).join(' ');
+  const cls = ['bg', i === 0 ? 'now' : EDIT.transitionClass(shot.transition), shot.card ? 'card' : '', shot.ground ? `c-${shot.ground}` : '', shot.low ? 'low' : '', slot.leave ? slot.leave.cls : '', extraClass].filter(Boolean).join(' ');
   // a focus point keeps the subject in frame however the picture is cropped (9:16 or 16:9), and is where its zoom heads
   const [fx, fy] = String(shot.focus || '').split(',').map((v) => v.trim());
   const focus = fx && fy ? `; --ox:${fx}; --oy:${fy}; --fx:${fx}; --fy:${fy}` : '';
-  const style = `--in:${slot.into}s; ${slot.out !== null ? `--out:${slot.out}s; ` : ''}--dur:${slot.dur}s${shot.move ? `; --kb:${shot.move}` : ''}${focus}`;
+  const style = `--in:${slot.into}s; ${slot.out !== null ? `--out:${slot.out}s; ` : ''}${slot.leave ? `--go:${slot.leave.go}s; ` : ''}--dur:${slot.dur}s${shot.move ? `; --kb:${shot.move}` : ''}${focus}`;
   const media = shot.media;
   const insert = shot.insert;
   const len = shot.card ? plainText(shot.card).length : 0;
@@ -357,12 +457,12 @@ function bgSlot(i, shot, slot, extraClass = '') {
   return `  <!-- ${shot.card ? 'text card' : 'background'}, ${r2(shot.start)}–${r2(shot.end)}s${i > 0 ? `, ${shot.transition}` : ''} -->\n  <div class="${cls}" style="${style}">${inner}</div>`;
 }
 
-// What a script with no pictures at all plays over: a flat color per line, wiping in on the cut
-// (the .field grounds in templates/build.py), with the base color last, under the end card.
+// What a script with no pictures at all plays over: a flat color per line, halfway through its wipe on
+// the cut (the .field grounds in templates/build.py), with the base color last, under the end card.
 const FIELD_SHAPES = ['disc', 'arches', 'ring', 'corner', 'band'];
 const FIELD_WIPES = ['w-up', 'w-left', 'w-iris', 'w-right'];
 function groundField(i, s, last) {
-  const at = i === 0 ? 0 : r2(Math.max(0, s.start - 0.2));
+  const at = i === 0 ? 0 : r2(Math.max(0, s.start - EDIT.SEEN_AFTER.field));
   return `  <div class="field f-${last ? 'ink' : ['ink', 'a', 'b'][i % 3]} sh-${FIELD_SHAPES[i % FIELD_SHAPES.length]} ${i === 0 ? 'first' : FIELD_WIPES[i % FIELD_WIPES.length]}" data-lint="off" style="--in:${at}s; --dur:${r2(s.end - at + 0.3)}s"><i></i></div>`;
 }
 
@@ -432,12 +532,13 @@ async function main() {
     const sfx = /\[sfx:\s*([^\]]+)\]/i.exec(text);
     // [gfx: ...] puts a graphic over the picture while the line plays (graphics.js); any number of them
     const gfx = [...text.matchAll(/\[gfx:\s*([^\]]+)\]/gi)].map((m) => GFX.parse(m[1].trim()));
-    const said = text.replace(/\s*\[(bg|shot|cut|card|source|sfx|gfx):[^\]]*\]/gi, '').trim();
+    const said = text.replace(/\s*\[(?:(?:bg|shot|cut|card|source|sfx|gfx):[^\]]*|quiet|hush)\]/gi, '').trim();
     return {
       n, text: plainText(said), kw: keywords(said), no: cautions(said),
       bg: bg.query, more: bgs.slice(1).map((b) => b.query), screen: bg.screen, at: bg.at, focus: bg.focus, shot: shot ? parseShot(shot[1]) : null,
       cut: cut ? cut[1].trim().toLowerCase() : null, card: card ? card[1].trim() : null, source: source ? source[1].trim() : null,
       sfx: sfx ? sfx[1].trim().toLowerCase().split(/[\s,]+/).filter(Boolean) : [], gfx,
+      quiet: /\[quiet\]/i.test(text), hush: /\[hush\]/i.test(text),
     };
   }).filter((l) => l.text);
   const badSfx = lines.find((l) => l.sfx.some((s) => !SOUNDS.includes(s)));
@@ -470,8 +571,11 @@ async function main() {
   // the user's own rigged character in the mascot's place (character.py), from the script or the Visual Identity
   const character = (meta.character || '').trim();
   if (character && styleName !== '3d') console.warn('Note: character: is for style 3d, where it takes the mascot\'s place; ignored.');
-  const slug = slugify(meta.title || path.basename(scriptFile, path.extname(scriptFile)));
-  const page = path.resolve(args.out || path.join(ROOT, 'state', 'videos', `${new Date().toISOString().slice(0, 10)}-${slug}.html`));
+  const scriptName = path.basename(scriptFile, path.extname(scriptFile));
+  const slug = slugify(meta.title || scriptName);
+  // a script saved as <date>-<name>.md gives its page that name, so composing it again on another day writes the same page
+  const pageName = /^\d{4}-\d\d-\d\d-./.test(scriptName) ? scriptName : `${new Date().toISOString().slice(0, 10)}-${slug}`;
+  const page = path.resolve(args.out || path.join(ROOT, 'state', 'videos', `${pageName}.html`));
   const dir = path.dirname(page);
   const assets = path.join(dir, 'assets');
   fs.mkdirSync(assets, { recursive: true });
@@ -494,24 +598,8 @@ async function main() {
     const voice = args.voice || meta.voice || savedVoice() || 'af_heart';
     if (!args.voice && !meta.voice && !savedVoice()) console.warn(`Note: ${NO_VOICE_CHOSEN}`);
     const speed = String(args.speed || meta.speed || 1);
-    const prefix = `${slug}-`;
-    clips = lines.map((l) => `assets/${prefix}${l.n}.wav`);
-    const fresh = lines.every((l, i) => {
-      const json = path.join(dir, clips[i].replace(/\.wav$/, '.json'));
-      if (!fs.existsSync(path.join(dir, clips[i])) || !fs.existsSync(json)) return false;
-      const m = JSON.parse(fs.readFileSync(json, 'utf8'));
-      return m.text === l.text && m.voice === voice && String(m.speed) === speed;
-    });
-    if (!fresh) {
-      const tmp = path.join(assets, `.${slug}-script.md`);
-      fs.writeFileSync(tmp, lines.map((l) => `${l.n}. ${l.text}`).join('\n') + '\n');
-      console.log(`Voicing ${lines.length} lines with ${voice} (voice.js)...`);
-      const res = run('voice.js', [tmp, '--out', assets, '--voice', voice, '--speed', speed, '--prefix', prefix], { stdio: ['ignore', 'inherit', 'pipe'] });
-      fs.rmSync(tmp, { force: true });
-      if (res.status !== 0) {
-        fail(`${(res.stderr || '').trim()}\n\nOr use the user's own recordings: record each line as its own file in assets/ and add\n"recordings: assets/${slug}-{n}.m4a" to the script's frontmatter.`);
-      }
-    }
+    clips = voiceLines(lines, { dir, prefix: `${slug}-`, voice, speed, retake: args.retake,
+      orElse: `Or use the user's own recordings: record each line as its own file in assets/ and add\n"recordings: assets/${slug}-{n}.m4a" to the script's frontmatter.` });
   }
   // every line measured now, so a recording with no audible voice in it stops here, by name
   let voices;
@@ -526,18 +614,11 @@ async function main() {
   const defaults = templateDefaults(html);
   const identity = sonicIdentity();
   const music = (meta.music || 'identity').trim();
-  const sound = { ...defaults };
-  if (identity) {
-    Object.assign(sound, Object.fromEntries(Object.entries({
-      music: identity.music, bpm: identity.bpm, key: identity.key, mode: identity.mode,
-      energy: Number.isFinite(identity.energy) ? Math.max(1, identity.energy - 1) : undefined, motif: identity.motif,
-    }).filter(([, v]) => v !== undefined && v !== '' && !Number.isNaN(v))));
-  }
-  if (style.music && !meta.music) sound.music = style.music; // an explicit music: line, identity included, wins
-  let musicSrc = '';
-  if (music === 'none') sound.music = 'none';
-  else if (MEDIA_EXT.test(music) || /\.(mp3|m4a|wav|aac|ogg|flac)$/i.test(music)) musicSrc = music;
-  else if (music !== 'identity') sound.music = music;
+  const musicSrc = MEDIA_EXT.test(music) || /\.(mp3|m4a|wav|aac|ogg|flac)$/i.test(music) ? music : '';
+  const named = musicSrc || music === 'identity' ? '' : music.toLowerCase();
+  if (named && named !== 'none' && !GENRES[named]) fail(`music: ${music}? Use identity, none, a track in assets/, or a style: ${Object.keys(GENRES).join(', ')}.`);
+  // an explicit music: line, identity included, wins over the format's own
+  const sound = chooseSound(defaults, identity, { music: named || (meta.music ? '' : style.music), quieter: 1, onBeat: true });
   const beat = 60 / (parseFloat(sound.bpm) || 112);
   const snap = !musicSrc && sound.music !== 'none';
   // A licensed track with a steady beat gets the same treatment as the generated music: it starts
@@ -556,7 +637,8 @@ async function main() {
   // the drop, or silence, so the first line is heard alone and the music lands on the cut
   const hookAudio = String(meta['hook-audio'] || 'build').trim().toLowerCase();
   if (!['build', 'silence'].includes(hookAudio)) fail(`hook-audio: ${hookAudio}? Use build (the music builds under the hook into the drop) or silence (the voice alone, then the music lands on the drop).`);
-  const silentHook = hookAudio === 'silence' && (musicSrc || sound.music !== 'none');
+  const playing = musicSrc || sound.music !== 'none';
+  const silentHook = (hookAudio === 'silence' || lines[0].hush) && playing;
 
   // ---- the edit: cuts, camera, captions, and finishing, from the script's edit style
   let edit;
@@ -574,25 +656,42 @@ async function main() {
   if (bold && edit.captions !== 'pop' && !meta['captions-fx']) edit.captions = 'pop'; // the bold look animates its own words
 
   const scenes = [];
+  // about how long it comes out, for a licensed track to have enough left to play
+  const about = voices.reduce((sum, v) => sum + v.length + GAP + 0.25, LEAD) + 3.4;
   let t = LEAD;
   let drop = 0;
   let voiceEnd = 0;
   lines.forEach((l, i) => {
     const { length } = voices[i];
     const start = t;
-    // a J-cut: the next line's voice leads its picture a little (never out of the hook, so the drop lands clean)
-    const voiceAt = i >= 2 && edit.jcut ? Math.max(voiceEnd + 0.12, start - edit.jcut) : start;
+    // a J-cut: the next line's voice leads its picture a little (never out of the hook, so the drop lands
+    // clean, or where the music stops or comes back, which is on the cut)
+    const turns = l.hush || l.quiet || (i > 0 && (lines[i - 1].hush || lines[i - 1].quiet));
+    const voiceAt = i >= 2 && edit.jcut && !turns ? Math.max(voiceEnd + 0.12, start - edit.jcut) : start;
     voiceEnd = voiceAt + length;
     let end = voiceAt + length + GAP;
     if (i === 0) {
       drop = r2(end);
-      if (track) trackNotes.push(...alignTrack(track, { align: drop })); // the length is checked below, once it's known
+      if (track) trackNotes.push(...alignTrack(track, { align: drop, need: about })); // the length is checked below, once it's known
     } else if (snap) end = drop + Math.ceil((end - drop) / beat - 1e-6) * beat;
     else if (track) end = track.video.beats.find((b) => b >= end - 1e-6 && b - end < 0.7) ?? end;
     scenes.push({ ...l, clip: clips[i], start: r2(start), voiceAt: r2(voiceAt), length, end: r2(end) });
     t = end;
   });
-  const duration = r2(scenes[scenes.length - 1].voiceAt + scenes[scenes.length - 1].length + TAIL);
+  // the ending: the music's last hit, on the beat and clear of the last word, on the cut to the brand's end
+  // card when there is one (brand.js adds it after this)
+  const identity0 = visualIdentity();
+  const card = !!(identity0 && (identity0.logo || identity0.handle));
+  const said = scenes[scenes.length - 1].voiceAt + scenes[scenes.length - 1].length;
+  const logo = snap && (sound.motif || !GENRES[sound.music]?.recorded) ? LOGO : 0;
+  const duration = r2(snap ? closing({ said, drop, beat, notes: logo, card })
+    : (track && card && track.video.beats.find((b) => b >= said + 0.3 && b < said + TAIL)) || said + TAIL);
+  // where the music thins out ([quiet]) or stops ([hush]): from a line's cut to the next one's, or to the end
+  // of the last word, so the ending still lands. The intro under the first line is thin as it is.
+  const stretches = (tag) => (playing ? scenes.filter((s, i) => s[tag] && !(tag === 'quiet' && s.hush) && (i > 0 || (tag === 'quiet' && musicSrc && !silentHook)))
+    .map((s) => [s.n === scenes[0].n ? 0 : s.start, s === scenes[scenes.length - 1] ? r2(said + 0.05) : s.end])
+    .reduce((all, [a, z]) => { const last = all[all.length - 1]; if (last && a - last[1] < 0.05) last[1] = z; else all.push([a, z]); return all; }, []) : []);
+  const [quiet, hush] = [stretches('quiet'), stretches('hush')];
   if (track) sound.bpm = track.bpm; // the page's tempo is the track's, so anything on the beat (the mascot's dance) follows it
   scenes[scenes.length - 1].end = duration;
 
@@ -616,6 +715,8 @@ async function main() {
   }
   let moveN = 0;
   const nextMove = () => edit.moves[moveN++ % edit.moves.length];
+  const had = args.newMedia || args.noMedia ? [] : stockOn(page, assets);
+  const hadN = had.length;
   if (!style.shots) {
     scenes.forEach((s, i) => {
       const start = i === 0 ? 0 : s.start;
@@ -634,12 +735,11 @@ async function main() {
       // the pictures: several listed, several stock results for one query, or one file reframed
       let media = [];
       if (items.length > 1) {
-        media = items.map((q) => (MEDIA_EXT.test(q) ? q : args.noMedia ? null : fetchBackground(q, assets, meta['bg-type'], 1, { landscape })));
+        media = items.map((q) => (MEDIA_EXT.test(q) ? q : args.noMedia ? null : fetchBackgrounds(q, assets, meta['bg-type'], 1, { landscape, had })[0] || null));
       } else if (items.length === 1 && MEDIA_EXT.test(items[0])) {
         media = Array(k).fill(items[0]);
       } else if (items.length === 1 && !args.noMedia) {
-        const found = fetchBackground(items[0], assets, meta['bg-type'], k, { landscape });
-        media = k > 1 ? found : [found];
+        media = fetchBackgrounds(items[0], assets, meta['bg-type'], k, { landscape, had });
         if (!media.length) media = [null];
       } else media = [null];
       for (const m of media) if (m && MEDIA_EXT.test(m) && !fs.existsSync(path.join(dir, m))) console.warn(`Note: background ${m} not found next to the page`);
@@ -667,6 +767,8 @@ async function main() {
     });
   }
 
+  if (hadN > had.length) console.log(`Kept ${hadN - had.length} picture${hadN - had.length === 1 ? '' : 's'} from the last run (--new-media looks for others).`);
+
   // ---- how each picture works as a background (fit.js): soft, dark, no subject, or busy behind the words
   const fitNotes = [];
   for (const m of [...new Set(shots.map((x) => x.media).filter((m) => m && fs.existsSync(path.join(dir, m))))]) {
@@ -682,7 +784,6 @@ async function main() {
   const bodyClass = (/<body[^>]*\bclass="([^"]*)"/.exec(html.slice(html.indexOf('</head>'))) || [])[1] || 'fyp';
   // the edit's finishing: caption style, grain, vignette, and a color grade (the bold look keeps its own)
   // the look (look.js): its classes and textures, its headline font, and its accent when the brand has none
-  const identity0 = visualIdentity();
   const looked = LOOK.lookClasses(look);
   const headFont = identity0 && identity0.head ? null : look && look.head; // the brand's Headline font wins
   if (headFont) head = head.replace('</head>', `${LOOK.fontLink(look)}</head>`);
@@ -704,6 +805,7 @@ async function main() {
     ...(musicSrc ? [`data-music-src="${esc(musicSrc)}"`, 'data-music="none"', ...(track ? [`data-music-start="${silentHook ? r2(track.musicStart + drop) : track.musicStart}"`] : []), ...(silentHook ? [`data-music-at="${drop}"`] : [])]
       : [`data-music="${sound.music}"`, ...(silentHook ? ['data-intro="silence"'] : [])]),
     ...['bpm', 'key', 'mode', 'energy', 'motif'].filter((k) => sound[k] !== undefined).map((k) => `data-${k}="${esc(String(sound[k]))}"`),
+    ...[['break', quiet], ['hush', hush]].filter(([, w]) => w.length).map(([k, w]) => `data-${k}="${w.map((x) => x.join('-')).join(',')}"`),
   ].join(' ');
   // the bold look shows the first line from frame 0; a hook that is that line isn't shown twice
   const hookIsLine = bold && meta.hook && wordKey(plainText(meta.hook)) === wordKey(scenes[0].text);
@@ -721,7 +823,7 @@ async function main() {
     const parts = [];
     if (i === 0 && meta.hook && !hookIsLine) parts.push(`    <div class="cap hook${hookFx ? ` ${hookFx}` : ''}"><span>${hookHtml()}</span></div>`);
     if (s.source) parts.push(`    <div class="source">${esc(s.source)}</div>`);
-    if (last && meta.cta) parts.push(`    <div class="end${shots.some((x) => x.card && x.scene === i) ? ' top' : ''}"><div class="cap hl pop" style="--in:${s.start}s" data-sfx="chime"><span>${esc(plainText(meta.cta))}</span></div></div>`);
+    if (last && meta.cta) parts.push(`    <div class="end${shots.some((x) => x.card && x.scene === i) ? ' top' : ''}"><div class="cap hl pop" style="--in:${s.start}s" data-sfx="chime"><span>${EDIT.closingLine(esc(plainText(meta.cta)), landscape ? 1920 : 1080)}</span></div></div>`);
     // bold: a short line shows whole; a long one a few words at a time, so it doesn't bury the picture.
     // The first line is always whole: it's the cover.
     const whole = i === 0 || s.text.split(/\s+/).length <= BOLD_WHOLE;
@@ -824,7 +926,11 @@ ${inserts}</body>
   console.log(`  edit: ${edit.name}${edit.picked ? ' (picked to fit the sound; set edit: to choose)' : ''}: ${edit.about}. Motion: ${edit.motion}. Hook: ${edit.hook}; keyword punch-ins: ${edit.punch ? `${Math.round((edit.punch - 1) * 1000) / 10}%` : 'off'}${pixel ? ' (pixel art: whole-pixel zooms that jump, never glide)' : ''}${edit.jcut ? `; J-cuts ${edit.jcut}s` : ''}.`);
   for (const n of fitNotes) console.warn(`Note: ${n}`);
   if (style.shots) console.log(`  style: ${styleName} (templates/${style.template})`);
-  console.log(`  sound: ${musicSrc ? `licensed track ${musicSrc}${track ? `, ${track.bpm} BPM, started at ${track.musicStart}s so its lift lands as the hook ends, cuts on its beat` : ''}` : `${sound.music}${sound.music !== 'none' ? `, ${sound.bpm} BPM, ${sound.key} ${sound.mode || ''}, energy ${sound.energy}, cuts on the beat` : ''}`}${musicSrc ? '' : identity ? ' (the Sonic Identity)' : ' (the template default; no Sonic Identity saved yet)'}${silentHook ? `; the hook plays over silence and the music lands on the drop at ${drop}s` : ''}`);
+  console.log(`  sound: ${musicSrc ? `licensed track ${musicSrc}${track ? `, ${track.bpm} BPM, started at ${track.musicStart}s so ${trackNotes.length ? 'it lands on a bar' : 'its lift lands'} as the hook ends, cuts on its beat` : ''}` : `${sound.music}${sound.music !== 'none' ? `, ${sound.bpm} BPM, ${sound.key} ${sound.mode || ''}, energy ${sound.energy}, cuts on the beat` : ''}`}${musicSrc ? '' : identity ? ' (the Sonic Identity)' : ' (the template default; no Sonic Identity saved yet)'}${silentHook ? `; the hook plays over silence and the music lands on the drop at ${drop}s` : ''}`);
+  if (quiet.length || hush.length) console.log(`  the music ${[quiet.length && `thins out at ${quiet.map((w) => `${w.join('–')}s`).join(', ')}`, hush.length && `stops dead at ${hush.map((w) => `${w.join('–')}s`).join(', ')}`].filter(Boolean).join(', and ')}`);
+  if (scenes[0].quiet && !musicSrc && playing && !silentHook) console.warn('Note: the music under the first line is thin as it is, so [quiet] there changes nothing; [hush] holds it back altogether.');
+  if (lines.some((l) => l.quiet || l.hush) && !playing) console.warn('Note: [quiet] and [hush] are for the music, and this video has none (music: none).');
+  for (const [a, z] of hush) if (z - a > 6) console.warn(`Note: the music stops for ${r2(z - a)}s; past about 4 seconds, a stop starts to read as a mistake. Put [hush] on one short line, or use [quiet].`);
   if (hookAudio === 'silence' && !silentHook) console.warn('Note: hook-audio: silence holds the music back until the drop, but this video has no music (music: none).');
   console.log(`  brand: ${branded.changes.length ? branded.changes.join('; ') : 'the template default; no Visual Identity saved yet'}`);
   for (const p of branded.problems) console.warn(`Note: ${p}`);
@@ -850,4 +956,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { parseFrontmatter, sonicIdentity, savedVoice, NO_VOICE_CHOSEN };
+module.exports = { parseFrontmatter, sonicIdentity, chooseSound, savedVoice, voiceLines, NO_VOICE_CHOSEN };

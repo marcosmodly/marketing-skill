@@ -90,8 +90,9 @@ The modes:
   without anyone reading them. Faster, and the risk is yours: a wrong
   fact about a stranger, or a run of bounces, goes out under your name.
 
-In both sending modes an email goes only to a real, non-role address,
-only if its draft passes `scripts/email_check.py`, only with your mailing
+In both sending modes an email goes only to a real, non-role address
+that no other row has emailed inside the re-contact window below, only if
+its draft passes `scripts/email_check.py`, only with your mailing
 address in it, and never past the daily cap (keep it low while a mailbox
 is new). `auto` also needs "Sending domain checked: yes" above, and
 pauses itself when 2 of the last 20 sends bounced or 2 unsubscribed;
@@ -145,7 +146,8 @@ it's the last (`references/cold-email.md`, "Follow-ups").
   manually — an automatic detection is just as authoritative as a
   hand-edited one, never a "softer" signal to double-check away.
 - Placeholder default: don't re-contact anyone else within 90 days of
-  their last logged touch.
+  their last logged touch. (`scripts/outreach_queue.py` reads the number
+  of days from this section.)
 
 ## Performance Notes (appended at each refresh)
 Not yet configured. (At each monthly refresh, `email-outreach` appends a

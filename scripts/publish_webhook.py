@@ -6,6 +6,9 @@ import sys
 import urllib.error
 import urllib.request
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import http_send  # noqa: E402
+
 
 def parse_args():
     parser = argparse.ArgumentParser(
@@ -41,14 +44,15 @@ def load_payload(payload_file):
         sys.exit(2)
 
 
-def parse_headers(header_args):
-    headers = {"Content-Type": "application/json"}
-    for entry in header_args:
+def parse_headers(header_args, url):
+    headers = {"Content-Type": "application/json", "User-Agent": http_send.agent(url)}
+    for i, entry in enumerate(header_args, 1):
         if ":" not in entry:
-            print(f"Malformed --header (expected 'Name: Value'): {entry!r}", file=sys.stderr)
+            print(f"Malformed --header number {i}: expected 'Name: Value'.", file=sys.stderr)
             sys.exit(2)
-        name, value = entry.split(":", 1)
-        headers[name.strip()] = value.strip()
+        name, value = (part.strip() for part in entry.split(":", 1))
+        headers = {k: v for k, v in headers.items() if k.lower() != name.lower()}
+        headers[name] = value
     return headers
 
 
@@ -72,7 +76,7 @@ def main():
         sys.exit(2)
 
     payload = load_payload(args.payload_file)
-    headers = parse_headers(args.header)
+    headers = parse_headers(args.header, url)
     body = json.dumps(payload, indent=2).encode("utf-8")
 
     if args.dry_run:
@@ -81,7 +85,7 @@ def main():
         print(f"URL: {url}")
         print("Headers:")
         for name, value in headers.items():
-            print(f"  {name}: {value}")
+            print(f"  {name}: {http_send.hide_credential(name, value)}")
         print(f"Body (application/json, {len(body)} bytes):")
         print(body.decode("utf-8"))
         print("=== END DRY RUN ===")
@@ -90,7 +94,7 @@ def main():
     request = urllib.request.Request(url, data=body, headers=headers, method="POST")
 
     try:
-        with urllib.request.urlopen(request, timeout=args.timeout) as response:
+        with http_send.send(request, args.timeout) as response:
             status = response.getcode()
             reason = response.reason
             response_body = response.read().decode("utf-8", errors="replace")
@@ -102,6 +106,8 @@ def main():
         print("Webhook returned non-2xx status", file=sys.stderr)
         print(f"Status: {e.code} {e.reason}", file=sys.stderr)
         print(f"Response: {error_body[:500] or '(empty body)'}", file=sys.stderr)
+        if moved := http_send.moved(e, show_path=True):
+            print(moved, file=sys.stderr)
         sys.exit(4)
     except (urllib.error.URLError, OSError) as e:
         print(f"Failed to reach webhook URL: {e}", file=sys.stderr)

@@ -103,7 +103,9 @@ Waiting (2):
 An email is sent only to a real address that isn't a role or personal
 one, only if its draft passes `email_check.py` and carries your mailing
 address, only once its send time has come, and never past the daily cap
-(`- Daily send cap:`, default 10). `auto` also needs
+(`- Daily send cap:`, default 10). Nobody gets two first emails: if the
+same address is in two rows, one goes and the other waits out the
+re-contact window (90 days, or what the strategy file says). `auto` also needs
 `- Sending domain checked: yes`, and pauses itself when 2 of the last 20
 sends bounced or 2 unsubscribed, until you've looked and set
 `- Auto-send reviewed:` to that day's date.

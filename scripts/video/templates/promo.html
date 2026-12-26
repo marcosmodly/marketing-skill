@@ -28,13 +28,19 @@
     on-accent or on-paper, so its text reads. Keep the last one f-ink: the
     end card sits on it. scripts/video/
     media.js finds stock photos and clips and writes their credits.
-  - Music comes from <body data-*>: data-music is the genre (pop, house,
-    hiphop, acoustic, cinematic, tech, lofi, calm, phonk, jersey, funk,
-    chiptune) or none; data-bpm, data-key (C, F#, ...), data-mode (major or minor),
-    data-energy (1-5), and data-motif, the project's signature hook in
-    scale degrees, e.g. "1 3 5 6 | 5 3 2 -" (references/sound-guide.md).
+  - Music comes from <body data-*>, and is written to this page's cuts.
+    data-music is a style played on recorded instruments (percussion, jazz,
+    soul, piano, strings, mallets), a synthesized genre (pop, house, hiphop,
+    acoustic, cinematic, tech, lofi, calm, phonk, jersey, funk, chiptune),
+    or none. data-energy (1-5) is how much plays. data-motif is the
+    project's signature hook in scale degrees, e.g. "1 3 5 6 | 5 3 2 -"
+    (references/sound-guide.md), and data-key (C, F#, ...), data-mode (major
+    or minor), and data-bpm set the rest; without a data-bpm, a recorded
+    style picks the tempo that puts its beats on the cuts.
     data-drop is when the beat comes in; data-break="8.5-13.5" thins it
-    out under quieter scenes.
+    out under quieter scenes; data-end is the last hit, and what follows it
+    rings out. data-accent="hard:in" on an element has the music hit with it
+    (soft, hard, or big).
     data-music-src="assets/track.mp3" (with data-music-start, in seconds)
     uses a licensed track instead; data-music-at brings it in later than 0s.
     data-duration sets the length.
@@ -44,15 +50,18 @@
     effects duck under the voice (references/sound-guide.md).
   - data-sfx="sound:var" plays a sound effect at the time in that element's
     --var (default --in). Several can be listed: data-sfx="swish:in tick:tick".
-    Sounds: pop (a note that climbs the chord when words land in quick
-    succession), swish, tick (climbs a scale across a run of ticks), whoosh,
-    click, chime, and the meme cues: boom, scratch (record scratch), horn
-    (air horn), rimshot, fail (sad trombone, 2s), drumroll (1.5s, so cue it
-    1.5s before the hit), ding (right answer), buzzer (wrong), ping (a
-    message), typing, shutter, cash (ka-ching), glitch, and bass (sub drop);
-    the edit's: impact (a tight hit), and riser and reverse, which build
-    into the time they're cued on; and 8-bit ones for pixel art: coin,
-    jump, powerup, blip, and hurt.
+    They're recordings, each set just loud enough over the music and played
+    from where the element is on screen. Things touching: click, tap, tick,
+    key, ticks (a dial), pop, snap, clink, pencil, knock, thud, clap, stomp.
+    Things moving: whoosh, swish, cloth, paper, breath; each peaks as its
+    element (or the wipe behind it) moves fastest. Signals: ping, ding,
+    chime. The edit's: impact, boom, hit, bass, rumble, and riser, swell,
+    and reverse, which build into the time they're cued on. Scenes: typing,
+    shutter, cash, rimshot, drumroll (1.5s, so cue it 1.5s before the hit).
+    Synthesized, for a joke: scratch, horn, fail, buzzer, glitch, and for
+    pixel art coin, jump, powerup, blip, hurt. A third part is how long it
+    lasts, data-sfx="typing:in:1.6"; data-sfx-level="-4" makes an
+    element's sounds quieter.
   - Everyday / FYP pieces (every page has them; the templates in
     references/fyp-formats.md show each one in use). <body class="fyp">
     switches to TikTok Sans, the platform's own caption font.
@@ -120,6 +129,10 @@
     page and load with a relative src. People, products, and results must be
     real ones the user supplied; stock and AI images are only for settings
     and mood.
+
+  On the beat at 108 BPM: a beat is 0.56s. Recorded music takes its tempo from
+  the cuts and the sounds, so after changing times run onbeat.py on the page: it
+  puts everything back on the beat.
 -->
 <html>
 <head>
@@ -251,8 +264,8 @@
 
   /* background media: one photo or clip per scene, behind the text (see promo.html) */
   .bg { position: absolute; inset: 0; overflow: hidden; isolation: isolate; background: #000;
-        animation: fadeIn .45s ease-out var(--in) both, fadeOut .45s ease-in var(--out, 999s) forwards; }
-  .bg.now { animation: fadeOut .45s ease-in var(--out, 999s) forwards; }
+        animation: fadeIn .45s ease-out var(--in) both, fadeOut .45s ease-in var(--out, 999s) forwards, var(--leave, none); }
+  .bg.now { animation: fadeOut .45s ease-in var(--out, 999s) forwards, var(--leave, none); }
   .bg:empty { display: none; }
   .bg-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0;
               object-position: var(--ox, 50%) var(--oy, 50%); transform-origin: var(--fx, 50%) var(--fy, 50%);
@@ -279,10 +292,12 @@
   .now { animation: nowIn .5s cubic-bezier(.2,.8,.2,1) 0s both, fadeOut .3s ease-in var(--out, 999s) forwards; }
   @keyframes nowIn { from { transform: scale(1.05); } to { transform: none; } }
 
-  /* the end card brand.js adds: the logo and handle, landing on the sonic logo */
+  /* the end card brand.js adds: the logo and handle, landing with the music's last hit */
   .endcard { position: absolute; left: 90px; right: 150px; top: 330px; bottom: 470px; z-index: 5;
              display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 34px; text-align: center;
-             animation: fadeIn .35s ease-out var(--in, 999s) both; }
+             animation: fadeIn .12s ease-out var(--in, 999s) both; }
+  /* after footage (a filmed take, a montage) it sits on the brand's background, not over the last picture */
+  .endcard.solid::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--bg); }
   .endcard .logo { max-width: 380px; max-height: 300px; object-fit: contain; animation: popIn .55s cubic-bezier(.2,.9,.3,1.25) var(--in, 999s) both; }
   .endcard .handle { font-size: 60px; font-weight: 800; letter-spacing: -1px; animation: riseIn .45s cubic-bezier(.2,.8,.2,1) calc(var(--in, 999s) + .15s) both; }
   .endcard .line { font-size: 44px; font-weight: 700; line-height: 1.2; animation: riseIn .45s cubic-bezier(.2,.8,.2,1) calc(var(--in, 999s) + .3s) both; }
@@ -523,25 +538,29 @@
   /* transitions: a class on the incoming .bg slot (a crossfade is the default). Under all but
      the crossfade, the outgoing slot stays until the incoming one covers it: give it an --out of
      at least the incoming --in plus the transition's length (edit.js slotTimes does). */
-  .bg.t-cut   { animation: fadeIn .01s linear var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
-  .bg.t-slide { animation: slideBg .5s cubic-bezier(.7,0,.25,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
-  .bg.t-zoom  { animation: zoomBg .5s cubic-bezier(.2,.8,.2,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
-  .bg.t-wipe  { animation: wipeBg .6s cubic-bezier(.7,0,.25,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
-  /* a whip pan: the next picture flies in sideways, blurred with the speed */
-  .bg.t-whip  { animation: whipBg .32s cubic-bezier(.6,0,.2,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
+  .bg.t-cut   { animation: fadeIn .01s linear var(--in) both, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
+  .bg.t-slide { animation: slideBg .5s cubic-bezier(.7,0,.25,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
+  .bg.t-zoom  { animation: zoomBg .5s cubic-bezier(.2,.8,.2,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
+  .bg.t-wipe  { animation: wipeBg .6s cubic-bezier(.7,0,.25,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
+  /* a whip pan: the camera turns from one picture to the next. Both slots move as one strip, so
+     give the outgoing one class o-whip and --go, the incoming one's --in (edit.js leaving) */
+  .bg.t-whip  { animation: whipBg .4s cubic-bezier(.86,0,.14,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
   /* a punch-in cut: a hard cut that lands zoomed in and snaps back */
-  .bg.t-punch { animation: fadeIn .01s linear var(--in) both, punchBg .32s cubic-bezier(.2,.8,.2,1) var(--in) forwards, fadeOut .01s linear var(--out, 999s) forwards; }
+  .bg.t-punch { animation: fadeIn .01s linear var(--in) both, punchBg .32s cubic-bezier(.2,.8,.2,1) var(--in) forwards, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
   /* a glitch: the next picture tears in, in slices, its colors split (the RGB split filter is added by the script in <head>) */
-  .bg.t-glitch { animation: fadeIn .01s linear var(--in) both, glitchBg .42s steps(1, end) var(--in) forwards, fadeOut .01s linear var(--out, 999s) forwards; }
-  .bg.t-spin  { animation: spinBg .5s cubic-bezier(.2,.8,.2,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
-  .bg.t-blur  { animation: blurBg .5s ease-out var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
+  .bg.t-glitch { animation: fadeIn .01s linear var(--in) both, glitchBg .42s steps(1, end) var(--in) forwards, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
+  .bg.t-spin  { animation: fadeIn .01s linear var(--in) both, spinBg .36s cubic-bezier(.1,.5,.3,1) var(--in) forwards, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
+  .bg.t-blur  { animation: blurBg .5s ease-out var(--in) both, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
   /* a mask: the next picture opens out of a circle at --mx/--my */
-  .bg.t-mask  { animation: maskBg .55s cubic-bezier(.6,0,.3,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
-  .bg.t-leak  { animation: fadeIn .5s ease-out var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
+  .bg.t-mask  { animation: maskBg .55s cubic-bezier(.6,0,.3,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
+  .bg.t-leak  { animation: fadeIn .5s ease-out var(--in) both, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
+  .bg.o-whip  { --leave: whipAway .4s cubic-bezier(.86,0,.14,1) var(--go) forwards; }
+  .bg.o-spin  { --leave: spinAway .22s cubic-bezier(.6,0,.9,.6) var(--go) forwards; }
   @keyframes slideBg { from { transform: translateX(100%); } to { transform: none; } }
   @keyframes zoomBg  { from { opacity: 0; transform: scale(1.3); } to { opacity: 1; transform: none; } }
   @keyframes wipeBg  { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
-  @keyframes whipBg  { from { translate: 100% 0; filter: blur(30px); } 65% { filter: blur(12px); } to { translate: 0 0; filter: none; } }
+  @keyframes whipBg  { from { translate: 100% 0; } to { translate: 0 0; } }
+  @keyframes whipAway { to { translate: -100% 0; } }
   @keyframes punchBg { from { scale: 1.24; } to { scale: 1; } }
   @keyframes glitchBg {
     0%   { filter: url(#fx-rgb); translate: -5% 0; clip-path: inset(8% 0 58% 0); }
@@ -551,7 +570,8 @@
     56%  { filter: url(#fx-rgb); translate: -1% 0; clip-path: inset(0); }
     76%  { filter: url(#fx-rgb2); translate: .5% 0; clip-path: inset(0); }
     100% { filter: none; translate: 0 0; clip-path: inset(0); } }
-  @keyframes spinBg  { from { opacity: 0; rotate: -28deg; scale: 1.7; filter: blur(14px); } to { opacity: 1; rotate: 0deg; scale: 1; filter: none; } }
+  @keyframes spinBg  { from { rotate: -28deg; scale: 1.7; } to { rotate: 0deg; scale: 1; } }
+  @keyframes spinAway { to { rotate: 24deg; scale: 1.6; } }
   @keyframes blurBg  { from { opacity: 0; filter: blur(36px); scale: 1.06; } to { opacity: 1; filter: none; scale: 1; } }
   @keyframes maskBg  { from { clip-path: circle(0% at var(--mx, 50%) var(--my, 45%)); } to { clip-path: circle(120% at var(--mx, 50%) var(--my, 45%)); } }
 
@@ -1044,81 +1064,81 @@
   });
 </script>
 </head>
-<body data-duration="24" data-drop="3" data-music="tech" data-bpm="120" data-key="C" data-mode="major" data-energy="3" data-motif="1 5 3 5 | 6 5 3 2">
+<body data-duration="24" data-drop="3" data-music="percussion" data-energy="3">
   <div class="field f-accent sh-disc first" data-lint="off" style="--in:0s; --dur:3.3s"><i></i></div>
-  <div class="field f-ink sh-arches w-iris" data-lint="off" style="--in:2.8s; --dur:10.0s"><i></i></div>
-  <div class="field f-paper sh-ring w-right" data-lint="off" style="--in:12.3s; --dur:5.5s"><i></i></div>
-  <div class="field f-accent sh-corner w-up" data-lint="off" style="--in:17.3s; --dur:3.7s"><i></i></div>
-  <div class="field f-ink sh-band w-left" data-lint="off" style="--in:20.5s; --dur:3.8s"><i></i></div>
+  <div class="field f-ink sh-arches w-iris" data-lint="off" style="--in:2.76s; --dur:9.98s"><i></i></div>
+  <div class="field f-paper sh-ring w-right" data-lint="off" style="--in:12.2s; --dur:5.54s"><i></i></div>
+  <div class="field f-accent sh-corner w-up" data-lint="off" style="--in:17.2s; --dur:3.88s"><i></i></div>
+  <div class="field f-ink sh-band w-left" data-lint="off" style="--in:20.54s; --dur:3.76s"><i></i></div>
   <!-- background, 0–3s -->
-  <div class="bg now" style="--in:0s; --out:2.8s; --dur:3.45s"></div>
-  <!-- background, 3–12.5s -->
-  <div class="bg" style="--in:2.75s; --out:12.3s; --dur:10.2s"></div>
-  <!-- background, 12.5–17.5s -->
-  <div class="bg" style="--in:12.25s; --out:17.3s; --dur:5.7s"></div>
-  <!-- background, 17.5–20.7s -->
-  <div class="bg" style="--in:17.25s; --out:20.5s; --dur:3.9s"></div>
-  <!-- background, 20.7–24s -->
-  <div class="bg" style="--in:20.45s; --dur:3.55s"></div>
+  <div class="bg now" style="--in:0s; --out:2.9s; --dur:3.45s"></div>
+  <!-- background, 3–12.44s -->
+  <div class="bg" style="--in:2.85s; --out:12.34s; --dur:10.04s"></div>
+  <!-- background, 12.44–17.44s -->
+  <div class="bg" style="--in:12.29s; --out:17.34s; --dur:5.6s"></div>
+  <!-- background, 17.44–20.78s -->
+  <div class="bg" style="--in:17.29s; --out:20.68s; --dur:3.94s"></div>
+  <!-- background, 20.78–24s -->
+  <div class="bg" style="--in:20.63s; --dur:3.37s"></div>
   <!-- Scene 1 (0–3s): hook, readable sound-off -->
   <div class="scene on-accent x-cut" style="--out:2.75s">
-    <div class="huge now" style="--in:.05s" data-sfx="pop">Stop writing</div>
-    <div class="huge lift" style="--in:.4s" data-sfx="swish">marketing</div>
-    <div class="huge lift" style="--in:.55s">posts</div>
-    <div class="huge slam accent" style="--in:1.1s" data-sfx="impact">by hand.</div>
+    <div class="huge now" style="--in:.05s">Stop writing</div>
+    <div class="huge lift" style="--in:0.36s">marketing</div>
+    <div class="huge lift" style="--in:0.5s">posts</div>
+    <div class="huge slam accent" style="--in:1.06s" data-sfx="impact">by hand.</div>
   </div>
 
-  <!-- Scenes 2+3 (3–12.5s): the week's list, then it gets done -->
-  <div class="scene x-right" style="--out:12.25s" data-sfx="whoosh:out">
+  <!-- Scenes 2+3 (3–12.44s): the week's list, then it gets done -->
+  <div class="scene x-right" style="--out:12.2s">
     <div class="listhead">
-      <div class="big gone" style="--in:3.05s; --out:7.0s" data-sfx="whoosh:out">Your week:</div>
+      <div class="big gone" style="--in:3s; --out:7.0s">Your week:</div>
       <div style="bottom:0">
-        <div class="mid rise" style="--in:7.3s">One plugin. <span class="accent">14 skills.</span></div>
-        <div class="tag fade" style="--in:7.7s">marketing-skill for Claude Code</div>
+        <div class="mid rise" style="--in:7.3s">One plugin. <span class="accent">15 skills.</span></div>
+        <div class="tag fade" style="--in:7.72s">marketing-skill for Claude Code</div>
       </div>
     </div>
     <div class="chips">
-      <div class="chip" style="--in:3.4s;  --tick:8.3s" data-sfx="swish:in tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>Competitor research</div>
-      <div class="chip" style="--in:3.75s; --tick:8.65s" data-sfx="swish:in tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>LinkedIn post</div>
-      <div class="chip" style="--in:4.1s;  --tick:9.0s" data-sfx="swish:in tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>X thread</div>
-      <div class="chip" style="--in:4.45s; --tick:9.35s" data-sfx="swish:in tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>SEO brief</div>
-      <div class="chip" style="--in:4.8s;  --tick:9.7s" data-sfx="swish:in tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>Ad copy variants</div>
-      <div class="chip" style="--in:5.15s; --tick:10.05s" data-sfx="swish:in tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>Cold emails</div>
-      <div class="chip" style="--in:5.5s;  --tick:10.4s" data-sfx="swish:in tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>TikTok script</div>
-      <div class="chip" style="--in:5.85s; --tick:10.75s" data-sfx="swish:in tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>Reddit post</div>
+      <div class="chip" style="--in:3.28s;  --tick:8.28s" data-sfx="swish:in tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>Competitor research</div>
+      <div class="chip" style="--in:3.69s; --tick:8.56s" data-sfx="tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>LinkedIn post</div>
+      <div class="chip" style="--in:3.97s;  --tick:8.83s" data-sfx="tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>X thread</div>
+      <div class="chip" style="--in:4.24s; --tick:9.11s" data-sfx="tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>SEO brief</div>
+      <div class="chip" style="--in:4.52s;  --tick:9.39s" data-sfx="tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>Ad copy variants</div>
+      <div class="chip" style="--in:4.80s; --tick:9.67s" data-sfx="tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>Cold emails</div>
+      <div class="chip" style="--in:5.08s;  --tick:9.94s" data-sfx="tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>TikTok script</div>
+      <div class="chip" style="--in:5.36s; --tick:10.22s" data-sfx="tick:tick"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>Reddit post</div>
     </div>
   </div>
 
-  <!-- Scene 4 (12.5–17.5s): nothing ships without approval -->
-  <div class="scene on-paper" style="--out:17.35s" data-sfx="whoosh:out">
-    <div class="big lift" style="--in:12.55s">Nothing posts</div>
-    <div class="big lift accent" style="--in:12.75s">until you say so.</div>
-    <div class="card rise" style="--in:13.3s">
+  <!-- Scene 4 (12.44–17.44s): nothing ships without approval -->
+  <div class="scene on-paper" style="--out:17.31s" data-sfx="whoosh:out">
+    <div class="big lift" style="--in:12.44s">Nothing posts</div>
+    <div class="big lift accent" style="--in:12.72s">until you say so.</div>
+    <div class="card rise" style="--in:13.28s">
       <div class="cardtop">
         <div>LinkedIn · Tue 9:00</div>
-        <div class="pill" style="--flip:15.1s" data-sfx="chime:flip"><span class="p1">Ready for approval</span><span class="p2">Approved ✓</span></div>
+        <div class="pill" style="--flip:15.22s" data-sfx="chime:flip"><span class="p1">Ready for approval</span><span class="p2">Approved ✓</span></div>
       </div>
       <div class="posttext">We cut onboarding from 14 days to 3. Here's what we stopped doing:</div>
       <div class="bar" style="width:92%"></div>
       <div class="bar" style="width:78%"></div>
-      <div class="btn" style="--press:14.85s; --flip:15.1s" data-sfx="click:press">Approve</div>
-      <svg class="cursor" style="--cin:14.1s" viewBox="0 0 24 24"><path d="M4 2.5l15 9.2-6.6 1.4 3.9 7.3-2.7 1.4-3.9-7.3L4.6 19z" fill="#fff" stroke="#0f0f13" stroke-width="1.3" stroke-linejoin="round"/></svg>
+      <div class="btn" style="--press:14.94s; --flip:15.22s" data-sfx="click:press">Approve</div>
+      <svg class="cursor" style="--cin:14.11s" viewBox="0 0 24 24"><path d="M4 2.5l15 9.2-6.6 1.4 3.9 7.3-2.7 1.4-3.9-7.3L4.6 19z" fill="#fff" stroke="#0f0f13" stroke-width="1.3" stroke-linejoin="round"/></svg>
     </div>
   </div>
 
-  <!-- Scene 5 (17.5–20.7s): free, open, editable -->
-  <div class="scene on-accent x-left" style="--out:20.55s" data-sfx="whoosh:out">
-    <div class="huge slam" style="--in:17.6s" data-sfx="impact">Free and</div>
-    <div class="huge slam" style="--in:17.95s" data-sfx="pop">open source.</div>
-    <div class="huge lift accent" style="--in:18.7s" data-sfx="swish">Edit it all.</div>
-    <div class="small fade" style="--in:19.1s; margin-top:40px">Each skill is a plain SKILL.md file.</div>
+  <!-- Scene 5 (17.44–20.78s): free, open, editable -->
+  <div class="scene on-accent x-left" style="--out:20.62s">
+    <div class="huge slam" style="--in:17.44s" data-sfx="impact">Free and</div>
+    <div class="huge slam" style="--in:18s">open source.</div>
+    <div class="huge lift accent" style="--in:18.7s">Edit it all.</div>
+    <div class="small fade" style="--in:19.11s; margin-top:40px">Each skill is a plain SKILL.md file.</div>
   </div>
 
-  <!-- Scene 6 (20.7–24s): CTA -->
+  <!-- Scene 6 (20.78–24s): CTA -->
   <div class="scene">
-    <div class="big lift" style="--in:20.75s">Get it on GitHub</div>
+    <div class="big lift" style="--in:20.78s">Get it on GitHub</div>
     <div class="mid rise accent" style="--in:21.05s; margin-top:18px">marcosmodly/<br>marketing-skill</div>
-    <div class="term rise" style="--in:21.5s">
+    <div class="term rise" style="--in:21.47s">
       <div class="termbar"><i></i><i></i><i></i></div>
       <div class="termbody"><span class="dollar">$</span> claude plugin install<br>&nbsp;&nbsp;marketing-skill@marketing-skill<span class="caret"></span></div>
     </div>

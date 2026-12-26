@@ -3,6 +3,130 @@
 What changed in each version of the plugin (`.claude-plugin/plugin.json`).
 Skills that read "our changelog" for source material read this file too.
 
+## 0.13.0 (2026-12-26)
+
+- **Launch films.** A new skill, `launch-film`, makes the kind of video a
+  product launches with: nobody speaks, a few words at a time fill the
+  frame, your real screens come in close, and it's all cut to the beat. You
+  agree on a shot list, and `scripts/video/film.js` works out the framing,
+  the camera moves, and the moments the music is written to, in landscape,
+  vertical, and square from the one list. The plugin's own 42-second film
+  was made with it; its shot list and pages are in `media/explainer/v5/`.
+- **Music played on real instruments.** Six new styles (`percussion`,
+  `jazz`, `soul`, `piano`, `strings`, `mallets`) are played from recordings
+  that come with the plugin: drums, stomps and claps, two basses, a piano,
+  strings, a marimba. All of them are CC0, so there's nothing to license or
+  credit. Each piece is written to your video: its tempo fits the cuts, an
+  intro builds into the moment you pick, the players hit the moments you
+  mark, and the last hit lands on the cut to your end card. The twelve
+  synthesized styles are still there, for electronic music. A page that
+  doesn't name a style now gets `soul`; it used to get `lofi`.
+- **Real sound effects, and a proper mix.** 34 of the 44 effects are now
+  recordings: fingers, keys, cloth, paper, air, wood, bells, and drums. A
+  whoosh lasts as long as the move it goes with and is loudest where the
+  move is fastest. The voice, music, and effects are balanced against each
+  other, at −14 LUFS with no peak over −1 dBTP, instead of being squashed
+  flat to get loud.
+- **Every cut on the beat, where you see it.** Each transition now starts
+  early enough that the picture changes on the beat. In all 32 templates
+  every cut is on a beat, and every pop, tap, tick, and stamp is on one, a
+  half, or a quarter. `scripts/video/onbeat.py` does the same for a page you
+  wrote or changed by hand, and `render.js --check` names each cut that
+  misses the beat and says where the beat is.
+- **Motion blur** on the frames where something moves fast, as a camera
+  would show it. A whip or a spin now moves both pictures, not only the new
+  one. `--no-blur` leaves it out.
+- **Silence where you want it.** `[hush]` on a line of a narrated script or
+  a shot of a montage stops the music dead, `[quiet]` thins it out, and it
+  comes back whole on the next cut. Both work on a licensed track too.
+- **Change one line, and only that line changes.** Building a narrated
+  video or a montage again keeps the voice takes and the stock pictures of
+  every line you didn't touch. `--retake 3` reads line 3 again, and
+  `compose.js --new-media` looks for other pictures.
+- **For working on one cut, and for an editor.** `render.js --part 12-15.5`
+  renders only that stretch, with its sound. `--stems` writes the music, the
+  effects, and the voice as separate files, and `--handoff` adds an edit
+  list (`.edl`) with every shot by name, to finish the video in a program
+  like Premiere or DaVinci Resolve.
+- **Reference videos read properly.** `reference.js` finds the quick cuts
+  it used to miss, hears where the music stops, thins out, and lifts, and
+  writes the rhythm down as a shot list `film.js` can build.
+- **Checks for the sound and for flashing.** `slop.js` now notices a
+  finished video whose sound is at one level from start to end, nearly mono,
+  distorted, or cut off at the end, and a page that plays the same whoosh on
+  every cut. It also counts flashes: more than three in a second can set off
+  a seizure, so those are marked to fix. A tier list's emoji are no longer
+  taken for bullets.
+- **Copy counted by the rules of where it's going.** `scripts/copy_check.py`
+  counts ad copy, X posts, page titles and descriptions, and captions the
+  way each platform does. It fails a line that's too long, a count that's
+  written wrong, and a word your brand voice bans; the ad, SEO, post, and
+  video skills run it. `ad-copy-generator` now writes a Google search ad
+  with a full set of headlines and descriptions. It used to write one of
+  each per variant, which Google doesn't accept.
+- **A lost post is never reported as sent.** When a webhook or a channel's
+  address has moved, the publishing scripts say so, and where to, instead of
+  "Sent". `publish_webhook.py --dry-run` hides the keys in its headers.
+  `publish_direct.py` refuses a LinkedIn post or a Reddit title that's too
+  long and a whole X thread sent as one post, and uses X's current address.
+  With `--metrics` it brings back an X post's numbers, and the share of
+  viewers a Reel kept past 3 seconds.
+- **One first email per person.** `outreach_queue.py` no longer clears an
+  email to an address that another row has emailed within your re-contact
+  window, or is emailing in the same run. A setting left empty in the
+  strategy file is now empty: an empty daily cap could read the number on
+  the line under it and go to the maximum. `email_check.py` catches an
+  email in a sequence whose subject was left empty.
+- The hook, copy, and email checks now read ’ and “ ” like the ' and " on a
+  keyboard. Phones, documents, and Claude write them that way, so "I’m
+  reaching out" used to pass, and "I won’t write again" wasn't taken for an
+  opt-out line.
+- Every video ends on the beat, and every style plays your brand's hook into
+  its last hit. A filmed take ends on your card, or dims while that hit
+  rings, instead of freezing on its last frame, and the last note is no
+  longer cut off.
+- In a filmed take, a cutaway appears on the word you tie it to. A silent
+  screen recording made vertical has its music come in on the first zoom.
+- A graphic's sounds play as it moves. A cursor used to click before it
+  arrived, and a checklist made one sound for all its items.
+- Colors in the video match the page. Footage could shift with some versions
+  of ffmpeg, and an iPhone's HDR clips came out in the wrong colors. Clips
+  and photos from a phone held upright are upright in every tool.
+- A landscape video looks for wide stock pictures instead of enlarging tall
+  ones, and `voice.js` no longer reads `[bg: ...]` tags aloud.
+- A licensed track no longer runs out before the video does when its biggest
+  lift is near its end.
+- Rendering a page with a video clip in it could give up after 30 seconds.
+  A missing output folder is made at the start instead of failing after
+  every frame, and a render you stop halfway leaves the video that was there
+  before instead of a broken one.
+- Two effects, `riser` and `impact`, hadn't sounded as written since 0.8.0:
+  each was in the code twice, and the second one won.
+- In the pixel style, "first" no longer reads "Arst". The font joins an "f"
+  and an "i" into a shape that looks like an A, so that's now switched off.
+  The dialog box keeps a line's last words until the next line, instead of
+  standing there empty.
+- A closing line like "book a table · link in bio" that needs two lines
+  breaks at its dot, which used to start the second line.
+- The robot in the 3D videos has a clean, round dial on its chest. Its belly
+  used to show through the panel. The plugin has an icon now too, the same
+  robot, for plugin directories.
+- `check.js` keeps a wide page's shape on its contact sheet, and the sheets
+  are made even when ffmpeg can't write text on them. A square or a 4:5 page
+  is checked against its own margins, not a vertical video's.
+- `project.py` no longer takes a code comment for your project's name, cuts
+  its description at an apostrophe, or calls a feature that isn't released
+  yet the news.
+- A field left empty in the brand voice file or a client's profile is empty.
+  An empty `Logo:`, `Hook:`, or `Phone:` used to take the line under it.
+- The guides are up to date on how long a Reel can be and still be
+  recommended (3 minutes), and on Instagram's cap of five hashtags.
+- Making videos needs Node 20 or newer. The docs said 18, which stopped
+  being enough when Playwright, the browser library the renderer installs,
+  dropped it.
+- Pages you already made still render, with their own look, music style, and
+  timing; rendering one again gives it the new mix and motion blur.
+
 ## 0.12.0 (2026-12-23)
 
 - **An AI-slop check.** `scripts/video/slop.js` reads a script, a page, or

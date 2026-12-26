@@ -1,6 +1,6 @@
 ---
 name: short-form-video
-description: "Writes and makes short videos for TikTok, Reels, and Shorts (or 16:9 for YouTube, Reddit, LinkedIn): a hook-first script, captions, hashtags, a posting time, and, if wanted, the rendered video. Use whenever someone wants a TikTok, Reel, Short, launch or demo video, video script, or graphics on their video (lower thirds, callouts, kinetic text), even a quick 15-second one."
+description: "Writes and makes short videos for TikTok, Reels, and Shorts (or 16:9 for YouTube, Reddit, LinkedIn): a hook-first script, captions, hashtags, a posting time, and, if wanted, the rendered video. Use whenever someone wants a TikTok, Reel, Short, narrated launch or demo video, video script, or graphics on their video (lower thirds, callouts, kinetic text), even a quick 15-second one."
 allowed-tools: Read, Grep, Glob, WebSearch, WebFetch, Write, Bash
 ---
 
@@ -206,9 +206,11 @@ command below.
      ask whether they have one. For a style the renderer can't draw
      (cartoon or anime characters, claymation, a mascot that's only a
      drawing), see step 3.
-   - A product launch or demo (software, an app, a plugin, a tool): show
-     the product working, the way shared launch videos do, rather than a
-     presenter ("The product demo" in `video-rendering.md`): a desk at
+   - A product launch or demo (software, an app, a plugin, a tool): first,
+     does anyone speak in it? If not (big words, the product up close, cut
+     to the beat), it's a launch film: hand over to `launch-film`. If it's
+     narrated, show the product working, the way shared launch videos do,
+     rather than a presenter ("The product demo" in `video-rendering.md`): a desk at
      night pushing into its screen, a terminal typing the real commands,
      an AI agent's session doing the task, the real things it made, the
      camera moving between them without a cut, small subtitles. Ask for
@@ -231,9 +233,11 @@ command below.
      ceilings so the choice is informed: YouTube currently treats any
      vertical/square upload up to 3 minutes as Short-eligible, though the
      traditional and still-safest Shorts length is under 60 seconds;
-     Instagram Reels tops out at 90 seconds; TikTok has no meaningful hard
-     cap for this purpose. Longer isn't automatically better on any of the
-     three — say so if the user's instinct is to maximize length.
+     Instagram shows a Reel to people who don't follow the account only up
+     to 3 minutes (a longer one uploads, and mostly reaches followers);
+     TikTok has no meaningful hard cap for this purpose. Longer isn't
+     automatically better on any of the three — say so if the user's
+     instinct is to maximize length.
    - Whether to actually generate the video now, or produce the script and
      packages only (this determines whether step 3 needs to do anything
      beyond checking).
@@ -409,7 +413,8 @@ command below.
      motion and pacing rules, and a motion plan row per scene) and show it
      to the user in a short block. When one of its style recipes fits
      (cinematic photo montage, motion graphics, pixel art, minimalist ad,
-     3D, or a mix with one primary style), start from its timed sequence. Then give every beat one visual mode (the user's footage, a
+     3D, or a mix with one primary style), start from its timed sequence.
+     Then give every beat one visual mode (the user's footage, a
      screenshot, a photo, a diagram or chart, a text card, or a pause),
      chosen by that file's decision steps, with the user's own material
      first and every picture passing its five-question test. Change the
@@ -477,14 +482,17 @@ command below.
    `fast`, `cinematic`, `meme`, or `clean`, with `motion:` for how much
    moves, the hook's visual layer as `hook-fx:` and its sound as
    `hook-audio:` or a `[sfx: ...]` on line 1, and one or two `*keywords*`
-   a line for the camera to punch in on), with `[card: ...]` for the key
-   phrase and `[source: ...]` under every number, and run `hook.js --script`
-   on it and act on `compose.js`'s picture notes;
+   a line for the camera to punch in on), with `[hush]` on the one short
+   line that matters most, `[card: ...]` for the key phrase, and
+   `[source: ...]` under every number, and run `hook.js --script` on it and
+   act on `compose.js`'s picture notes;
    for anything else,
    copy the template the type or format names to
    `state/videos/<date>-<slug>.html` and rewrite its scenes to the step 4
    script, then set the music from the Sonic Identity and add the
-   voiceover, backgrounds, and cues. Either way, run `--check` until clean
+   voiceover, backgrounds, and cues. With no voiceover, put its times on the
+   music's beat: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/video/onbeat.py
+   <page>`. Either way, run `--check` until clean
    and look at every `--slides` frame; then render, and carry any required
    credit line into each platform's caption. Never ship a bracketed
    placeholder.
@@ -560,7 +568,7 @@ Trigger on requests like:
 - "Help me go viral with a video about..."
 - "Make a POV / tier list / text-message skit / storytime about..."
 - "Make a 3D animated video / a pixel-art or 8-bit video with a voiceover about..."
-- "Make a launch video / a product demo for my app, plugin, or tool"
+- "Make a product demo / a launch video with a voiceover for my app, plugin, or tool"
 - "Make it like this video" (with a video attached), "edit ours like theirs"
 - "Use our own mascot / character / avatar (here's the .glb)"
 - "Make a 16:9 version for YouTube / Reddit / LinkedIn"
@@ -573,27 +581,29 @@ product, or an event to be edited into a montage (a listing video, a
 recap, highlights, a reel of the shop) — that's `clip-montage` — or only
 photos of a property, a room, or a product — that's `montage-video`.
 Both keep a profile per client and edit the montage with them. **Do
-not** trigger on a request for a long-form video brief (a script for a
-video over about three minutes, to film or generate elsewhere) or a
-static image brief — that's `visual-brief-generator`'s job. A short video
-rendered here for YouTube, Reddit, LinkedIn, X, or a website (16:9) is
-this skill's, from the same script as the vertical cut. Do not trigger on "post this to
-Instagram" with no video involved (a photo/carousel/text-adjacent post) —
-that's `content-repurposer`/`publish_direct.py`'s territory, not this
-skill's; this skill is for short videos: vertical for these three
-platforms, 16:9 for the others.
+not** trigger on a launch film, teaser, or sizzle reel that nobody speaks
+in — that's `launch-film`. **Do not** trigger on a request for a
+long-form video brief (a script for a video over about three minutes, to
+film or generate elsewhere) or a static image brief — that's
+`visual-brief-generator`'s job. A short video rendered here for YouTube,
+Reddit, LinkedIn, X, or a website (16:9) is this skill's, from the same
+script as the vertical cut. Do not trigger on "post this to Instagram"
+with no video involved (a photo/carousel/text-adjacent post) — that's
+`content-repurposer`/`publish_direct.py`'s territory, not this skill's;
+this skill is for short videos: vertical for these three platforms, 16:9
+for the others.
 
 ## Platform specs (current, as of this writing — verify before a real campaign)
 
 | Platform | Caption/Title limit | Hashtags | Ideal length | Aspect ratio |
 |---|---|---|---|---|
 | YouTube Shorts | Title ≤100 characters; description ≤5,000 characters | 3–5, relevant — YouTube ignores *all* hashtags on a video if more than 15 are used | Under 60s traditional Shorts sweet spot; up to 3 min still Short-eligible if vertical | 9:16 |
-| Instagram Reels | Caption ≤2,200 characters (first line is what shows before "more" — write it as the hook) | 3–5 — Instagram enforces a hard cap (reported at 5) with extra tags stripped or demoted from Explore/Reels surfaces | Up to 90s | 9:16 |
-| TikTok | Caption ≤2,200 characters | 3–5, targeted — TikTok's own guidance de-emphasizes hashtag volume in favor of content/engagement signals; avoid stuffing generic tags like #fyp | No hard cap for this purpose; most-watched short-form still skews under 60s | 9:16 |
+| Instagram Reels | Caption ≤2,200 characters (first line is what shows before "more" — write it as the hook) | 3–5 — Instagram has capped a post at 5 since December 2025 | Under 90s; past 3 min it isn't recommended to people who don't follow you | 9:16 |
+| TikTok | Caption ≤2,200 characters (what its posting API takes; the app may allow more) | 3–5, targeted — TikTok's own guidance de-emphasizes hashtag volume in favor of content/engagement signals; avoid stuffing generic tags like #fyp | No hard cap for this purpose; most-watched short-form still skews under 60s | 9:16 |
 
 These are commonly-cited current specs, not values this skill can verify
 live in every run — platform limits and hashtag enforcement shift over
-time (Instagram's tighter hashtag cap is itself a recent change), so
+time (Instagram's hashtag cap and its 3-minute mark are both from 2025), so
 confirm current specifics in each platform's own creator/help docs before
 finalizing anything for a real campaign, the same caveat
 `ad-copy-generator` already applies to its own platform-constraints table.
@@ -714,6 +724,9 @@ that applies to this run, per step 7 above.
   material isn't available, use a different type or leave the template's
   placeholder in the draft and say what's missing. Never render or post a
   placeholder.
+- Take every character count from `python3
+  ${CLAUDE_PLUGIN_ROOT}/scripts/copy_check.py <file>` (it reads the
+  sections above), never by eye.
 - Show the character count for every length-constrained caption/title/
   description field, the same convention `ad-copy-generator` uses.
 - Apply `references/brand-voice.md`'s banned-words list and tone to every

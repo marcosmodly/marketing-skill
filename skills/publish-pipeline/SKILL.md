@@ -40,8 +40,8 @@ command below.
 
 2. **Confirm scope.**
    - Which content pieces are ready to send (from `content-repurposer`,
-     `visual-brief-generator`, `short-form-video`, `clip-montage`, `montage-video`,
-     `community-post-generator`, a row in `state/content-calendar.md`, or
+     `visual-brief-generator`, `short-form-video`, `launch-film`, `clip-montage`,
+     `montage-video`, `community-post-generator`, a row in `state/content-calendar.md`, or
      pasted directly)?
    - If the source is `community-post-generator`, confirm its Go/No-Go
      section actually said go — never send a draft that skill flagged as
@@ -121,6 +121,9 @@ command below.
      `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/publish_webhook.py --payload-file <tmp-path> --confirmed`
      to actually send. The script refuses to run without one of those two
      flags — there is no default-sends behavior to be careful about.
+   - **A redirect is a failed send.** If the script says the address moved
+     or answered with a redirect, nothing more is sent: tell the user where
+     it points, and send there only once they've approved that address.
    - Remove the temporary file afterward regardless of outcome.
    - If the source was a calendar row, update it to `Sent` in
      `state/content-calendar.md` immediately after a successful send
@@ -132,8 +135,9 @@ command below.
      else: Reddit, dev.to, LinkedIn, X, a Discord message), with the
      Go/No-Go verdict it went out under if it came from
      `community-post-generator`. Without that link its numbers can't be
-     looked up later. For a webhook hand-off, ask the user for the link
-     once it's live.
+     looked up later (`publish_direct.py --metrics --post-id <link> --log`
+     fills them in for X, Reddit, dev.to, and videos). For a webhook
+     hand-off, ask the user for the link once it's live.
    - **Alternate path (optional, not the default): Make MCP.** If a Make
      MCP connector is connected in this session (tools like
      `scenarios_run`, `scenarios_list`), you may call `scenarios_run`
@@ -148,12 +152,15 @@ command below.
      `--dry-run` first, same confirmation rules as above apply, and be
      explicit that this path is less proven than the webhook path since it
      talks to live platform APIs this plugin's author can't verify from
-     here. For Reddit specifically, a successful API response doesn't
-     guarantee the post survives that subreddit's AutoModerator — confirm
-     the content actually came from a `community-post-generator` go (not a
-     no-go) before sending. For Discord, Slack, or Telegram specifically,
-     confirm the content came from a go too — and since a Discord or Slack
-     go is always `User-Supplied` confidence (this skill never
+     here. **An X thread doesn't go this way:** the script sends one post,
+     and X's rules for pay-per-use apps limit replies, which is what the
+     rest of a thread is. Send it through the user's own automation or
+     scheduling tool, or give it to them to paste. For Reddit specifically,
+     a successful API response doesn't guarantee the post survives that
+     subreddit's AutoModerator — confirm the content actually came from a
+     `community-post-generator` go (not a no-go) before sending. For
+     Discord, Slack, or Telegram specifically, confirm the content came
+     from a go too — and since a Discord or Slack go is always `User-Supplied` confidence (this skill never
      independently verified that server's/workspace's rules), and a
      Telegram go is `User-Supplied` for a private channel/group but can be
      `Primary`/`Secondary`/`Mixed` for a public one, check which tier this
@@ -355,6 +362,7 @@ Method: POST
 URL: https://your-n8n-host/webhook/abc123
 Headers:
   Content-Type: application/json
+  User-Agent: marketing-skill/<version> (+https://github.com/marcosmodly/marketing-skill)
 Body (application/json, 412 bytes):
 {
   "run_id": "2026-09-25T14-30-00",

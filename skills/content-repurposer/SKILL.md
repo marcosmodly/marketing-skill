@@ -86,7 +86,11 @@ command below.
    what it marks "Fix": stock phrases, "it's not X, it's Y", em dashes,
    emoji as bullets. `${CLAUDE_PLUGIN_ROOT}/references/ai-slop.md` ("The
    words") says what to write instead; follow it by hand if Node isn't
-   installed.
+   installed. For a thread, also run `python3
+   ${CLAUDE_PLUGIN_ROOT}/scripts/copy_check.py <file>` on the finished
+   drafts: it counts each post as X does (a link is 23 characters and an
+   emoji 2, whatever they look like) and fails one over 280. For a single
+   post in a file of its own, add `--as x`.
 
 ## When to use this skill
 

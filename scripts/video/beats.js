@@ -8,7 +8,8 @@
  * Usage:
  *   node beats.js <track>                                   # tempo, bars, the biggest lifts, confidence
  *   node beats.js <track> --align 2.2 --duration 24          # also: the data-music-start that lands the
- *                                                            # biggest lift at 2.2s into a 24s video, and
+ *                                                            # biggest lift at 2.2s into a 24s video (the
+ *                                                            # biggest with 24s of track to play), and
  *                                                            # every beat and bar in video time
  *   node beats.js <track> --start 32 --duration 24           # beat and bar times in video time for a start you chose
  *   node beats.js <track> ... --json                         # the same, as JSON
@@ -335,18 +336,25 @@ const round = (v, d = 3) => Math.round(v * 10 ** d) / 10 ** d;
 const clock = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 
 // Where the music starts in the video, and the rhythm in video time: with `align`, the start that
-// lands the track's biggest lift at that many seconds into the video; with `start`, the one given.
+// lands the track's biggest lift at that many seconds into the video (the biggest that leaves enough
+// of the track to play under all of it: a song's last chorus is often its loudest, with nothing after
+// it); with `start`, the one given. `need` is how much the video needs, when `duration` isn't known yet.
 // Sets r.musicStart and r.video (beats, bars, and lifts in video time) and returns notes.
-function alignTrack(r, { align, start, duration } = {}) {
+function alignTrack(r, { align, start, duration, need = duration } = {}) {
   const notes = [];
   if (!Number.isFinite(start)) start = undefined;
   if (Number.isFinite(align)) {
-    const lift = r.lifts[0];
-    if (!lift) notes.push('no clear lift in this track to align; starting it at 0');
-    start = lift ? lift.time - align : 0;
-    if (start < 0) {
-      notes.push(`the lift is at ${lift.time}s, so it can't land at ${align}s; it lands at ${round(lift.time, 2)}s with the track starting at 0`);
-      start = 0;
+    const reaches = (t) => t >= align - 0.005;
+    const lasts = (t) => t - align + (Number.isFinite(need) ? need : 0) <= r.duration + 0.05;
+    const biggest = r.lifts[0];
+    const lift = r.lifts.find((l) => reaches(l.time) && lasts(l.time));
+    // without one, the first bar that can lands there, so the cut is on the music and most of it gets played
+    const at = lift ? lift.time : r.bars.find(reaches) ?? r.beats.find(reaches);
+    start = at === undefined ? 0 : Math.max(0, at - align);
+    if (!lift) {
+      const why = !biggest ? 'no clear lift in this track to align' : !reaches(biggest.time) ? `its lift, at ${biggest.time}s, is too early to land at ${align}s`
+        : `its lift, at ${biggest.time}s, leaves only ${round(r.duration - biggest.time, 1)}s of the track to play`;
+      notes.push(`${why}; ${at === undefined ? 'starting it at 0' : `a bar starts at ${align}s instead`}`);
     }
   }
   if (start !== undefined) {

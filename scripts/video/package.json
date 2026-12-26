@@ -4,7 +4,7 @@
   "description": "Renders an animated HTML page (CSS, canvas, or WebGL) into a vertical MP4 with an original soundtrack, for the short-form-video skill.",
   "license": "MIT",
   "bin": { "render-video": "render.js" },
-  "engines": { "node": ">=18" },
+  "engines": { "node": ">=20" },
   "dependencies": {
     "playwright": "^1.56.0",
     "three": "0.186.1"

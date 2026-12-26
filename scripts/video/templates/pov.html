@@ -9,6 +9,11 @@
   brand's voice, each under about 12 words. Emoji are optional; drop them
   if brand-voice.md rules them out. A photo or clip of the moment in each
   background slot makes it feel filmed.
+
+  On the beat at 127.5 BPM: a beat is 0.47s. Recorded music takes its tempo from
+  the cuts and the sounds, so after changing times run onbeat.py on the page: it
+  puts everything back on the beat.
+
   Page conventions (canvas, safe area, timing vars, backgrounds, data-sfx
   cues, music, assets): see the comment at the top of promo.html.
 -->
@@ -142,8 +147,8 @@
 
   /* background media: one photo or clip per scene, behind the text (see promo.html) */
   .bg { position: absolute; inset: 0; overflow: hidden; isolation: isolate; background: #000;
-        animation: fadeIn .45s ease-out var(--in) both, fadeOut .45s ease-in var(--out, 999s) forwards; }
-  .bg.now { animation: fadeOut .45s ease-in var(--out, 999s) forwards; }
+        animation: fadeIn .45s ease-out var(--in) both, fadeOut .45s ease-in var(--out, 999s) forwards, var(--leave, none); }
+  .bg.now { animation: fadeOut .45s ease-in var(--out, 999s) forwards, var(--leave, none); }
   .bg:empty { display: none; }
   .bg-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0;
               object-position: var(--ox, 50%) var(--oy, 50%); transform-origin: var(--fx, 50%) var(--fy, 50%);
@@ -170,10 +175,12 @@
   .now { animation: nowIn .5s cubic-bezier(.2,.8,.2,1) 0s both, fadeOut .3s ease-in var(--out, 999s) forwards; }
   @keyframes nowIn { from { transform: scale(1.05); } to { transform: none; } }
 
-  /* the end card brand.js adds: the logo and handle, landing on the sonic logo */
+  /* the end card brand.js adds: the logo and handle, landing with the music's last hit */
   .endcard { position: absolute; left: 90px; right: 150px; top: 330px; bottom: 470px; z-index: 5;
              display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 34px; text-align: center;
-             animation: fadeIn .35s ease-out var(--in, 999s) both; }
+             animation: fadeIn .12s ease-out var(--in, 999s) both; }
+  /* after footage (a filmed take, a montage) it sits on the brand's background, not over the last picture */
+  .endcard.solid::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--bg); }
   .endcard .logo { max-width: 380px; max-height: 300px; object-fit: contain; animation: popIn .55s cubic-bezier(.2,.9,.3,1.25) var(--in, 999s) both; }
   .endcard .handle { font-size: 60px; font-weight: 800; letter-spacing: -1px; animation: riseIn .45s cubic-bezier(.2,.8,.2,1) calc(var(--in, 999s) + .15s) both; }
   .endcard .line { font-size: 44px; font-weight: 700; line-height: 1.2; animation: riseIn .45s cubic-bezier(.2,.8,.2,1) calc(var(--in, 999s) + .3s) both; }
@@ -414,25 +421,29 @@
   /* transitions: a class on the incoming .bg slot (a crossfade is the default). Under all but
      the crossfade, the outgoing slot stays until the incoming one covers it: give it an --out of
      at least the incoming --in plus the transition's length (edit.js slotTimes does). */
-  .bg.t-cut   { animation: fadeIn .01s linear var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
-  .bg.t-slide { animation: slideBg .5s cubic-bezier(.7,0,.25,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
-  .bg.t-zoom  { animation: zoomBg .5s cubic-bezier(.2,.8,.2,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
-  .bg.t-wipe  { animation: wipeBg .6s cubic-bezier(.7,0,.25,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
-  /* a whip pan: the next picture flies in sideways, blurred with the speed */
-  .bg.t-whip  { animation: whipBg .32s cubic-bezier(.6,0,.2,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
+  .bg.t-cut   { animation: fadeIn .01s linear var(--in) both, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
+  .bg.t-slide { animation: slideBg .5s cubic-bezier(.7,0,.25,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
+  .bg.t-zoom  { animation: zoomBg .5s cubic-bezier(.2,.8,.2,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
+  .bg.t-wipe  { animation: wipeBg .6s cubic-bezier(.7,0,.25,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
+  /* a whip pan: the camera turns from one picture to the next. Both slots move as one strip, so
+     give the outgoing one class o-whip and --go, the incoming one's --in (edit.js leaving) */
+  .bg.t-whip  { animation: whipBg .4s cubic-bezier(.86,0,.14,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
   /* a punch-in cut: a hard cut that lands zoomed in and snaps back */
-  .bg.t-punch { animation: fadeIn .01s linear var(--in) both, punchBg .32s cubic-bezier(.2,.8,.2,1) var(--in) forwards, fadeOut .01s linear var(--out, 999s) forwards; }
+  .bg.t-punch { animation: fadeIn .01s linear var(--in) both, punchBg .32s cubic-bezier(.2,.8,.2,1) var(--in) forwards, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
   /* a glitch: the next picture tears in, in slices, its colors split (the RGB split filter is added by the script in <head>) */
-  .bg.t-glitch { animation: fadeIn .01s linear var(--in) both, glitchBg .42s steps(1, end) var(--in) forwards, fadeOut .01s linear var(--out, 999s) forwards; }
-  .bg.t-spin  { animation: spinBg .5s cubic-bezier(.2,.8,.2,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
-  .bg.t-blur  { animation: blurBg .5s ease-out var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
+  .bg.t-glitch { animation: fadeIn .01s linear var(--in) both, glitchBg .42s steps(1, end) var(--in) forwards, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
+  .bg.t-spin  { animation: fadeIn .01s linear var(--in) both, spinBg .36s cubic-bezier(.1,.5,.3,1) var(--in) forwards, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
+  .bg.t-blur  { animation: blurBg .5s ease-out var(--in) both, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
   /* a mask: the next picture opens out of a circle at --mx/--my */
-  .bg.t-mask  { animation: maskBg .55s cubic-bezier(.6,0,.3,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
-  .bg.t-leak  { animation: fadeIn .5s ease-out var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
+  .bg.t-mask  { animation: maskBg .55s cubic-bezier(.6,0,.3,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
+  .bg.t-leak  { animation: fadeIn .5s ease-out var(--in) both, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
+  .bg.o-whip  { --leave: whipAway .4s cubic-bezier(.86,0,.14,1) var(--go) forwards; }
+  .bg.o-spin  { --leave: spinAway .22s cubic-bezier(.6,0,.9,.6) var(--go) forwards; }
   @keyframes slideBg { from { transform: translateX(100%); } to { transform: none; } }
   @keyframes zoomBg  { from { opacity: 0; transform: scale(1.3); } to { opacity: 1; transform: none; } }
   @keyframes wipeBg  { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
-  @keyframes whipBg  { from { translate: 100% 0; filter: blur(30px); } 65% { filter: blur(12px); } to { translate: 0 0; filter: none; } }
+  @keyframes whipBg  { from { translate: 100% 0; } to { translate: 0 0; } }
+  @keyframes whipAway { to { translate: -100% 0; } }
   @keyframes punchBg { from { scale: 1.24; } to { scale: 1; } }
   @keyframes glitchBg {
     0%   { filter: url(#fx-rgb); translate: -5% 0; clip-path: inset(8% 0 58% 0); }
@@ -442,7 +453,8 @@
     56%  { filter: url(#fx-rgb); translate: -1% 0; clip-path: inset(0); }
     76%  { filter: url(#fx-rgb2); translate: .5% 0; clip-path: inset(0); }
     100% { filter: none; translate: 0 0; clip-path: inset(0); } }
-  @keyframes spinBg  { from { opacity: 0; rotate: -28deg; scale: 1.7; filter: blur(14px); } to { opacity: 1; rotate: 0deg; scale: 1; filter: none; } }
+  @keyframes spinBg  { from { rotate: -28deg; scale: 1.7; } to { rotate: 0deg; scale: 1; } }
+  @keyframes spinAway { to { rotate: 24deg; scale: 1.6; } }
   @keyframes blurBg  { from { opacity: 0; filter: blur(36px); scale: 1.06; } to { opacity: 1; filter: none; scale: 1; } }
   @keyframes maskBg  { from { clip-path: circle(0% at var(--mx, 50%) var(--my, 45%)); } to { clip-path: circle(120% at var(--mx, 50%) var(--my, 45%)); } }
 
@@ -888,46 +900,46 @@
   });
 </script>
 </head>
-<body class="fyp" data-duration="12" data-drop="1.5" data-music="hiphop" data-bpm="140" data-key="A" data-mode="minor" data-energy="3" data-motif="5 . 3 1 | 2 . 1 -" data-break="3.4-4.4">
-  <div class="field f-a sh-arches first" data-lint="off" style="--in:0s; --dur:3.7s"><i></i></div>
-  <div class="field f-b sh-ring w-left" data-lint="off" style="--in:3.2s; --dur:4.3s"><i></i></div>
-  <div class="field f-a sh-corner w-iris" data-lint="off" style="--in:7.0s; --dur:3.7s"><i></i></div>
+<body class="fyp" data-duration="12" data-drop="1.5" data-music="jazz" data-energy="3" data-break="3.38-4.32">
+  <div class="field f-a sh-arches first" data-lint="off" style="--in:0s; --dur:3.68s"><i></i></div>
+  <div class="field f-b sh-ring w-left" data-lint="off" style="--in:3.14s; --dur:4.31s"><i></i></div>
+  <div class="field f-a sh-corner w-iris" data-lint="off" style="--in:6.91s; --dur:3.83s"><i></i></div>
   <div class="field f-b sh-band w-right" data-lint="off" style="--in:10.2s; --dur:2.1s"><i></i></div>
-  <!-- background, 0–3.4s -->
-  <div class="bg now" style="--in:0s; --out:3.2s; --dur:3.85s"></div>
-  <!-- background, 3.4–7.2s -->
-  <div class="bg" style="--in:3.15s; --out:7.0s; --dur:4.5s"></div>
-  <!-- background, 7.2–10.4s -->
-  <div class="bg" style="--in:6.95s; --out:10.2s; --dur:3.9s"></div>
-  <!-- background, 10.4–12s -->
-  <div class="bg" style="--in:10.15s; --dur:1.85s"></div>
+  <!-- background, 0–3.38s -->
+  <div class="bg now" style="--in:0s; --out:3.28s; --dur:3.83s"></div>
+  <!-- background, 3.38–7.15s -->
+  <div class="bg" style="--in:3.23s; --out:7.05s; --dur:4.37s"></div>
+  <!-- background, 7.15–10.44s -->
+  <div class="bg" style="--in:7.0s; --out:10.34s; --dur:3.89s"></div>
+  <!-- background, 10.44–12s -->
+  <div class="bg" style="--in:10.29s; --dur:1.71s"></div>
 
-  <!-- 0–3.4s: the setup -->
-  <div class="scene center" style="--out:3.2s">
+  <!-- 0–3.38s: the setup -->
+  <div class="scene center" style="--out:3.18s">
     <div class="sticker now" style="--in:.1s" data-sfx="pop">POV</div>
-    <div class="cap now" style="--in:.45s; margin-top: 34px" data-sfx="swish"><span>you finally sent every invoice before Friday</span></div>
+    <div class="cap now" style="--in:0.56s; margin-top: 34px" data-sfx="swish"><span>you finally sent every invoice before Friday</span></div>
     <div class="emoji" style="--in:1.5s; margin-top: 30px">😌</div>
   </div>
 
-  <!-- 3.4–7.2s: the turn -->
-  <div class="scene center" style="--out:7.0s">
-    <div class="cap dark pop" style="--in:3.45s" data-sfx="scratch"><span>the client, four minutes later:</span></div>
-    <div class="cap pop" style="--in:4.4s; margin-top: 26px" data-sfx="ping"><span>"can we pay next month?"</span></div>
-    <div class="emoji" style="--in:5.3s; margin-top: 30px">🫠</div>
+  <!-- 3.38–7.15s: the turn -->
+  <div class="scene center" style="--out:6.95s">
+    <div class="cap dark pop" style="--in:3.38s" data-sfx="scratch"><span>the client, four minutes later:</span></div>
+    <div class="cap pop" style="--in:4.32s; margin-top: 26px" data-sfx="ping"><span>"can we pay next month?"</span></div>
+    <div class="emoji" style="--in:5.26s; margin-top: 30px">🫠</div>
   </div>
 
-  <!-- 7.2–10.4s: the punchline -->
-  <div class="scene center" style="--out:10.2s">
-    <div class="hit" style="--hit:7.6s">
-      <div class="cap dark pop" style="--in:7.25s" data-sfx="swish"><span>me, with automatic reminders on:</span></div>
-      <div class="emoji" style="--in:7.6s; margin-top: 30px" data-sfx="boom">😎</div>
+  <!-- 7.15–10.44s: the punchline -->
+  <div class="scene center" style="--out:10.24s">
+    <div class="hit" style="--hit:7.62s">
+      <div class="cap dark pop" style="--in:7.15s" data-sfx="swish"><span>me, with automatic reminders on:</span></div>
+      <div class="emoji" style="--in:7.62s; margin-top: 30px" data-sfx="boom">😎</div>
     </div>
   </div>
 
-  <!-- 10.4–12s: soft close -->
+  <!-- 10.44–12s: soft close -->
   <div class="scene center">
     <div class="cap hl pop" style="--in:10.45s" data-sfx="chime"><span>reminders that send themselves</span></div>
-    <div class="small fade" style="--in:10.6s; margin-top: 24px">follow for more freelancer life</div>
+    <div class="small fade" style="--in:10.56s; margin-top: 24px">follow for more freelancer life</div>
   </div>
 
 </body>

@@ -1,15 +1,71 @@
 # Sound guide
 
 How a project gets its sound in videos rendered by `scripts/video/render.js`.
-`short-form-video` and `/marketing-skill:marketing-setup` read this file to
-propose a **sonic identity**: one genre, tempo, key, energy, and signature
-hook, saved in `references/brand-voice.md` and used for every video. Hearing
-the same hook and sound video after video is what makes it recognizable,
-the way a jingle works.
+`short-form-video`, `launch-film`, the montage skills, and
+`/marketing-skill:marketing-setup` read this file to propose a **sonic
+identity**: one style, tempo, key, energy, and signature hook, saved in
+`references/brand-voice.md` and used for every video. Hearing the same hook
+and sound video after video is what makes it recognizable, the way a jingle
+works.
 
-## The genres
+## The styles
 
-The renderer composes original music in twelve genres (`<body data-music>`).
+The renderer writes original music for each video in one of eighteen styles
+(`<body data-music>`). None of it is a loop from a library, and there's
+nothing to license.
+
+### Played on recorded instruments
+
+Start with these six. They're played on real instruments, recorded note by
+note in several takes each (`scripts/video/sounds/`, all released as CC0):
+a drum kit, stomps and claps, an upright and an electric bass, an old
+upright piano, a string section, marimba and vibraphone. The same take
+never plays twice running, players come in slightly early or late the way
+people do, and every template but the pixel-art one uses one of them.
+
+| Style | What plays | Tempo (default) | Mode | Fits |
+|---|---|---|---|---|
+| `percussion` | Stomps, group claps, sticks and toms over a bass riff | 96–124 (108) | minor | Launches, hype, type-led films, bold offers |
+| `jazz` | Walking upright bass, ride cymbal, finger snaps, piano | 112–144 (126) | minor | Wit, food and drink, confident brands, comedy that isn't loud |
+| `soul` | Electric bass, a tight kit, tambourine, piano chops | 94–116 (104) | major | Upbeat, friendly, retail, apps for everyone |
+| `piano` | A soft upright piano, cello and violins | 66–88 (76) | major | Founder stories, testimonials, health, care |
+| `strings` | Short bows over concert drums | 112–140 (126) | minor | Reveals, big claims, drama |
+| `mallets` | Marimba, plucked strings, snaps and a shaker | 98–122 (108) | major | How-tos, explainers, playful products |
+
+They're written to the picture, the way a composer works from a finished
+cut:
+
+- **The tempo** is the one, within the style's range, that lands the most
+  cuts on a beat, and the sounds that strike (a pop, a tick, a stamp) on one
+  or halfway (set `data-bpm` to choose it yourself). On a page written by
+  hand, `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/video/onbeat.py <page>` then
+  moves the times the rest of the way; the scripts that build a page do it
+  as they write it.
+- **The drop** (`data-drop`): an intro and a build lead to it, everything
+  holds its breath just before, and the beat comes in on the cut.
+- **`data-break="8-14"`** thins the music out under a quieter stretch, from
+  the beat nearest its start to the beat nearest its end, wherever in a bar
+  those fall. **`data-hush="20-22"`** stops it dead, hands on the strings,
+  and brings it all back after. In a script or a montage, put `[quiet]` or
+  `[hush]` on the line or the shot. Both work on a licensed track as well: a
+  thinner stretch of one loses its highs and its weight, as if the music had
+  gone into the next room.
+- **`data-accent="hard"`** on an element has the players hit with it, at the
+  element's `--in` (`soft`, `hard`, or `big`; `hard:go` for another of its
+  times), while the groove makes way.
+- **The end:** the last hit lands on the cut to the brand's end card, or on
+  a beat near the end that leaves it room to ring, clear of the last word if
+  somebody is speaking. `data-end` picks the moment yourself.
+
+One piece holds up for about 100 seconds. Past that the renderer suggests a
+licensed track.
+
+### Synthesized
+
+Twelve are made from scratch in code. They're right where the genre is
+electronic to begin with; for a band, a piano, or strings, use a recorded
+style instead of `acoustic`, `calm`, or `cinematic`. They repeat the same
+few bars, so keep them to videos under about 45 seconds.
 
 | Genre | What it sounds like | Tempo (default) | Mode | Fits |
 |---|---|---|---|---|
@@ -35,34 +91,36 @@ the project's README) and match them:
 
 | Signal in the project | Leans toward |
 |---|---|
+| Broad consumer audience, playful or upbeat tone | `soul` or `mallets`, energy 3; `pop` for a brighter, synth sound |
+| Professional or technical buyers, "confident, plain-spoken" tone | `percussion` or `jazz`, energy 3; `tech` for a software sound |
+| Warm, human, local, or handmade | `soul` or `mallets`, energy 2–3 |
+| Trust-first (health, money, care) or a reassuring tone | `piano`, energy 2 |
+| Food, drink, hospitality, or a dry sense of humor | `jazz`, energy 2–3 |
+| Bold, sporty, or launch-driven | `percussion`, energy 4 |
+| Mission-driven, or a big moment | `strings`, energy 3 |
 | Young, trend-driven audience (Gen Z, gaming, streetwear) | `hiphop` or `house`, energy 4 |
 | Very online Gen Z or Gen Alpha audience, memes welcome in the voice | `phonk`, `jersey`, or `funk`, energy 4 |
-| Broad consumer audience, playful or upbeat tone | `pop`, energy 3–4 |
-| Professional or technical buyers, "confident, plain-spoken" tone | `tech`, energy 3 |
-| Warm, human, local, or handmade | `acoustic`, energy 2–3 |
-| Trust-first (health, money, care) or a reassuring tone | `calm`, energy 2 |
-| Relaxed, cozy, or creator-focused | `lofi`, energy 2 |
-| Mission-driven, or a big moment | `cinematic`, energy 3 |
+| Relaxed, cozy, or creator-focused | `lofi`, energy 2, or `jazz`, energy 1 |
 | Gaming, retro, or a playful product whose look is already pixel art | `chiptune`, energy 3 |
 
 - **Mode:** major reads upbeat and warm; minor reads serious, driven, or
-  edgy. Use the genre's default unless the tone clearly says otherwise.
-- **Energy (1–5):** 1–2 is sparse, sitting under talking-head-style text;
-  3 is the default; 4–5 adds hats, open hats, fills, and doubles the hook
-  for hype. A single video can move energy up or down one step for its
+  edgy. Use the style's default unless the tone clearly says otherwise.
+- **Energy (1–5):** how much plays. 1–2 is sparse, sitting under
+  talking-head-style text; 3 is the default; 4–5 brings in every player,
+  with more fills and crashes. A single video can move energy up or down one step for its
   type, e.g. +1 for an announcement. The rest of the identity stays fixed.
 - **Key:** any; pick one and keep it. Changing key between videos weakens
   recognition more than any other setting.
-- **Testimonials and sensitive topics** use `calm` whatever the identity
-  says, so the music never undercuts what someone said. Keep the
-  project's key and hook.
+- **Testimonials and sensitive topics** use `piano` (or `calm`) whatever
+  the identity says, so the music never undercuts what someone said. Keep
+  the project's key and hook.
 
 Propose two identities, each with one line on why it fits. Render a
 preview of each so the user can listen before choosing:
 
 ```
-node scripts/video/render.js --sample tech preview-a.m4a --motif "1 5 3 5 | 6 5 3 2" --key C --mode major --energy 3
-node scripts/video/render.js --sample acoustic preview-b.m4a --motif "1 2 3 5 | 3 2 1 -" --key A --energy 2
+node scripts/video/render.js --sample soul preview-a.m4a --motif "1 3 5 3 | 6 5 3 -" --key C --energy 3
+node scripts/video/render.js --sample mallets preview-b.m4a --motif "1 2 3 5 | 3 2 1 -" --key G --energy 2
 ```
 
 Each preview takes a few seconds. Claude can't hear audio, so the user's
@@ -75,16 +133,22 @@ notes are quarter notes and eight are eighths. `'` raises a note an octave,
 `,` lowers it, `-` holds the previous note, and `.` is a rest. Bars are
 separated by `|`.
 
-The hook is the melody at the drop, answered by a variation every four
-bars. It closes every video as a sonic logo: its first three notes, then
-home on the final beat. What makes a hook stick:
+The hook is the melody after the drop, and it closes every video as a sonic
+logo: the band stops, the hook's first three notes lead in, and home lands
+with the last hit, on the end card when the brand has one. (When someone is
+talking right up to that hit, the notes come just after it instead.) The
+synthesized genres play the hook on their lead sound. The recorded styles
+play it on the vibraphone, the piano, or the violins once the groove has
+settled, and only when `data-motif` gives them one (`percussion` has no
+tune, so it plays the sonic logo alone, on the piano). What makes a hook
+stick:
 - Short (two bars), and heard more than once.
 - Mostly steps, with one leap for character.
 - A rhythm you could clap: a rest or held note helps.
 - It ends on a stable note (1, 3, or 5), or on 2 if it should feel
   unresolved until the logo.
 
-A library to start from (each genre's default is marked):
+A library to start from (each synthesized genre's default is marked):
 
 | Hook | Character |
 |---|---|
@@ -105,19 +169,19 @@ A library to start from (each genre's default is marked):
 | `3 5 6 1' \| 6 5 3 -` | Soaring, aspirational (education, travel) |
 | `1 3 2 4 \| 3 5 4 -` | Curious, stepwise (explainers, science) |
 
-Write your own if none fits. The renderer warns and falls back to the
-genre's default if a hook can't be read.
+Write your own if none fits. The renderer warns, and carries on without it,
+if a hook can't be read.
 
 ## Everyday and FYP posts
 
 The everyday formats in `fyp-formats.md` (POV, tier lists, text skits) each
-suggest a genre that suits the format: `phonk` under a "nobody: / me:"
-reveal, `lofi` under a text-message skit. They can borrow that genre, but
-keep the identity's **key and hook**, so the sonic logo at the end still
-sounds like the brand. Stay inside what the brand voice allows: a
-trust-first brand keeps `calm`, `lofi`, or `acoustic` even on a meme
-format, and `phonk`, `jersey`, and `funk` only suit a voice that already
-welcomes memes.
+suggest a style that suits the format: `jazz` under a "nobody: / me:"
+reveal or a text-message skit, `percussion` under a tier list. They can
+borrow that style, but keep the identity's **key and hook**, so the sonic
+logo at the end still sounds like the brand. Stay inside what the brand
+voice allows: a trust-first brand keeps `piano`, `mallets`, or `lofi` even
+on a meme format, and `phonk`, `jersey`, and `funk` only suit a voice that
+already welcomes memes.
 
 Pixel-art videos (`pixel.html`, or `compose.js` with `style: pixel`) take
 `chiptune` the same way, in the identity's key and hook, so even an
@@ -127,8 +191,8 @@ as it is.
 ### Under the hook
 
 The music's beat drops on the cut out of the hook (`data-drop`), and by
-default its intro builds under the hook into it: the home chord, a riser in
-the genres that have one, and a hit on the drop. `hook-audio: silence` in a
+default its intro builds under the hook into it: a few players, a swell or
+a riser, and a hit on the drop. `hook-audio: silence` in a
 script plays the hook over nothing but the voice and lands the music all at
 once on the drop, which makes a serious line, a confession, or a reveal
 feel like it matters. Use it for one video in a few, not every one: silence
@@ -136,48 +200,120 @@ works by contrast.
 
 ## Sound effects
 
-`data-sfx` cues place these on the page's own timing. All are synthesized
-originals, so there's nothing to license.
+`data-sfx` cues place these on the page's own timing (`[sfx: click]` on a
+line of a script). 34 of the 44 are recordings (`scripts/video/sounds/`,
+all CC0): fingers, keys, cloth, paper, air, wood, bells, and drums, each in
+several takes, so a sound heard twice running isn't the same take. The
+comic and 8-bit ones are synthesized. Nothing needs a license or a credit.
 
-| Sound | What it is | Use it for |
+**Small things.** The interface, and the hands on it.
+
+| Sound | What you hear | Use it for |
 |---|---|---|
-| `pop` | A short note that climbs the chord when cues land close together | Words or items appearing |
-| `swish` | A quick airy sweep | A card or caption sliding in |
-| `whoosh` | A longer sweep | Scene changes, a wipe |
-| `tick` | A tick that climbs a scale across a run | Checklists, timers counting down |
-| `click` | A UI click | A tap or button press |
-| `chime` | Two bell notes in the project's key | A done moment, a soft CTA |
-| `ding` | A clean bell | A right answer, a green flag, an S-tier pick |
-| `buzzer` | A game-show buzzer | A wrong answer, a red flag, a D-tier pick |
-| `boom` | A deep impact with a reverb tail | The punchline, a reveal, a 10/10 |
-| `bass` | A sub drop | Under a big moment, with or instead of `boom` |
-| `scratch` | A record scratch | The turn in expectation vs reality, "wait, what?" |
+| `click` | A mouse button, pressed and let go | A click on a button or a link |
+| `tap` | A finger on a hard surface | A tap on a phone, a small thing landing |
+| `tick` | A dry wooden tick | Checklists, one tick an item |
+| `ticks` | A dial ticking round, for as long as you ask (`ticks:in:1.2`) | A number counting, a wheel, a timer |
+| `key` | One keyboard key | A single key: return, delete |
+| `typing` | Real keys in a person's rhythm, bunched into words | Text being typed. `data-keys="0,.12,.2"` puts each key on its letter |
+| `pencil` | A pencil writing, for as long as you ask | Something drawn, underlined, or crossed out |
+| `pop` | A mouth pop that climbs when several come close together | Words, chips, or items appearing |
+| `snap` | A finger snap | A change on the beat, a light "done" |
+| `clink` | Two small bits of metal | Coins, keys, a glass |
+| `shutter` | A camera shutter | A photo, a screenshot, a day-in-the-life |
+
+**Movement.** These follow the picture: the renderer measures how far and
+how fast the thing moves, makes the sound last that long, puts its loudest
+point where the movement is fastest, and carries it across the speakers.
+
+| Sound | What you hear | Use it for |
+|---|---|---|
+| `swish` | A short breath of air with cloth in it | A card or a caption sliding in |
+| `whoosh` | Air, longer and lower when the move is big | The camera or the whole frame travelling: a whip, a push |
+| `paper` | A sheet of paper | A page, a receipt, a document landing |
+| `cloth` | A sleeve | Something soft or close, a hand reaching in |
+| `breath` | Air alone | A slow drift, a fade |
+
+**Hits.** The moments the video is built on.
+
+| Sound | What you hear | Use it for |
+|---|---|---|
+| `knock` | Two knocks on wood | A visitor, a "hello?" |
+| `thud` | A soft, heavy landing | Something with weight being put down |
+| `clap` | Three people clapping once | A beat of a pile-up |
+| `stomp` | Feet on a floor | The same, heavier |
+| `impact` | A short, hard hit with a slap a phone can play | A hard cut, a punch-in, a word that slams |
+| `bass` | A bass string sliding down over a big drum | Under a big moment |
+| `boom` | A concert drum and a low piano, ringing | The punchline, a reveal |
+| `hit` | The biggest: the drums, a low piano, a crash cymbal | Once in a video, on its payoff |
+
+**Building up.** The first four end on their cue, so cue them on the
+reveal itself.
+
+| Sound | What you hear | Use it for |
+|---|---|---|
+| `riser` | Violins and a cymbal swelling for 1.4 seconds (`riser:in:3` for longer) | Into a drop or a reveal |
+| `swell` | A cymbal swell alone, ringing on after | The same, softer |
+| `reverse` | A crash played backwards, ending dead on the cue | Into a hard cut or a silence |
+| `rumble` | A drum head rubbed, low | Dread, a held breath |
+| `drumroll` | A snare roll: starts on its cue and builds for 1.5 seconds | "And the winner is": cue it 1.5s early |
+
+**Bells and outcomes.** Tuned to the music's key.
+
+| Sound | What you hear | Use it for |
+|---|---|---|
+| `ping` | Two notes on a marimba and a vibraphone | A message, a comment, a notification |
+| `ding` | One small bell | A right answer, a green flag, an S-tier pick |
+| `chime` | Two hand chimes | A done moment, a soft call to action |
+| `cash` | An old till: ratchet, bell, coins | Getting paid, a sale, a price |
+
+**Comic and 8-bit** (synthesized, except the rimshot).
+
+| Sound | What you hear | Use it for |
+|---|---|---|
+| `rimshot` | Ba-dum-tss, on a real kit | The joke's last line |
+| `scratch` | A record scratch | The turn, "wait, what?" |
 | `horn` | An air horn | A hot take, a hype moment; use sparingly |
-| `rimshot` | Ba-dum-tss | The joke's last line |
-| `fail` | A sad-trombone slide down four notes (about 2s) | A plan going wrong |
-| `drumroll` | A 1.5s snare roll | Before a reveal: cue it 1.5s before the hit |
-| `ping` | A message notification | Chat bubbles, notifications, comments |
-| `typing` | A few keyboard taps | Text being typed, renamed, or edited |
-| `shutter` | A camera shutter | Timestamps in a day-in-the-life, photo dumps |
-| `cash` | A ka-ching | Getting paid, a sale, a price |
-| `glitch` | A digital stutter | An error, a crash, a "system overload" bit |
+| `buzzer` | A game-show buzzer | A wrong answer, a red flag, a D-tier pick |
+| `fail` | A sad trombone, about 2 seconds | A plan going wrong |
+| `glitch` | A digital stutter | An error, a crash |
 | `coin` | Two quick 8-bit notes | A pixel-art payoff: coins, a saving, a sale |
 | `jump` | A rising 8-bit sweep | The pixel robot jumping, something launching |
-| `powerup` | The chord racing up two octaves, 8-bit, in the music's key | Leveling up, an upgrade, a result |
-| `blip` | A tiny 8-bit tick | Text appearing in a dialog box, a menu choice; quiet, so a run of them works |
-| `hurt` | An 8-bit hit sliding down through noise | The pixel boss taking a hit: the problem being beaten |
+| `powerup` | The chord racing up two octaves | Leveling up, an upgrade, a result |
+| `blip` | A tiny 8-bit tick | Text appearing in a dialog box; quiet, so a run of them works |
+| `hurt` | An 8-bit hit sliding down | The pixel boss taking a hit |
 
-One or two meme cues per video is plenty; the rest should be the quiet
-ones (`pop`, `swish`, `tick`). Under a voiceover, use fewer still: scene
-changes and one or two key moments, about one every 3 seconds at most. Every cue is mixed under the music, and the
-whole mix lands at about -14 LUFS, so a cue never jumps out of a feed.
+### How many, and where
+
+A sound editor works in three passes, and stops when the video plays:
+
+1. **The big moments.** What builds, and what hits: usually one of each,
+   and the music may be doing both already.
+2. **The moves.** A `whoosh` or a `swish` only on what travels fast. A
+   plain cut has no sound of its own.
+3. **The small things.** Clicks, keys, paper: whatever the viewer can see
+   being touched.
+
+- **Never the same whoosh on every cut.** It's the clearest sign that
+  nobody edited the sound. The music already marks the cuts.
+- **Leave some of it silent.** An effect in a gap (`data-hush`, or a line's
+  end) is worth three over a full band.
+- **Fewer under a voice:** about one every 3 seconds at most, on scene
+  changes and key moments, never on top of the word that matters.
+- One or two comic ones a video is plenty.
+
+`slop.js` counts them on the finished page. Levels are set for you: each
+effect is put just loud enough to be heard over the music at that moment,
+one repeated quickly steps back each time, and the music dips under the big
+ones. `data-sfx-level="-4"` on an element moves its sounds up or down from
+there, in dB.
 
 ## Licensed tracks instead
 
-The generated music is written for 10 to 30 second videos: it repeats the
-same few bars, which works in a short and wears thin past about 45
-seconds. For anything longer, use a licensed track; the renderer warns
-when a long video doesn't.
+The recorded styles hold up for about 100 seconds and the synthesized ones
+for about 45; past that they start to repeat themselves, and the renderer
+says so. Use a licensed track for anything longer, or whenever a particular
+produced sound is what the video needs.
 
 For real produced music, put the file in the page's `assets/` folder and
 set `<body data-music-src="assets/track.mp3" data-music-start="12">`
@@ -199,7 +335,9 @@ node scripts/video/beats.js assets/track.mp3 --align 2.2 --duration 24
 It prints the tempo, a confidence from 0 to 1, the biggest lifts (a
 drop, a chorus, the beat coming in), the `data-music-start` that lands the
 biggest lift at `--align` seconds into the video, and every beat and bar in
-video time. Use it like this:
+video time. A song's last chorus is often its loudest, with nothing left to
+play after it, so it takes the biggest lift that leaves `--duration` seconds
+of the track, and when none does, a bar. Use it like this:
 
 - **Confidence 0.5 or more:** set `data-music-start` from it, align the
   lift with the end of the hook, and put scene changes (`--out`) and key
@@ -209,7 +347,7 @@ video time. Use it like this:
   tempo). Don't snap anything to it; time scenes to the voiceover or to
   reading pace.
 
-It was checked against this plugin's own music in eight genres (exact
+It was checked against eight of the synthesized genres (exact
 tempo and beats within a few milliseconds in seven, and a low confidence on
 the eighth), plus noise and a sustained pad. You can't hear the result, so
 send the user an `--audio-only` render or a short preview to check the
@@ -263,9 +401,13 @@ AI-content label.
   data-voice-start="0.5">`.
 - **What the renderer does:** trims the silence at both ends of each line
   (it starts on its cue, and its length is the speech itself), filters low
-  rumble, compresses lightly, and levels every line to the same loudness. The music and effects sit about 7 dB
-  under the voice and duck about 10 dB more while someone is speaking.
-  The whole mix still lands at -14 LUFS.
+  rumble, corrects a boomy or dull recording toward clear speech, softens
+  sharp "s" sounds, compresses gently, and levels every line to the same
+  loudness. The music sits about 5 dB under the voice and drops 8 dB more
+  while someone is speaking, most of all in the range where words are
+  understood; effects sit lower too. The music's last hit comes through at
+  full level once the talking is over. The whole mix lands at -14 LUFS,
+  with no peak over -1 dBTP.
 - **Recording:** a quiet room (a closet full of clothes works well), the
   phone about 20 cm away and a little off to the side, and the phone's
   voice memo app. Any format ffmpeg reads is fine.

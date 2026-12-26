@@ -1,16 +1,21 @@
 'use strict';
 /*
- * Synthesizes an original soundtrack for a rendered video: music in one of
- * twelve genres, built around the project's signature hook, plus sound effects
- * (UI sounds, meme cues, and 8-bit game sounds) placed on the page's own animation cues. It's all generated from scratch
- * and deterministic: the same page always sounds the same, there's nothing
- * to license, and it works when posting through an API, where in-app sounds
- * can't be added.
+ * Builds an original soundtrack for a rendered video: music written for that
+ * video, plus sound effects placed on the page's own animation cues. The same
+ * page always sounds the same, there's nothing to license, and it works when
+ * posting through an API, where in-app sounds can't be added.
+ *
+ * Two bands to choose from:
+ * - Played by recorded instruments, and written to the picture (score.js):
+ *   percussion, jazz, soul, piano, strings, mallets. The default choice.
+ * - Synthesized here, for the internet's own genres: pop, house, hiphop,
+ *   acoustic, cinematic, tech, lofi, calm, phonk, jersey, funk, chiptune.
+ * Sound effects are recordings too (foley.js). The comic and 8-bit ones, and
+ * everything under chiptune music, are synthesized here.
  *
  * The music, from <body data-*> (references/sound-guide.md explains how to
  * pick these per project):
- * - data-music: pop, house, hiphop, acoustic, cinematic, tech, lofi, calm, phonk,
- *   jersey, funk, chiptune, or none
+ * - data-music: one of those, or none
  * - data-bpm, data-key (C, F#, Bb, ...), data-mode (major or minor), data-energy (1-5)
  * - data-motif: the project's signature hook, two bars of scale degrees,
  *   e.g. "1 3 5 6 | 5 3 2 -". Each bar's tokens share it equally; ' and ,
@@ -19,20 +24,29 @@
  * - data-intro="silence": no intro. The hook plays over silence (the voice alone) and the music
  *   lands all at once on the drop: the sound-drop hook (references/hooks.md, "Audio hooks").
  * - data-break="8.5-13.5": thins the music out under quieter moments.
+ * - data-hush="19.2-22.4": a full stop. The players stop dead and the room goes quiet until the second
+ *   time, when everything comes back. Put a data-accent on that moment to have it land.
+ * - data-end: when the last hit lands, in seconds, for the recorded styles (they pick one that
+ *   leaves room to ring out when it isn't given).
  *
- * How it plays: the hook enters at the drop as the lead melody, answered by a
+ * How the synthesized genres play: the hook enters at the drop as the lead melody, answered by a
  * variation every four bars, over chords chosen to fit it. The video ends on
  * a "sonic logo": the hook's opening notes resolving to the home note on the
  * last beat, so every video for a project closes the same recognizable way.
  *
- * render.js reads the page and calls buildSoundtrack(); no dependencies.
+ * render.js reads the page and calls buildSoundtrack(), then mixes the result (mix.js).
  */
+const { filter: eq } = require('./kit');
+const { buildScore, landing, scoreReady, tagTimes, tempoOf, LOGO, STYLES } = require('./score');
+const { playFoley, RECORDED, STAND_IN, strikes } = require('./foley');
 
 const SR = 48000;
 const TAU = 2 * Math.PI;
 const SOUNDS = [
   'pop', 'swish', 'tick', 'whoosh', 'click', 'chime',
-  // meme sounds, all synthesized here (no samples)
+  // things and hands, which only the recordings have (foley.js)
+  'tap', 'key', 'ticks', 'snap', 'clap', 'stomp', 'knock', 'thud', 'clink', 'paper', 'cloth', 'breath', 'pencil', 'swell', 'rumble', 'hit',
+  // meme sounds
   'boom', 'scratch', 'horn', 'rimshot', 'fail', 'drumroll', 'ding', 'buzzer', 'ping', 'typing', 'shutter', 'cash', 'glitch', 'bass',
   // editing sounds: a riser and a reverse swell that build into their cue (so cue them on the
   // reveal, not before it), and a tight impact for a punch-in or a hard cut
@@ -379,7 +393,7 @@ function tom(rng, freq) {
 }
 
 // Cinematic low hit at the drop.
-function impact(rng) {
+function dropImpact(rng) {
   const n = len(2.2);
   const out = new Float64Array(n);
   let p = 0;
@@ -399,7 +413,7 @@ function crash(rng, dur = 1.6) {
   return x;
 }
 
-function riser(rng, dur) {
+function introRiser(rng, dur) {
   const n = len(dur);
   const out = new Float64Array(n);
   const f = new SVF();
@@ -1072,6 +1086,11 @@ const GENRES = {
   },
 };
 
+// The recorded styles are played by score.js. What a page needs to know about them is here with the
+// rest, and which synthesized genre plays instead when this computer's ffmpeg can't read the recordings.
+const INSTEAD = { percussion: 'hiphop', jazz: 'lofi', soul: 'pop', piano: 'calm', strings: 'cinematic', mallets: 'tech' };
+for (const [name, { bpm, mode, key, about }] of Object.entries(STYLES)) GENRES[name] = { recorded: true, bpm, mode, key, about, motif: GENRES[INSTEAD[name]].motif };
+
 // Picks the progression whose chords contain the most hook notes on strong beats.
 function pickProgression(genre, motif, key) {
   let best = genre.progressions[0];
@@ -1124,9 +1143,13 @@ function buildMusic(opts, key) {
   const bar = 4 * beat;
   const stepDur = beat / 4;
   const drop = opts.drop;
-  const end = Math.max(drop, opts.duration - 1.0); // the beat stops; the sonic logo lands here and rings out
+  // when the last hit lands, when the groove stops for it, and when the sonic logo is played (score.js)
+  const { end, stop, logo } = opts;
   const energy = opts.energy;
-  const breaks = opts.breaks;
+  // a stretch that thins out starts and ends on the beat nearest to where the page puts it
+  const onBeat = (t) => drop + Math.round((t - drop) / beat) * beat;
+  const breaks = opts.breaks.map(([a, z]) => [onBeat(a), Math.max(onBeat(a) + beat, onBeat(z))]);
+  const untilBreak = (t) => Math.min(Infinity, ...breaks.map(([a]) => a).filter((a) => a > t + 0.01)) - t;
   const rng = makeRng(opts.seed);
   const motif = opts.motif;
   const progression = opts.progression;
@@ -1135,6 +1158,7 @@ function buildMusic(opts, key) {
   const low = new Bus(n);
   const harm = new Bus(n);
   const lead = new Bus(n);
+  const last = new Bus(n);
   const send = new Bus(n);
   const kicks = [];
 
@@ -1153,37 +1177,46 @@ function buildMusic(opts, key) {
       const pad = padOf(introChord, drop, { cutoff: 1000, attack: 0.35 });
       harm.add(pad, 0, g.chip ? 0.18 : 0.35);
       send.add(pad, 0, 0.35);
-      if (drop >= 1.5 && !g.chip) drums.add(riser(rng, 1.5), drop - 1.5, 0.55);
+      if (drop >= 1.5 && !g.chip) drums.add(introRiser(rng, 1.5), drop - 1.5, 0.55);
     }
     if (drop >= 0.5) {
-      drums.add(g.impact ? impact(rng) : kit.crash(rng), drop, g.impact ? 0.8 : 0.6);
+      drums.add(g.impact ? dropImpact(rng) : kit.crash(rng), drop, g.impact ? 0.8 : 0.6);
     }
   }
 
   // ---- the groove, bar by bar from the drop
-  for (let b = 0; drop + b * bar < end - 1e-6; b++) {
+  for (let b = 0; drop + b * bar < stop - 1e-6; b++) {
     const barStart = drop + b * bar;
+    const barEnd = Math.min(barStart + bar, end);
     const chordDeg = progression[b % progression.length];
-    const broken = inWindow(barStart + bar / 2, breaks);
+    const thin = breaks.map(([a, z]) => [Math.max(a, barStart), Math.min(z, barEnd)]).filter(([a, z]) => z - a > 0.1);
+    const whole = thin.some(([a, z]) => a < barStart + 0.01 && z > barEnd - 0.01);
     const chordNotes = key.chord(chordDeg, g.chords.size, 0);
     const rootMidi = key.midi(chordDeg % 7) - 24;
 
-    // pad under everything (or alone, in a break)
-    if (g.pad || broken) {
-      const p = padOf(key.chord(chordDeg, 4, 0), bar, { cutoff: broken ? 900 : 1600, attack: 0.25 });
-      harm.add(p, barStart, (broken ? 0.4 : g.pad) * (g.chip ? 0.3 : 0.6));
+    // pad under everything (or alone, in a break, where it has to be heard)
+    if (g.pad && !whole) {
+      const p = padOf(key.chord(chordDeg, 4, 0), barEnd - barStart, { cutoff: 1600, attack: 0.25 });
+      harm.add(p, barStart, g.pad * (g.chip ? 0.3 : 0.6));
       send.add(p, barStart, 0.4);
+    }
+    for (const [a, z] of thin) {
+      const p = padOf(key.chord(chordDeg, 4, 0), z - a, { cutoff: 1200, attack: Math.min(0.25, (z - a) / 4) });
+      harm.add(p, a, g.chip ? 0.3 : 0.75);
+      send.add(p, a, 0.4);
     }
 
     for (let s = 0; s < 16; s++) {
       const t = stepTime(b, s);
-      if (t >= end - 1e-6) break;
+      if (t >= stop - 1e-6) break;
       const d = g.drums;
-      if (broken) {
+      if (inWindow(t + 0.01, breaks)) {
         // a break keeps only a soft pulse
         if (s % 4 === 0 && d.hat) drums.add(kit.hat(rng), t, 0.25, 0.2);
         continue;
       }
+      // the first step back, in the middle of a bar, picks up the note and the chord that would be sounding
+      const back = s > 0 && inWindow(stepTime(b, s - 1) + 0.01, breaks);
       const lastBar = b % 4 === 3;
       // drums
       if (vel(hit(d.kick, s))) { drums.add(kit.kick(rng, g === GENRES.house || g === GENRES.tech ? { decay: 0.18 } : {}), t, vel(hit(d.kick, s))); kicks.push(t); }
@@ -1207,27 +1240,28 @@ function buildMusic(opts, key) {
       if (lastBar && energy >= 3 && s >= 13 && (d.snare || d.clap)) drums.add(kit.snare(rng, { decay: 0.07 }), t, 0.25 + 0.1 * (s - 13));
 
       // bass
-      const bc = g.bass.pattern[s];
+      let bc = g.bass.pattern[s];
+      if (back && bc === '-') bc = [...g.bass.pattern.slice(0, s)].reverse().find((x) => x !== '-');
       if (bc && 'ROF'.includes(bc)) {
         let holdSteps = 1;
         while (s + holdSteps < 16 && g.bass.pattern[s + holdSteps] === '-') holdSteps++;
         const m = bc === 'O' ? rootMidi + 12 : bc === 'F' ? rootMidi + 7 : rootMidi;
-        const dur = holdSteps * stepDur * (g.bass.type === '808' ? 1 : 0.9);
+        const dur = Math.min(holdSteps * stepDur * (g.bass.type === '808' ? 1 : 0.9), end - t, untilBreak(t));
         const sig = g.bass.type === '808' ? sub808(mtof(m), dur, g.bass.drive) : bass(mtof(m), dur, g.bass.type);
         low.add(sig, t, g.bass.type === '808' ? 0.55 : 0.5);
       }
 
       // chords
-      if (g.chords.pattern[s] === 'x') {
+      if (g.chords.pattern[s] === 'x' || (back && g.chords.pattern.slice(0, s).includes('x'))) {
         let next = s + 1;
         while (next < 16 && g.chords.pattern[next] !== 'x') next++;
-        const dur = (next - s) * stepDur;
+        const dur = Math.min((next - s) * stepDur, end - t, untilBreak(t));
         let sig;
         let gain = 0.3;
         switch (g.chords.sound) {
           case 'supersaw': sig = supersaw(rng, chordNotes, Math.min(dur, beat), { bright: 4200, dark: 700 }); gain = 0.42; break;
           case 'organ': sig = organ(chordNotes, Math.min(dur, beat * 0.6)); gain = 0.18; break;
-          case 'strings': sig = strings(rng, key.chord(chordDeg, 4, 0), bar * 0.98, { cutoff: 2000, attack: 0.3 }); gain = 0.3; break;
+          case 'strings': sig = strings(rng, key.chord(chordDeg, 4, 0), Math.min(bar * 0.98 - s * stepDur, end - t, untilBreak(t)), { cutoff: 2000, attack: 0.3 }); gain = 0.3; break;
           case 'keys': {
             sig = new Float64Array(len(dur + 0.3));
             for (const m of key.chord(chordDeg, 4, 0)) { const e = epiano(mtof(m), dur, { index: 1.6, decay: 1.6 }); for (let i = 0; i < sig.length && i < e.length; i++) sig[i] += e[i] / 4; }
@@ -1263,7 +1297,7 @@ function buildMusic(opts, key) {
     }
 
     // lead: the hook on the first two bars of every four, the answer on the next two
-    if (!broken && b % 2 === 0) {
+    if (!whole && b % 2 === 0) {
       const phrase = b % 4 === 0 ? motif.notes : answerPhrase(motif, key, [progression[b % 4], progression[(b + 1) % 4]]);
       const callOnly = energy <= 2 && b % 4 !== 0;
       if (!callOnly) {
@@ -1277,18 +1311,16 @@ function buildMusic(opts, key) {
     }
   }
 
-  // ---- outro: the sonic logo. The hook's first notes, then home on the final beat.
-  const opening = motif.notes.slice(0, 3);
-  const eighth = beat / 2;
-  opening.forEach((note, i) => {
-    const t = end - (opening.length - i) * eighth;
-    if (t > drop) playLead(lead, send, rng, g.lead, key.midi(note.deg, 1), eighth * 0.95, t, energy);
-  });
+  // ---- outro: the sonic logo. The hook's first notes, then home on the last hit (or, if someone's still
+  // speaking before it, over its ring).
+  const opening = motif.notes.slice(0, LOGO);
+  const home = logo ? logo.home : end;
+  if (logo) opening.forEach((note, i) => playLead(last, send, rng, g.lead, key.midi(note.deg, 1), logo.step * 0.95, logo.times[i], energy));
   const homeTop = key.midi(0, 1) + (key.midi(opening[opening.length - 1]?.deg ?? 0, 1) - key.midi(0, 1) > 6 ? 12 : 0);
-  playLead(lead, send, rng, g.lead, homeTop, 1.0, end, energy);
+  playLead(last, send, rng, g.lead, homeTop, Math.min(1, opts.duration - home), home, energy);
   const b1 = g.chip ? chipLead(mtof(homeTop + 12), 0.5, { duty: 0.125 }) : bell(mtof(homeTop + 12), 1.0);
-  lead.add(b1, end, g.chip ? 0.12 : 0.2);
-  send.add(b1, end, 0.3);
+  last.add(b1, home, g.chip ? 0.12 : 0.2);
+  send.add(b1, home, 0.3);
   const finalChord = padOf(key.chord(0, 4, 0), opts.duration - end, { cutoff: 1800, attack: 0.02 });
   harm.add(finalChord, end, g.chip ? 0.16 : 0.35);
   send.add(finalChord, end, 0.4);
@@ -1319,6 +1351,16 @@ function buildMusic(opts, key) {
     L[i] = drums.L[i] + low.L[i] + harm.L[i] + lead.L[i] + wet.L[i] * g.verb * 2.2;
     R[i] = drums.R[i] + low.R[i] + harm.R[i] + lead.R[i] + wet.R[i] * g.verb * 2.2;
   }
+  // the sonic logo is the brand's, so it's played up to the level of the band when a soft lead leaves it behind
+  const power = (l, r, from, to) => {
+    let sum = 0;
+    const [i0, i1] = [Math.max(0, len(from)), Math.min(n, len(to))];
+    for (let i = i0; i < i1; i++) sum += l[i] * l[i] + r[i] * r[i];
+    return 10 * Math.log10(sum / Math.max(1, i1 - i0) + 1e-12);
+  };
+  const behind = logo ? power(L, R, Math.max(drop, stop - 6 * beat), stop) - power(last.L, last.R, logo.times[0], logo.home) - 3 : 0;
+  const up = 10 ** (Math.max(0, Math.min(10, behind)) / 20);
+  for (let i = 0; i < n; i++) { L[i] += last.L[i] * up; R[i] += last.R[i] * up; }
   return { L, R };
 }
 
@@ -1344,51 +1386,151 @@ function playLead(lead, send, rng, sound, midi, dur, t, energy) {
 
 // ---------- public ----------
 
+/** When each sound that strikes comes, for the music to find its tempo by. */
+const struck = (cues, duration) => cues.filter((c) => strikes(c.sound) && c.time < duration).map((c) => c.time);
+
+/** The tempo buildSoundtrack plays the same arguments at, without building anything: the page's own, its
+ *  style's, or for a recorded style the one that fits the cuts best. Null when there's no music. */
+function tempoFor(cues, opts) {
+  const style = opts.music === undefined || opts.music === false ? 'soul' : opts.music;
+  if (opts.bpm || !GENRES[style]) return opts.bpm || null;
+  if (!GENRES[style].recorded) return GENRES[style].bpm;
+  return scoreReady() ? tempoOf({ ...opts, style, marks: struck(cues, opts.duration) }) : GENRES[INSTEAD[style]].bpm;
+}
+
 /**
- * @param {Array<{sound: string, time: number}>} cues  sound effects to place, from the page's data-sfx
+ * @param {Array<{sound: string, time: number}>} cues  sound effects to place, from the page's data-sfx;
+ *        foley.js says what else a cue can carry
  * @param {{duration: number, music?: string, drop?: number, bpm?: number, key?: string, mode?: string,
- *          energy?: number, motif?: string, breaks?: Array<[number, number]>}} opts
- * @returns {{L: Float64Array, R: Float64Array, silent: boolean}}
+ *          energy?: number, motif?: string, breaks?: Array<[number, number]>, hush?: Array<[number, number]>,
+ *          intro?: string, end?: number, card?: number, said?: number, cuts?: number[],
+ *          hits?: Array<{time: number, strength: string}>, under?: {L, R}}} opts
+ *        end: when the music's last hit lands. Without one it's worked out (score.js, landing) from
+ *        card, when the brand's end card comes up, and said, when the last spoken word ends;
+ *        cuts and hits: when the picture changes, and the moments the music plays an accent on, for
+ *        the recorded styles; under: a track the effects have to be heard over, when it isn't ours
+ * @returns {{music: {L, R}|null, effects: {L, R}|null, silent: boolean, plan: object|null, notes: string[]}}
  */
 function buildSoundtrack(cues, opts) {
   const duration = opts.duration;
-  const genreName = opts.music === undefined || opts.music === false ? 'lofi' : opts.music;
+  const notes = [];
+  const canPlay = scoreReady();
+  let genreName = opts.music === undefined || opts.music === false ? 'soul' : opts.music;
+  if (GENRES[genreName]?.recorded && !canPlay) {
+    notes.push(`the recorded instruments can't be read by this ffmpeg (it needs the Opus decoder), so ${INSTEAD[genreName]} plays instead of ${genreName}`);
+    genreName = INSTEAD[genreName];
+  }
   const genreSpec = GENRES[genreName] || null;
   const spec = genreSpec || GENRES.pop;
   const mode = opts.mode === 'minor' || opts.mode === 'major' ? opts.mode : spec.mode;
-  const key = new Key(opts.key || 'C', mode);
-  let motif;
-  try {
-    motif = parseMotif(opts.motif || spec.motif);
-  } catch {
-    motif = parseMotif(spec.motif);
-  }
-  const drop = Math.max(0, opts.drop || 0);
-  const bpm = opts.bpm || spec.bpm;
-  const progression = pickProgression(spec, motif, key);
-  const beat = 60 / bpm;
-  const end = Math.max(drop, duration - 1.0);
-
-  // what's sounding when, for the sound effects to harmonize with
-  const chordAt = (t) => {
-    if (t >= end) return key.chord(0, 3, 0);
-    if (t < drop) return key.chord(progression[progression.length - 1], 3, 0);
-    return key.chord(progression[Math.floor((t - drop) / (4 * beat)) % progression.length], 3, 0);
-  };
-
+  const key = new Key(opts.key || spec.key || 'C', mode);
   const n = len(duration);
-  let music = { L: new Float64Array(n), R: new Float64Array(n) };
-  if (genreSpec) {
-    music = buildMusic({
-      genreSpec, duration, drop, bpm, energy: Math.min(5, Math.max(1, Math.round(opts.energy || 3))),
-      breaks: opts.breaks || [], intro: opts.intro, seed: hashString(`${genreName}|${opts.key}|${mode}|${opts.motif || spec.motif}|${bpm}`),
-      motif, progression,
-    }, key);
+
+  let music = null;
+  let plan = null;
+  let chordAt = () => key.chord(0, 3, 0);
+  if (genreSpec?.recorded) {
+    let motif = null;
+    if (opts.motif) try { motif = parseMotif(opts.motif); } catch { /* checkMusic has said so */ }
+    const score = buildScore({ ...opts, style: genreName, motif, marks: struck(cues, duration), seed: String(opts.motif || '') });
+    music = { L: score.L, R: score.R };
+    plan = { bpm: score.bpm, end: score.end, sections: score.sections, notes: score.notes };
+  } else {
+    let motif;
+    try {
+      motif = parseMotif(opts.motif || spec.motif);
+    } catch {
+      motif = parseMotif(spec.motif);
+    }
+    const drop = Math.max(0, opts.drop || 0);
+    const bpm = opts.bpm || spec.bpm;
+    const progression = pickProgression(spec, motif, key);
+    const beat = 60 / bpm;
+    const count = Math.min(LOGO, motif.notes.length);
+    const end = landing({ duration, drop, beat, ring: 1.1, end: opts.end, card: opts.card, said: opts.said, lead: count / 2 });
+    const logo = tagTimes({ count, duration, drop, end, beat, said: opts.said, hush: opts.hush });
+    const astray = Math.abs((end - drop) / beat - Math.round((end - drop) / beat)) * beat > 0.04;
+    const stop = !astray ? end : logo?.before ? logo.times[0] - 0.05 : end - 0.4 * beat;
+    // what's sounding when, for the sound effects to harmonize with
+    chordAt = (t) => {
+      if (t >= end) return key.chord(0, 3, 0);
+      if (t < drop) return key.chord(progression[progression.length - 1], 3, 0);
+      return key.chord(progression[Math.floor((t - drop) / (4 * beat)) % progression.length], 3, 0);
+    };
+    if (genreSpec) {
+      plan = { bpm, end, sections: [], notes: [] };
+      music = buildMusic({
+        genreSpec, duration, drop, bpm, energy: Math.min(5, Math.max(1, Math.round(opts.energy || 3))),
+        breaks: opts.breaks || [], intro: opts.intro, seed: hashString(`${genreName}|${opts.key}|${mode}|${opts.motif || spec.motif}|${bpm}`),
+        motif, progression, end, stop, logo,
+      }, key);
+      // synthesized noise carries energy right up to 24 kHz, which no phone plays and which
+      // makes peaks between the samples
+      music = hushed(eq({ L: Float32Array.from(music.L), R: Float32Array.from(music.R) }, 'low', 16000), opts.hush);
+    }
   }
 
-  // sound effects, placed on the page's own cues and kept in the music's key
-  const rng = makeRng(hashString(`sfx|${opts.motif || ''}`));
+  // The effects: recorded where there's a recording, except over an old game console's music
   const sfx = new Bus(n);
+  let rest = cues;
+  let heard = 0;
+  if (canPlay && !genreSpec?.chip) {
+    const foley = playFoley(cues, { duration, tonic: key.tonic % 12, music: opts.under || (music && leveled(music)), seed: opts.motif || '' });
+    for (let i = 0; i < n; i++) { sfx.L[i] = foley.bus.L[i]; sfx.R[i] = foley.bus.R[i]; }
+    rest = foley.rest;
+    heard = foley.placed.length;
+  } else {
+    rest = cues.map((c) => (STAND_IN[c.sound] ? { ...c, sound: STAND_IN[c.sound] } : c));
+  }
+  synthesizeEffects(sfx, rest, { key, mode, chordAt, seed: opts.motif || '' });
+  heard += rest.filter((c) => c.time < duration).length;
+  return { music, effects: heard ? sfx : null, silent: !music && !heard, plan, notes };
+}
+
+/** Finished music with a full stop cut into it: out in a tenth of a second, back in at once. The
+ *  recorded styles do better (score.js stops the players), since only they know who's playing. */
+function hushed(music, windows = []) {
+  for (const [a, z] of windows) {
+    const [from, to] = [Math.max(0, Math.round((a - 0.02) * SR)), Math.min(music.L.length, Math.round((z - 0.02) * SR))];
+    for (let i = from; i < to; i++) {
+      const g = Math.max(0, 1 - (i - from) / (0.1 * SR), 1 - (to - i) / (0.01 * SR)) ** 2;
+      music.L[i] *= g;
+      music.R[i] *= g;
+    }
+  }
+  return music;
+}
+
+/** Finished music thinned out for a stretch: its top and its weight roll off, as if it had gone into the next
+ *  room, and it's back whole at the end of it. The styles here do better, since their players can rest. */
+function thinned(music, windows = []) {
+  const n = music.L.length;
+  for (const [a, z] of windows) {
+    const [from, to] = [Math.max(0, Math.round((a - 0.02) * SR)), Math.min(n, Math.round((z - 0.02) * SR))];
+    if (to <= from) continue;
+    const start = Math.max(0, from - Math.round(0.1 * SR)); // the filters settle before they're heard
+    const far = { L: music.L.slice(start, to), R: music.R.slice(start, to) };
+    eq(eq(eq(far, 'low', 480), 'low', 480), 'high', 110);
+    for (let i = from; i < to; i++) {
+      const away = Math.min(1, (i - from) / (0.12 * SR), (to - i) / (0.01 * SR));
+      for (const c of ['L', 'R']) music[c][i] += (far[c][i - start] * 0.85 - music[c][i]) * away;
+    }
+  }
+  return music;
+}
+
+/** A copy at the average level the effects are placed against. */
+function leveled(music) {
+  let sumSq = 0;
+  for (let i = 0; i < music.L.length; i++) sumSq += music.L[i] ** 2 + music.R[i] ** 2;
+  const rms = Math.sqrt(sumSq / (2 * music.L.length));
+  const g = rms > 0 ? MUSIC_RMS / rms : 0;
+  return { L: Float32Array.from(music.L, (v) => v * g), R: Float32Array.from(music.R, (v) => v * g) };
+}
+
+/** Sound effects made from nothing, placed on their cues and kept in the music's key. */
+function synthesizeEffects(sfx, cues, { key, mode, chordAt, seed }) {
+  const rng = makeRng(hashString(`sfx|${seed}`));
   const pent = (mode === 'minor' ? [0, 2, 3, 4, 6] : [0, 1, 2, 4, 5]);
   const tickNotes = Array.from({ length: 10 }, (_, i) => key.midi(pent[i % 5] + 7 * Math.floor(i / 5), 1));
   const sorted = [...cues].sort((a, b) => a.time - b.time);
@@ -1427,48 +1569,6 @@ function buildSoundtrack(cues, opts) {
       sfx.add(make(rng), time + offset, gain);
     }
   }
-
-  // Every genre's bed is brought to the same average level (RMS), so it sits under the
-  // effects the same way whatever the style; a gentle saturation then rounds off peaks.
-  let sumSq = 0;
-  for (let i = 0; i < n; i++) sumSq += music.L[i] ** 2 + music.R[i] ** 2;
-  const rms = Math.sqrt(sumSq / (2 * n));
-  const musicGain = rms > 0 ? MUSIC_RMS / rms : 0;
-  const L = new Float64Array(n);
-  const R = new Float64Array(n);
-  const fadeLen = len(0.3);
-  let peak = 0;
-  for (let i = 0; i < n; i++) {
-    const fade = Math.min(1, (n - i) / fadeLen);
-    L[i] = Math.tanh(music.L[i] * musicGain + sfx.L[i]) * fade;
-    R[i] = Math.tanh(music.R[i] * musicGain + sfx.R[i]) * fade;
-    peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
-  }
-  if (peak > 0) for (let i = 0; i < n; i++) { L[i] *= 0.89 / peak; R[i] *= 0.89 / peak; }
-  return { L, R, silent: peak === 0 };
 }
 
-function wavBuffer(L, R) {
-  const n = L.length;
-  const buf = Buffer.alloc(44 + n * 4);
-  buf.write('RIFF', 0);
-  buf.writeUInt32LE(36 + n * 4, 4);
-  buf.write('WAVEfmt ', 8);
-  buf.writeUInt32LE(16, 16);
-  buf.writeUInt16LE(1, 20); // PCM
-  buf.writeUInt16LE(2, 22); // stereo
-  buf.writeUInt32LE(SR, 24);
-  buf.writeUInt32LE(SR * 4, 28);
-  buf.writeUInt16LE(4, 32);
-  buf.writeUInt16LE(16, 34);
-  buf.write('data', 36);
-  buf.writeUInt32LE(n * 4, 40);
-  const clamp = (v) => Math.max(-32768, Math.min(32767, Math.round(v * 32767)));
-  for (let i = 0; i < n; i++) {
-    buf.writeInt16LE(clamp(L[i]), 44 + i * 4);
-    buf.writeInt16LE(clamp(R[i]), 46 + i * 4);
-  }
-  return buf;
-}
-
-module.exports = { buildSoundtrack, wavBuffer, parseMotif, SOUNDS, GENRES, SAMPLE_RATE: SR };
+module.exports = { buildSoundtrack, tempoFor, hushed, thinned, parseMotif, SOUNDS, RECORDED, GENRES, SAMPLE_RATE: SR };

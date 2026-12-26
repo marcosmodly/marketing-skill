@@ -116,6 +116,7 @@ win over the look's.
 | Stop-motion / handmade | `look: handmade` gives the feel; real stop-motion has to be filmed |
 | Glitch / experimental | `look: tech` or `edit: fast`, glitches kept for the turns |
 | 2D motion graphics | The marketing templates (`promo`, `how-to`, `announcement`) |
+| Product launch film | The `launch-film` skill: giant type cut against the product's real screens, to recorded music, with nobody speaking |
 | 3D / product visualization | `style: 3d` (`hero`, `title`, `icons`, the mascot holding the product); never imply a feature the product doesn't have |
 | Data / infographic | The 3D `chart` (the user's real numbers), count-ups, `[card: ...]`, `[source: ...]` |
 | Slideshow / photo essay | The `slideshow` template, or `montage-video` |

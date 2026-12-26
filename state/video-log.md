@@ -26,7 +26,8 @@
 > hook variant this was, if any.
 > `Avg watch` is the share of the video watched on average (or the
 > average watch time in seconds, marked `s`); `3s hold` is the share of
-> viewers still there after three seconds, where the platform shows it.
+> viewers still there after three seconds, where the platform shows it
+> (`--metrics` works it out for a Reel from Instagram's skip rate).
 > Leave a cell blank when the platform doesn't report it, never guess.
 > Escape `|` as `\|` and keep each cell to one line.
 

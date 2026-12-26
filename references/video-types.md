@@ -50,7 +50,7 @@ Template names refer to `scripts/video/templates/`.
 | Explain what you do | Explainer, product demo, how-to |
 | Answer objections | FAQ, myth vs fact, comparison |
 | Build trust before a purchase | Testimonial, case study, UGC, meet the team |
-| Launch something / fill a date | Announcement, event or webinar promo, live promo |
+| Launch something / fill a date | Launch film, announcement, event or webinar promo, live promo |
 | Humanize the brand | Meet the team, behind the scenes, vlog, brand story |
 | Sell a home, a product, or a place from your own clips or photos | Property tour, product showcase, business showcase (below; the `clip-montage` skill, or `montage-video` for photos only) |
 | Recap an event or a day | Event recap (below; the `clip-montage` skill) |
@@ -138,6 +138,11 @@ and has to work with the sound off.
 - **Made by:** Render (`announcement.html`).
 - **Beats:** tease → reveal (the name, big) → what's in it (three features) → when and where → CTA.
 
+### Launch film / teaser (no voiceover)
+- **Goal:** awareness spike; the one video people send each other when something ships.
+- **Made by:** the `launch-film` skill (`film.js`), from a shot list and the product's real screens. Free and local, in 16:9, 9:16, and square.
+- **Beats:** what the viewer already knows is true → the pile-up, in a burst of single words → a quiet turn → the product at work, a word then a close-up → a stop → the payoff → the ask, held longest.
+
 ### Interview / expert Q&A
 - **Goal:** authority; borrow credibility from someone who knows.
 - **Made by:** Film. Render can do a pull-quote card (`testimonial.html`) with a real, attributed quote.
@@ -221,10 +226,11 @@ project's sonic identity in `brand-voice.md` (see `sound-guide.md`).
 | Product demo, how-to | Real screenshots in the phone frame, over a soft (blurred) setting | The identity |
 | FAQ, myth vs fact | One calm setting, blurred, so the text leads | The identity |
 | Announcement; event, webinar, or live promo | Bold photos or energetic clips | The identity, energy +1 |
-| Testimonial, case study, interview pull-quote | The customer's own photo; otherwise a blurred ambient setting | `calm`, in the identity's key and hook |
-| Meet the team | The team's own photos; their real workspace if supplied, otherwise blurred ambient | The identity, or `calm` |
+| Launch film | None: flat color behind the words, and the product's own screens | `percussion` or the identity, energy +1, stopped dead before the line that matters |
+| Testimonial, case study, interview pull-quote | The customer's own photo; otherwise a blurred ambient setting | `piano`, in the identity's key and hook |
+| Meet the team | The team's own photos; their real workspace if supplied, otherwise blurred ambient | The identity, or `piano` |
 | Brand story (text-led) | Wide, atmospheric settings | The identity |
-| Social / trend (everyday posts) | The moment itself (a desk, a coffee, a commute); the person's own clips for day in the life | The format's genre, in the identity's key and hook (`sound-guide.md`) |
+| Social / trend (everyday posts) | The moment itself (a desk, a coffee, a commute); the person's own clips for day in the life | The format's style, in the identity's key and hook (`sound-guide.md`) |
 
 Stock and AI images set the scene; they never stand in for a customer, a
 team member, the product, or a result.

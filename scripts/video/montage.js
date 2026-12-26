@@ -11,7 +11,7 @@
  *
  * Usage:
  *   node montage.js inspect <folder | files...> --slug <slug> [--out <dir>] [--force]
- *   node montage.js <script.md> [--out <page.html>] [--no-check]
+ *   node montage.js <script.md> [--out <page.html>] [--retake <shot>] [--no-check]
  *   node montage.js frames <clip> [--photo <photo>] [--out <sheet.png>]
  *   node montage.js frames <clip> --every 1 [--out <sheet.png>]
  *
@@ -36,7 +36,7 @@
  *   price: $689,000                    # shown on the facts shot ([facts], or the last)
  *   specs: 4 bd · 3 ba · 2,450 sq ft
  *   cta: book a showing · link in bio  # on the last shot
- *   music: identity                    # identity (default), none, a genre, or assets/track.mp3
+ *   music: identity                    # identity (default), none, a style, or assets/track.mp3
  *   voice: none                        # none (default), a voice.js voice for the [say: ...] lines, or
  *   recordings: assets/maple-{n}.m4a   # the user's own takes, one per [say: ...] line, or
  *   voiceover: assets/maple-vo.m4a     # one recording of the user's own under the whole video,
@@ -92,6 +92,9 @@
  *   [ramp: 1.2:0.3,2.4:1]   a speed ramp: "seconds into the shot:speed" points, eased between, so
  *                       the clip slows at 1.2s and is back to full speed at 2.4s; a speed of 0 is a
  *                       freeze frame until the next point ([ramp: 1.5:0,2.3:1]). Set [hold:] with it.
+ *   [quiet]             the music thins out for this shot; [hush]: it stops dead until the next one's cut,
+ *                       and either way it comes back whole there. One stop, on the shot that matters
+ *                       most, or on a clip with its own [sound] that should have the room to itself.
  *   [facts]             the price and specs go on this shot instead of the last
  *   [depth: assets/maple-02-depth.png]   a depth map from elsewhere (white near) for this photo
  *   [gfx: arrow 62%,40% "new roof" @1]   a graphic over the shot (graphics.js has them all: a lower
@@ -111,7 +114,9 @@
  * lasts at least its line. A voiceover: plays from voiceover-at under the shots, the music
  * ducked under it, and the shots stretch to cover it (the last one held if they don't). A shot
  * is held longer when its label needs the time to be read.
- * Edit the script and run montage.js again rather than editing the page.
+ * Edit the script and run montage.js again rather than editing the page: [say: ...] lines that say
+ * the same keep their take, wherever their shot has moved, and --retake 3 (or 3,5) voices those
+ * shots' lines again.
  */
 const fs = require('fs');
 const os = require('os');
@@ -122,9 +127,10 @@ const { parseScript } = require('./voice');
 const { prepareVoice, prepareVoiceFiles, meanLuma, launchBrowser } = require('./render');
 const captions = require('./captions');
 const { visualIdentity, applyIdentity } = require('./brand');
-const { parseFrontmatter, sonicIdentity, savedVoice, NO_VOICE_CHOSEN } = require('./compose');
+const { parseFrontmatter, sonicIdentity, chooseSound, savedVoice, voiceLines, NO_VOICE_CHOSEN } = require('./compose');
 const { analyseTrack, alignTrack } = require('./beats');
 const { GENRES } = require('./soundtrack');
+const { asSeen, sizeOf, upright } = require('./footage');
 const depthMaps = require('./depth');
 
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -147,14 +153,13 @@ const READ_WPS = 4; // words a second, the reading pace render.js --check holds 
 const EDIT = require('./edit');
 const GFX = require('./graphics');
 const TRANSITIONS = Object.fromEntries(Object.entries(EDIT.TRANSITIONS).map(([k, v]) => [k, v.dur]));
-const leadOf = (name) => (EDIT.TRANSITIONS[name].lead === 0 ? 0 : Math.min(0.3, TRANSITIONS[name] / 2 + 0.05));
 // 3D moves draw the photo from its depth map, so the camera seems to move through the space
 const MOVES_3D = ['orbit', 'orbit-left', 'orbit-right', 'dolly', 'dolly-in', 'dolly-out', 'rise'];
 const MOVES = ['push-in', 'pull-out', 'pan-left', 'pan-right', 'pan-up', 'pan-down', 'drift', 'none', ...MOVES_3D];
 // each 3D move's flat stand-in, for a shot without a depth map
 const FLAT = { orbit: 'pan-right', 'orbit-left': 'pan-left', 'orbit-right': 'pan-right', dolly: 'push-in', 'dolly-in': 'push-in', 'dolly-out': 'pull-out', rise: 'pan-up' };
 const FITS = ['cover', 'contain', 'card'];
-const TAGS = ['move', 'fit', 'say', 'hold', 'transition', 'staged', 'ai', 'callout', 'before', 'from', 'to', 'sound', 'focus', 'facts', 'depth', 'speed', 'ramp', 'gfx'];
+const TAGS = ['move', 'fit', 'say', 'hold', 'transition', 'staged', 'ai', 'callout', 'before', 'from', 'to', 'sound', 'focus', 'facts', 'depth', 'speed', 'ramp', 'gfx', 'quiet', 'hush'];
 
 function fail(message) {
   console.error(message);
@@ -167,7 +172,7 @@ function parseArgs(argv) {
     const a = argv[i];
     if (a === '--no-check') args.noCheck = true;
     else if (a === '--force') args.force = true;
-    else if (['--out', '--slug', '--photo', '--every'].includes(a)) args[a.slice(2)] = argv[++i];
+    else if (['--out', '--slug', '--photo', '--every', '--retake'].includes(a)) args[a.slice(2)] = argv[++i];
     else if (a === '-h' || a === '--help') args.help = true;
     else args.positional.push(a);
   }
@@ -189,24 +194,6 @@ function ffmpeg(args) {
   return spawnSync('ffmpeg', ['-y', '-loglevel', 'error', ...args], { encoding: 'utf8' });
 }
 
-// Width, height (as shown, after any rotation), and length of a photo or clip, or null.
-function probe(file) {
-  const res = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries',
-    'stream=width,height:stream_side_data=rotation:format=duration', '-of', 'json', file], { encoding: 'utf8' });
-  if (res.status !== 0) return null;
-  let data;
-  try {
-    data = JSON.parse(res.stdout);
-  } catch {
-    return null;
-  }
-  const s = (data.streams || [])[0];
-  if (!s || !s.width) return null;
-  const rotation = Math.abs(Number(((s.side_data_list || []).find((d) => d.rotation !== undefined) || {}).rotation || 0));
-  const [w, h] = rotation === 90 || rotation === 270 ? [s.height, s.width] : [s.width, s.height];
-  return { w, h, duration: parseFloat((data.format || {}).duration) || 0 };
-}
-
 // Whether a clip has a sound track.
 const hasSound = (file) => /audio/.test(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', file], { encoding: 'utf8' }).stdout || '');
 
@@ -214,7 +201,7 @@ const hasSound = (file) => /audio/.test(spawnSync('ffprobe', ['-v', 'error', '-s
 // carries where it was filmed); the plain copy, flagged, if ffmpeg can't remux it.
 function importClip(src, file) {
   const res = ffmpeg(['-i', src, '-map', '0:v:0', '-map', '0:a:0?', '-c', 'copy', '-map_metadata', '-1', '-map_chapters', '-1', file]);
-  if (res.status === 0 && probe(file)) return { file };
+  if (res.status === 0 && sizeOf(file)) return { file };
   fs.copyFileSync(src, file);
   return { file, note: 'copied as it is (its metadata, a phone\'s location included, is still in it)' };
 }
@@ -239,36 +226,6 @@ function loudStretches(file) {
   return merged.filter((r) => r.end - r.start >= 0.3).map((r) => `${r.start.toFixed(1)}–${r.end.toFixed(1)}s`);
 }
 
-// The EXIF orientation of a JPEG (1 is upright), read from its APP1 segment.
-function jpegOrientation(file) {
-  try {
-    const buf = fs.readFileSync(file);
-    if (buf[0] !== 0xff || buf[1] !== 0xd8) return 1;
-    let i = 2;
-    while (i + 4 < buf.length && buf[i] === 0xff) {
-      const marker = buf[i + 1];
-      if (marker === 0xda) break;
-      const len = buf.readUInt16BE(i + 2);
-      if (marker === 0xe1 && buf.toString('latin1', i + 4, i + 10) === 'Exif\0\0') {
-        const t = i + 10;
-        const le = buf.toString('latin1', t, t + 2) === 'II';
-        const u16 = (o) => (le ? buf.readUInt16LE(o) : buf.readUInt16BE(o));
-        const u32 = (o) => (le ? buf.readUInt32LE(o) : buf.readUInt32BE(o));
-        const ifd = t + u32(t + 4);
-        for (let k = 0, n = u16(ifd); k < n; k++) {
-          const e = ifd + 2 + k * 12;
-          if (u16(e) === 0x0112) return u16(e + 8) || 1;
-        }
-        return 1;
-      }
-      i += 2 + len;
-    }
-  } catch { /* unreadable: treat as upright */ }
-  return 1;
-}
-// ffmpeg filters that turn each EXIF orientation upright
-const UPRIGHT = { 2: 'hflip', 3: 'hflip,vflip', 4: 'vflip', 5: 'transpose=0', 6: 'transpose=1', 7: 'transpose=3', 8: 'transpose=2' };
-
 const has = (cmd) => spawnSync(cmd, ['--help'], { stdio: 'ignore' }).error === undefined;
 
 // An iPhone HEIC photo as a JPEG, with whichever converter this machine has. Returns a path or null.
@@ -283,7 +240,7 @@ function heicToJpeg(src, tmp) {
   for (const [cmd, args] of tries) {
     if (!has(cmd)) continue;
     spawnSync(cmd, args, { stdio: 'ignore' });
-    const info = fs.existsSync(out) && probe(out);
+    const info = fs.existsSync(out) && sizeOf(out);
     if (info && Math.min(info.w, info.h) >= 480) return out;
   }
   return null;
@@ -296,16 +253,16 @@ function importPhoto(src, base, tmp) {
     input = heicToJpeg(src, tmp);
     if (!input) return { error: 'a HEIC photo this machine can\'t convert; export it as JPEG (on an iPhone, Settings > Camera > Formats > Most Compatible) and run inspect again' };
   }
-  const info = probe(input);
+  const info = sizeOf(input);
   if (!info) return { error: 'not a photo ffmpeg can read' };
-  const orient = /\.jpe?g$/i.test(input) ? jpegOrientation(input) : 1;
-  const [w, h] = orient >= 5 ? [info.h, info.w] : [info.w, info.h];
+  const { w, h } = info;
   const k = Math.min(1, SHORT_SIDE / Math.min(w, h));
   const even = (v) => 2 * Math.round(v / 2);
-  const filters = [UPRIGHT[orient], k < 1 ? `scale=${even(w * k)}:${even(h * k)}:flags=lanczos` : ''].filter(Boolean);
+  const turn = upright(input);
+  const filters = [turn.filter, k < 1 ? `scale=${even(w * k)}:${even(h * k)}:flags=lanczos` : ''].filter(Boolean);
   const png = /\.png$/i.test(src);
   const file = `${base}${png ? '.png' : '.jpg'}`;
-  const res = ffmpeg(['-noautorotate', '-i', input, ...(filters.length ? ['-vf', filters.join(',')] : []),
+  const res = ffmpeg([...turn.args, '-i', input, ...(filters.length ? ['-vf', filters.join(',')] : []),
     '-frames:v', '1', '-map_metadata', '-1', ...(png ? [] : ['-q:v', '2']), file]);
   if (res.status !== 0) return { error: `ffmpeg couldn't convert it: ${(res.stderr || '').trim().split('\n').pop()}` };
   return { file };
@@ -318,7 +275,7 @@ async function contactSheet(items, out, tmp) {
     let src = it.file;
     if (it.clip) {
       src = path.join(tmp, `${path.basename(it.file)}.jpg`);
-      ffmpeg(['-ss', String(Math.min(1, it.duration / 2)), '-i', it.file, '-frames:v', '1', '-vf', 'scale=640:-2', src]);
+      ffmpeg(['-ss', String(Math.min(1, it.duration / 2)), '-i', it.file, '-frames:v', '1', '-vf', `scale=640:-2,${asSeen(it.file)}`, src]);
     }
     return { ...it, src };
   });
@@ -390,7 +347,7 @@ async function inspect(args) {
       }
       file = res.file;
     }
-    const info = probe(file);
+    const info = sizeOf(file);
     if (!info) {
       skipped.push(`${path.basename(src)}: unreadable`);
       return;
@@ -437,7 +394,7 @@ title: ${slug.replace(/-/g, ' ')}
 kind: property                 # property or product
 hook:                          # on screen from the first frame; under about 8 words
 cta:                           # on the last shot
-music: identity                # identity, none, a genre, or assets/track.mp3
+music: identity                # identity, none, a style, or assets/track.mp3
 voice: none                    # none, or a voice.js voice (af_heart, voicebox:<profile>) for [say: ...] lines
 transition: fade               # fade, cut, flash, slide, whip, zoom, punch, wipe, glitch, spin, blur, mask, leak, or burn
 ---
@@ -501,7 +458,7 @@ function clientProfile(slug) {
   if (!fs.existsSync(file)) fail(`No client profile at ${file}. Make one first (state/clients/README.md has the format).`);
   const text = fs.readFileSync(file, 'utf8');
   const section = (/^## Contact\n([\s\S]*?)(?=^## |$(?![\s\S]))/m.exec(text) || [])[1] || '';
-  const field = (name) => (((new RegExp(`^-\\s*${name}:\\s*(.+)$`, 'mi')).exec(section) || [])[1] || '').trim();
+  const field = (name) => (((new RegExp(`^-[ \\t]*${name}:[ \\t]*(\\S.*)$`, 'mi')).exec(section) || [])[1] || '').trim();
   return { file, name: field('Name'), business: field('Business'), phone: field('Phone'), website: field('Website'), email: field('Email'), fine: field('Fine print') };
 }
 
@@ -645,7 +602,7 @@ async function build(args) {
     }
     s.clip = CLIP_EXT.test(s.media);
     if (!s.clip && !PHOTO_EXT.test(s.media)) fail(`shot ${s.n}: ${s.media} isn't a photo or a clip`);
-    s.info = probe(file);
+    s.info = sizeOf(file);
     if (!s.info) fail(`shot ${s.n}: can't read ${s.media}`);
     s.fit = String(s.tags.fit || 'cover').toLowerCase();
     if (!FITS.includes(s.fit)) fail(`shot ${s.n}: fit: ${s.fit}? Use ${FITS.join(', ')}.`);
@@ -763,22 +720,9 @@ async function build(args) {
     if (!voiceName) notes.push(NO_VOICE_CHOSEN);
     const voice = voiceName || 'af_heart';
     const speed = String(meta.speed || 1);
-    const prefix = `${slug}-say-`;
-    for (const s of said) s.clipFile = `assets/${prefix}${s.n}.wav`;
-    const fresh = said.every((s) => {
-      const json = path.join(dir, s.clipFile.replace(/\.wav$/, '.json'));
-      if (!fs.existsSync(path.join(dir, s.clipFile)) || !fs.existsSync(json)) return false;
-      const m = JSON.parse(fs.readFileSync(json, 'utf8'));
-      return m.text === s.tags.say && m.voice === voice && String(m.speed) === speed;
-    });
-    if (!fresh) {
-      const tmp = path.join(assets, `.${slug}-say.md`);
-      fs.writeFileSync(tmp, said.map((s) => `${s.n}. ${s.tags.say}`).join('\n') + '\n');
-      console.log(`Voicing ${said.length} line${said.length === 1 ? '' : 's'} with ${voice} (voice.js)...`);
-      const res = run('voice.js', [tmp, '--out', assets, '--voice', voice, '--speed', speed, '--prefix', prefix], { stdio: ['ignore', 'inherit', 'pipe'] });
-      fs.rmSync(tmp, { force: true });
-      if (res.status !== 0) fail(`${(res.stderr || '').trim()}\n\nOr use the user's own recordings: one file per [say: ...] line in assets/, and\n"recordings: assets/${slug}-{n}.m4a" in the frontmatter.`);
-    }
+    const clips = voiceLines(said.map((s) => ({ n: s.n, text: s.tags.say })), { dir, prefix: `${slug}-say-`, voice, speed, retake: args.retake,
+      orElse: `Or use the user's own recordings: one file per [say: ...] line in assets/, and\n"recordings: assets/${slug}-{n}.m4a" in the frontmatter.` });
+    said.forEach((s, i) => { s.clipFile = clips[i]; });
   }
   // a recording with no audible voice in it stops here, by name (every one of them at once)
   let voices;
@@ -814,27 +758,14 @@ async function build(args) {
 
   // ---- the sound
   const template = fs.readFileSync(path.join(__dirname, 'templates', 'montage.html'), 'utf8');
-  const sound = templateDefaults(template);
-  delete sound.duration;
-  delete sound.drop;
-  if (identity) {
-    Object.assign(sound, Object.fromEntries(Object.entries({
-      music: identity.music, bpm: identity.bpm, key: identity.key, mode: identity.mode,
-      energy: Number.isFinite(identity.energy) ? Math.max(1, identity.energy - (said.length || voiceover ? 1 : 0)) : undefined, motif: identity.motif,
-    }).filter(([, v]) => v !== undefined && v !== '' && !Number.isNaN(v))));
-  } else if (kind === 'product') {
-    Object.assign(sound, { music: 'pop', bpm: '112', energy: '3' });
-  }
   const music = String(meta.music || 'identity').trim();
-  let musicSrc = '';
-  if (music.toLowerCase() === 'none') sound.music = 'none';
-  else if (AUDIO_EXT.test(music)) {
-    musicSrc = music;
-    if (!fs.existsSync(path.join(dir, musicSrc))) fail(`Music not found: ${musicSrc} (relative to ${dir})`);
-  } else if (music.toLowerCase() !== 'identity') {
-    if (!GENRES[music.toLowerCase()]) fail(`music: ${music}? Use identity, none, a track file, or a genre: ${Object.keys(GENRES).join(', ')}.`);
-    sound.music = music.toLowerCase();
-  }
+  const musicSrc = AUDIO_EXT.test(music) ? music : '';
+  if (musicSrc && !fs.existsSync(path.join(dir, musicSrc))) fail(`Music not found: ${musicSrc} (relative to ${dir})`);
+  const named = musicSrc || music.toLowerCase() === 'identity' ? '' : music.toLowerCase();
+  if (named && named !== 'none' && !GENRES[named]) fail(`music: ${music}? Use identity, none, a track file, or a style: ${Object.keys(GENRES).join(', ')}.`);
+  // homes and places open on a piano; a product gets a beat
+  const usual = kind === 'product' ? { music: 'soul', energy: '3' } : templateDefaults(template);
+  const sound = chooseSound(usual, identity, { music: named, quieter: said.length || voiceover ? 1 : 0, onBeat: true });
   if (parseFloat(meta.bpm) > 0) sound.bpm = String(parseFloat(meta.bpm));
   if (parseFloat(meta.energy) > 0) sound.energy = String(clamp(Math.round(parseFloat(meta.energy)), 1, 5));
 
@@ -944,28 +875,43 @@ async function build(args) {
   const drop = shots[0].end;
   const duration = shots[shots.length - 1].end;
 
+  // ---- the end card's lines, and where the music thins out ([quiet]) or stops ([hush]): from a shot's cut
+  // to the next one's. A stop on the first shot holds the music back until the drop; one on the last ends
+  // with the last hit, which lands on the end card, or where there isn't one, once the voice has finished
+  const lines = profile ? [[profile.name, profile.business].filter(Boolean).join(' · '), [profile.phone, profile.website || profile.email].filter(Boolean).join(' · ')].filter(Boolean) : [];
+  const fine = profile ? profile.fine : '';
+  const carded = !!((look && (look.logo || look.handle)) || lines.length || fine);
+  const playing = !!musicSrc || sound.music !== 'none';
+  const silentOpen = playing && !!shots[0].tags.hush;
+  const lastSaid = lastShot.say ? lastShot.start + (shots.length > 1 ? 0.3 : 0.15) + lastShot.voiceLength : voiceover ? voiceover.end : 0;
+  let lands = null;
+  if (playing && !musicSrc && !carded && lastShot.tags.hush && shots.length > 1) {
+    const after = Math.max(lastShot.start + beat, lastSaid + 0.05, lastShot.end - 1.4);
+    lands = r2(Math.min(duration - 0.5, drop + Math.ceil((after - drop) / beat - 0.25) * beat));
+  }
+  const stretches = (tag) => (playing ? shots.filter((s, i) => s.tags[tag] && !(tag === 'quiet' && s.tags.hush) && (i > 0 || (tag === 'quiet' && musicSrc)))
+    .map((s) => [s.start, s === lastShot && tag === 'hush' ? lands ?? (!carded && lastSaid > s.start ? Math.min(s.end, r2(lastSaid + 0.05)) : s.end) : s.end])
+    .reduce((all, [a, z]) => { const before = all[all.length - 1]; if (before && a - before[1] < 0.05) before[1] = z; else all.push([a, z]); return all; }, []) : []);
+  const [thin, stops] = [stretches('quiet'), stretches('hush')];
+  if (!playing && shots.some((s) => s.tags.quiet || s.tags.hush)) notes.push('[quiet] and [hush] are for the music, and this video has none (music: none)');
+  else if (shots[0].tags.quiet && !musicSrc && !silentOpen) notes.push('the music before the drop is thin as it is, so [quiet] on the first shot changes nothing; [hush] holds it back altogether');
+  for (const [a, z] of stops) if (z - a > 6) notes.push(`the music stops for ${r2(z - a)}s; past about 4 seconds a stop reads as a mistake, unless somebody is talking. Put [hush] on one shot, or use [quiet]`);
+
   // ---- the backgrounds: one slot per shot, its move, fit, and transition
   const defaults = moveDefaults(kind);
+  // (a slot stays until the next covers it, or crossfades; every cut lands a frame before its beat)
+  const times = EDIT.slotTimes(shots, { ahead: 1 / 30 });
   const slots = shots.map((s, i) => {
-    const tr = TRANSITIONS[s.transition];
     const last = i === shots.length - 1;
-    const next = shots[i + 1];
-    const into = i === 0 ? 0 : r2(s.start - leadOf(s.transition));
-    // a fade crossfades; under a cut, slide, or wipe this slot stays until the next covers it
-    let out = null;
-    if (!last) {
-      const nextIn = r2(next.start - leadOf(next.transition));
-      out = !EDIT.TRANSITIONS[next.transition].covers ? r2(s.end - 0.2) : r2(nextIn + TRANSITIONS[next.transition] + 0.06);
-    }
-    const dur = r2((last ? s.end : (out ?? s.end) + 0.45) - into);
+    const { into, out, dur, leave } = times[i];
     const move = resolveMove(s, dur, defaults, i > 0 ? shots[i - 1].moveName : '');
     notes.push(...move.notes);
     s.moveName = move.name;
     s.is3d = !!move.depth;
     s.place = move.place;
     const cls = ['bg', i === 0 ? 'now' : '', s.fit === 'cover' ? '' : s.fit === 'contain' ? 'fit' : 'card',
-      i > 0 ? EDIT.transitionClass(s.transition) : ''].filter(Boolean).join(' ');
-    const vars = { '--in': `${into}s`, ...(out !== null ? { '--out': `${out}s` } : {}), '--dur': `${dur}s`, '--shade': 0, ...move.vars };
+      i > 0 ? EDIT.transitionClass(s.transition) : '', leave ? leave.cls : ''].filter(Boolean).join(' ');
+    const vars = { '--in': `${into}s`, ...(out !== null ? { '--out': `${out}s` } : {}), ...(leave ? { '--go': `${leave.go}s` } : {}), '--dur': `${dur}s`, '--shade': 0, ...move.vars };
     if (s.tags.before) vars['--at'] = `${r2(s.start + Math.max(0.8, 0.4 * (s.end - s.start)))}s`;
     const style = Object.entries(vars).map(([k, v]) => `${k}:${v}`).join('; ');
     const src = esc(s.media);
@@ -1022,11 +968,11 @@ async function build(args) {
       const f = [];
       if (meta.price) f.push(`      <div class="price pop" style="--in:${r2(s.start + 0.2)}s" data-sfx="chime">${esc(meta.price)}</div>`);
       if (meta.specs) f.push(`      <div class="specs rise" style="--in:${r2(s.start + 0.5)}s">${meta.specs.split(/\s*[·|•]\s*/).filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join('')}</div>`);
-      if (last && meta.cta) f.push(`      <div class="cap hl pop" style="--in:${r2(s.start + 0.9)}s"><span>${esc(meta.cta)}</span></div>`);
+      if (last && meta.cta) f.push(`      <div class="cap hl pop" style="--in:${r2(s.start + 0.9)}s"><span>${EDIT.closingLine(esc(meta.cta))}</span></div>`);
       // on a packshot, below the product rather than over it
       parts.push(`    <div class="facts${s.fit === 'card' ? ' low' : ''}">\n${f.join('\n')}\n    </div>`);
     } else if (last && meta.cta) {
-      parts.push(`    <div class="facts">\n      <div class="cap hl pop" style="--in:${r2(s.start + 0.4)}s" data-sfx="chime"><span>${esc(meta.cta)}</span></div>\n    </div>`);
+      parts.push(`    <div class="facts">\n      <div class="cap hl pop" style="--in:${r2(s.start + 0.4)}s" data-sfx="chime"><span>${EDIT.closingLine(esc(meta.cta))}</span></div>\n    </div>`);
     }
     if (s.tags.before) {
       const at = r2(s.start + Math.max(0.8, 0.4 * (s.end - s.start)));
@@ -1063,8 +1009,12 @@ async function build(args) {
   const head = template.slice(template.indexOf('<html>'), template.indexOf('</head>') + '</head>'.length);
   const attrs = [
     `class="montage${voiceover && voiceover.text ? ' vo' : ''}"`, `data-duration="${duration}"`, `data-drop="${drop}"`,
-    ...(musicSrc ? [`data-music-src="${esc(musicSrc)}"`, `data-music-start="${musicStart ?? 0}"`, 'data-music="none"'] : [`data-music="${sound.music}"`]),
+    // (a track held back until the drop starts that much later in, so its lift still lands on it)
+    ...(musicSrc ? [`data-music-src="${esc(musicSrc)}"`, `data-music-start="${r2((musicStart ?? 0) + (silentOpen ? drop : 0))}"`, 'data-music="none"', ...(silentOpen ? [`data-music-at="${drop}"`] : [])]
+      : [`data-music="${sound.music}"`, ...(silentOpen ? ['data-intro="silence"'] : [])]),
     ...['bpm', 'key', 'mode', 'energy', 'motif'].filter((k) => sound[k] !== undefined).map((k) => `data-${k}="${esc(String(sound[k]))}"`),
+    ...[['break', thin], ['hush', stops]].filter(([, w]) => w.length).map(([k, w]) => `data-${k}="${w.map((x) => x.join('-')).join(',')}"`),
+    ...(lands ? [`data-end="${lands}"`] : []),
   ].join(' ');
   const doc = `<!doctype html>
 <!--
@@ -1088,20 +1038,18 @@ ${scenes.join('\n\n')}${voiceover ? `
 `;
 
   // ---- the look, and the end card with the client's contact details
-  const lines = profile ? [[profile.name, profile.business].filter(Boolean).join(' · '), [profile.phone, profile.website || profile.email].filter(Boolean).join(' · ')].filter(Boolean) : [];
-  const fine = profile ? profile.fine : '';
   const longest = Math.max(0, ...lines.map(words), words(fine));
   const seconds = r2(clamp(longest / READ_WPS + 1.3, 2.5, 4.5));
   if (words(fine) > 14) notes.push(`the fine print is ${words(fine)} words; it gets ${seconds}s on the end card, so keep it short or put the rest in the caption`);
   const branded = look || lines.length || fine
-    ? applyIdentity(doc, look || {}, { pageDir: dir, lines, fine, seconds })
+    ? applyIdentity(doc, look || {}, { pageDir: dir, lines, fine, seconds, solid: true })
     : { html: doc, changes: [], problems: [] };
   fs.writeFileSync(page, branded.html);
   const total = parseFloat((/<body[^>]*data-duration="([\d.]+)"/.exec(branded.html.slice(branded.html.indexOf('</head>'))) || [])[1]) || duration;
 
   console.log(`Wrote ${page}: ${shots.length} shots, ${total}s${total !== duration ? ` (${duration}s of shots and the end card)` : ''}`);
   for (const s of shots) {
-    const what = [s.clip ? `clip from ${s.from}s` : '', s.is3d ? `${s.moveName} (3D)` : s.moveName, s.fit !== 'cover' ? `fit ${s.fit}` : '', s.transition !== 'fade' && s.n !== shots[0].n ? s.transition : '', s.say ? 'voiced' : '', s.sound ? 'own sound' : '', s.clipSay ? 'captioned' : '', s.tags.staged ? 'staged' : '', s.tags.ai ? 'AI' : ''].filter(Boolean).join(', ');
+    const what = [s.clip ? `clip from ${s.from}s` : '', s.is3d ? `${s.moveName} (3D)` : s.moveName, s.fit !== 'cover' ? `fit ${s.fit}` : '', s.transition !== 'fade' && s.n !== shots[0].n ? s.transition : '', s.say ? 'voiced' : '', s.sound ? 'own sound' : '', s.clipSay ? 'captioned' : '', s.tags.hush ? 'music stops' : s.tags.quiet ? 'music thins' : '', s.tags.staged ? 'staged' : '', s.tags.ai ? 'AI' : ''].filter(Boolean).join(', ');
     console.log(`  ${String(s.n).padStart(2)}. ${s.start.toFixed(2)}–${s.end.toFixed(2)}s  ${s.media.padEnd(22)} ${what.padEnd(24)} ${[s.label, s.sub].filter(Boolean).join(' | ').slice(0, 44)}`);
   }
   for (const g of gfxItems) console.log(`  graphic: ${GFX.describe(g)}`);
@@ -1130,14 +1078,15 @@ async function frames(args) {
   const clip = args.positional[0];
   if (!clip || !fs.existsSync(clip)) fail(`No clip at ${clip || '(none given)'}: node montage.js frames <clip> [--photo <photo> | --every <seconds>]`);
   if (args.photo && !fs.existsSync(args.photo)) fail(`No photo at ${args.photo}`);
-  const info = probe(clip);
+  const info = sizeOf(clip);
   if (!info || !info.duration) fail(`Can't read ${clip} as a video`);
   const out = path.resolve(args.out || `${clip.replace(/\.[^./\\]+$/, '')}-frames.png`);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'montage-frames-'));
   if (args.every !== undefined) return everyFrames(clip, info, parseFloat(args.every), out, tmp);
+  const seen = asSeen(clip);
   const stills = [0.05, info.duration / 2, Math.max(0, info.duration - 0.1)].map((t, i) => {
     const f = path.join(tmp, `${i}.png`);
-    ffmpeg(['-ss', t.toFixed(2), '-i', clip, '-frames:v', '1', f]);
+    ffmpeg(['-ss', t.toFixed(2), '-i', clip, '-frames:v', '1', '-vf', seen, f]);
     return f;
   });
   const panels = [...(args.photo ? [args.photo] : []), ...stills];
@@ -1154,11 +1103,12 @@ async function frames(args) {
 async function everyFrames(clip, info, every, out, tmp) {
   if (!(every > 0)) fail('--every takes the step in seconds, like --every 1');
   const step = Math.max(every, Math.ceil((info.duration / 60) * 10) / 10);
+  const seen = asSeen(clip);
   const times = [];
   for (let t = 0; t < info.duration - 0.05; t += step) times.push(Math.round(t * 10) / 10);
   const items = times.map((t, i) => {
     const file = path.join(tmp, `${String(i).padStart(3, '0')}.jpg`);
-    ffmpeg(['-ss', String(Math.min(t + 0.05, Math.max(0, info.duration - 0.1))), '-i', clip, '-frames:v', '1', '-vf', 'scale=480:480:force_original_aspect_ratio=decrease', file]);
+    ffmpeg(['-ss', String(Math.min(t + 0.05, Math.max(0, info.duration - 0.1))), '-i', clip, '-frames:v', '1', '-vf', `scale=480:480:force_original_aspect_ratio=decrease,${seen}`, file]);
     return { n: i + 1, badge: `${t.toFixed(1)}s`, caption: '', file, w: info.w, h: info.h };
   }).filter((it) => fs.existsSync(it.file));
   const sheet = await contactSheet(items, out, tmp);

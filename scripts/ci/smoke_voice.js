@@ -85,6 +85,8 @@ function run(args, url) {
     voiceboxProfile('voicebox:Maya Lee') === 'Maya Lee' && voiceboxProfile('VoiceBox: maya ') === 'maya' && voiceboxProfile('af_heart') === null);
   const s = splitSentences('Dr. Lee saved 3.5 hours. Did you? "Yes!" she said.');
   check('sentences split, abbreviations and decimals whole', s.length === 3 && s[0] === 'Dr. Lee saved 3.5 hours.' && s[1] === 'Did you?', JSON.stringify(s));
+  const q = splitSentences('She said \u201cnever again.\u201d Then she did. \u201cYes!\u201d she said.');
+  check('a sentence that ends in a real quotation mark ends there', q.length === 3 && q[0].endsWith('\u201d') && q[2] === '\u201cYes!\u201d she said.', JSON.stringify(q));
   const back = decodeWav(wav(Float32Array.from([0, 0.5, -0.5, 1]), 24000));
   check('a 16-bit WAV reads back', back.rate === 24000 && back.samples.length === 4 && Math.abs(back.samples[1] - 0.5) < 0.001);
   const float = Buffer.alloc(44 + 16);
@@ -133,6 +135,13 @@ function run(args, url) {
     Math.abs(meta.sentences[1].start - meta.sentences[0].end - 0.12) < 0.002 &&
     clip.rate === 48000 && Math.abs(clip.samples.length / clip.rate - meta.sentences[1].end) < 0.002 &&
     meta.sentences[0].end < (0.06 * 28) / 1.1 + 0.06, JSON.stringify(meta));
+
+  const tagged = path.join(tmp, 'tagged.md');
+  fs.writeFileSync(tagged, '---\ntitle: x\n---\n1. You lose *money* on it, not ~time~. [bg: tired desk] [cut: whip]\n2. Hi [Name], 2 * 3 * 4 is 24.\n');
+  const before = seen.length;
+  r = await run([tagged, '--out', path.join(tmp, 'tagged'), '--voice', 'voicebox:Maya'], url);
+  const words = seen.slice(before).filter((x) => x.url === '/v1/audio/speech').map((x) => JSON.parse(x.body).input);
+  check('a video script\'s tags and marks are not read aloud, and nothing else goes missing', words.join('|') === 'You lose money on it, not time.|Hi [Name], 2 * 3 * 4 is 24.', words.join('|'));
 
   r = await run(['--audition', path.join(tmp, 'samples'), 'Here is how it works.', '--voices', 'voicebox:Maya,voicebox:Morgan'], url);
   check('auditions Voicebox voices', r.code === 0 && fs.existsSync(path.join(tmp, 'samples', 'voicebox-Maya.wav')) && fs.existsSync(path.join(tmp, 'samples', 'voicebox-Morgan.wav')), r.out);

@@ -19,7 +19,7 @@ const GROUPS = {
   'comment-bait': ['tier-list', 'this-or-that', 'hot-take', 'flags', 'quiz', 'rating'],
   'skits-and-stories': ['text-chat', 'notifications', 'post-card', 'storytime', 'countdown', 'reveal', 'before-after'],
   // the drawn templates, a few shots each: "template@seconds"
-  animation: ['3d@1.2', '3d@4.6', '3d@8.5', '3d@12.3', '3d@15.6', 'pixel@1.2', 'pixel@3.6', 'pixel@7.7', 'pixel@10.6', 'pixel@13.5'],
+  animation: ['3d@1.2', '3d@4.6', '3d@8.5', '3d@12.3', '3d@15.6', 'pixel@1.2', 'pixel@3.5', 'pixel@7.7', 'pixel@10.6', 'pixel@13.5'],
 };
 const TILE = { w: 270, h: 480 };
 // where a template's middle scene isn't its best face: a time in seconds, or a scene number (0-based)
@@ -50,10 +50,11 @@ async function main() {
       await page.close();
       tiles.push({ name: shot ? `${name} · ${shot}` : name, file });
     }
-    // each tile scaled down with its name in a band underneath, then side by side
+    // each tile scaled down with its name in a band underneath (the names on one baseline), then
+    // side by side
     const inputs = tiles.flatMap((t) => ['-i', t.file]);
     const labeled = tiles.map((t, i) => `[${i}:v]scale=${TILE.w}:${TILE.h},pad=${TILE.w}:${TILE.h + 44}:0:0:color=0x16161c,`
-      + `drawtext=text='${t.name}':x=(w-text_w)/2:y=${TILE.h + 11}:fontsize=22:fontcolor=0xd8d7de[t${i}]`).join(';');
+      + `drawtext=text='${t.name}':x=(w-text_w)/2:y=${TILE.h + 29}-ascent:fontsize=22:fontcolor=0xd8d7de[t${i}]`).join(';');
     const filter = `${labeled};${tiles.map((_, i) => `[t${i}]`).join('')}hstack=inputs=${tiles.length}`;
     const file = path.join(out, `${group}.jpg`);
     const run = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', ...inputs, '-filter_complex', filter, '-frames:v', '1', '-q:v', '4', file], { encoding: 'utf8' });

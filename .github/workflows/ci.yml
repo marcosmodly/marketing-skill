@@ -19,11 +19,19 @@ jobs:
           python-version: "3.12"
       - name: Skills, commands, manifests, and paths
         run: python3 scripts/ci/lint_repo.py
-      - name: Publish scripts (dry run only)
+      - name: JavaScript mistakes (eslint.config.js)
+        run: npx --yes eslint@9 scripts
+      - name: Publish scripts (their previews)
         run: bash scripts/ci/smoke_publish.sh
+      - name: Publish scripts (really sending, to a stand-in on the runner)
+        run: python3 scripts/ci/smoke_send.py
+      - name: Copy checker (copy_check.py, and the skills' own examples through it)
+        run: bash scripts/ci/smoke_copy.sh
+      - name: Project reader (project.py on made-up projects)
+        run: bash scripts/ci/smoke_project.sh
       - name: Results numbers (results.py on made-up logs)
         run: bash scripts/ci/smoke_results.sh
-      - name: Email checker (email_check.py on made-up drafts)
+      - name: Email checker and send queue (on made-up drafts)
         run: bash scripts/ci/smoke_email.sh
       - name: Voicebox voices (voice.js against a stand-in for the app)
         run: node scripts/ci/smoke_voice.js
@@ -51,6 +59,18 @@ jobs:
           npx playwright install --with-deps chromium
       - name: AI-slop check and realism tools (slop.js, realism.js on made-up copy, pages, and clips)
         run: node scripts/ci/smoke_slop.js
+      - name: Picture, music, endings, effects, and mix (render.js on small pages, measured)
+        run: node scripts/ci/smoke_render.js
+      - name: Picture and mix again on ffmpeg 4.2 and 7.0 (each version has its own idea of color)
+        run: |
+          for version in 0.5.1 0.6.0; do
+            pip install --quiet --no-deps --target "$RUNNER_TEMP/ffmpeg-$version" "imageio-ffmpeg==$version"
+            mkdir "$RUNNER_TEMP/bin-$version"
+            ln -s "$RUNNER_TEMP/ffmpeg-$version"/imageio_ffmpeg/binaries/ffmpeg-* "$RUNNER_TEMP/bin-$version/ffmpeg"
+            for part in picture mix; do
+              PATH="$RUNNER_TEMP/bin-$version:$PATH" node scripts/ci/smoke_render.js $part
+            done
+          done
       - name: Check every template
         working-directory: scripts/video
         run: node check.js --out check-report
@@ -59,3 +79,23 @@ jobs:
         with:
           name: check-report
           path: scripts/video/check-report
+
+  builders:
+    name: Video builders
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20" # the oldest the docs promise; npm install takes the newest Playwright, which can drop it
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install the renderer
+        working-directory: scripts/video
+        run: |
+          npm install
+          npx playwright install --with-deps chromium
+      - name: Page builders (film.js, compose.js, montage.js, cut.js, and card.js on made-up material)
+        run: node scripts/ci/smoke_build.js
+      - name: Stock pictures, and building a script again (against stand-ins for the sites and the voice)
+        run: node scripts/ci/smoke_media.js

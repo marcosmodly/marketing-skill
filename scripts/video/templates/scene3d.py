@@ -556,8 +556,8 @@ LINES = [
     (0.2, "Marketing is a hundred small jobs a week."),
     (3.4, "This plugin does them in one place."),
     (6.4, "It even renders your videos, right on your machine."),
-    (10.0, "Then sends them to TikTok, Reels, and Shorts when you approve."),
-    (14.0, "Free and open source. Link in bio."),
+    (9.9, "Then sends them to TikTok, Reels, and Shorts when you approve."),
+    (13.9, "Free and open source. Link in bio."),
 ]
 
 SCENE3D_TEMPLATES = {}
@@ -591,7 +591,7 @@ SCENE3D_TEMPLATES["3d.html"] = dict(
   --bg, so brand.js restyles the 3D too. Screenshots and logos must be the
   user's real ones; the shots never show people (the mascot is the brand's
   robot, never a stand-in for a customer or a team member).""",
-    body_attrs='class="fyp" data-duration="17" data-drop="3.4" data-music="tech" data-bpm="112" data-key="C" data-mode="major" data-energy="2" data-motif="1 5 3 5 | 6 5 3 2"',
+    body_attrs='class="fyp" data-duration="17" data-drop="3.4" data-music="percussion" data-energy="2"',
     css=NARRATED_CSS + """  .art-scrim { position: absolute; inset: 0; pointer-events: none;
                background: linear-gradient(to bottom, rgba(0,0,0,.28), rgba(0,0,0,0) 22%, rgba(0,0,0,0) 56%, rgba(0,0,0,.5) 78%, rgba(0,0,0,.3)); }
   body[data-tone="light"] .art-scrim { opacity: .4; }
@@ -605,7 +605,7 @@ SCENE3D_TEMPLATES["3d.html"] = dict(
         [(0, "mascot", ' data-do="wave"'),
          (3.4, "desk", ' data-sfx="whoosh:enter"'),
          (6.4, "mascot", ' data-do="present" data-prop="screen"'),
-         (10.0, "title", ' data-text="Posted" data-sfx="pop:letter-1 pop:done"'),
-         (14.0, "mascot", ' data-do="cheer" data-sfx="pop:land"')],
-        LINES, "your whole week of marketing, done", "free on GitHub · link in bio"),
+         (9.9, "title", ' data-text="Posted" data-sfx="pop:letter-1 pop:done"'),
+         (13.9, "mascot", ' data-do="cheer" data-sfx="pop:land"')],
+        LINES, "your whole week of marketing, done", "free on GitHub<br>link in bio"),
 )

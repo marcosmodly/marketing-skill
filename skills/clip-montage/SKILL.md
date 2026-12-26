@@ -194,8 +194,9 @@ command below. `VIDEO` below means `${CLAUDE_PLUGIN_ROOT}/scripts/video`.
      `[to:]`). Use `pace:` in beats, not bars, for clips: a bar rounds a
      3-second stretch up to 5 seconds at 96 BPM.
    - **A clip's own sound:** `[sound]` plays it in sync, with the music
-     ducked under it. A `[say: ...]` on that clip is what's said in it,
-     captioned word by word. It isn't voiced again.
+     ducked under it (`[sound] [hush]` stops the music for that clip). A
+     `[say: ...]` on that clip is what's said in it, captioned word by word.
+     It isn't voiced again.
    - **The user's voiceover:** `voiceover: assets/<slug>-vo.m4a` and
      `voiceover-text: <their words, word for word>`. It plays from 0.3
      seconds (`voiceover-at:` to change it), the music ducks under it,
@@ -245,6 +246,7 @@ command below. `VIDEO` below means `${CLAUDE_PLUGIN_ROOT}/scripts/video`.
    | "make it 15 seconds" | `length: 15`, and drop the weakest moments (say which) |
    | "kitchen first", "swap 3 and 5" | reorder the numbered lines |
    | "keep the sound on that one" / "mute it" | add or remove `[sound]` |
+   | "stop the music there" / "quieter there" | `[hush]` / `[quiet]` on that shot |
    | "add captions to what he says" | `[say: <his words, exactly>]` on that `[sound]` clip |
    | "add my voiceover" | `voiceover:` and `voiceover-text:` |
    | "different song" / "no music" | `music:` another file, a genre, or `none` |

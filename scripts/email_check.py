@@ -90,6 +90,11 @@ def read(path):
         return ""
 
 
+def straight(text):
+    """Phones, documents, and Claude write ’ and “ ” where these checks look for ' and "."""
+    return text.translate({0x2018: "'", 0x2019: "'", 0x201C: '"', 0x201D: '"'})
+
+
 def words(text):
     return re.findall(r"[A-Za-z0-9][A-Za-z0-9'’%$.,/-]*", text)
 
@@ -103,17 +108,17 @@ def squash(text):
 
 
 def banned_words(root):
-    text = read(os.path.join(root, "references", "brand-voice.md"))
+    text = straight(read(os.path.join(root, "references", "brand-voice.md")))
     block = re.search(r"^## Banned Words & Phrases\s*$(.*?)(?=^## |\Z)", text, re.M | re.S)
     if not block:
         return []
-    return [m.group(1).strip() for m in re.finditer(r'^\s*-\s*["“]?(.+?)["”]?\s*$', block.group(1), re.M) if m.group(1).strip()]
+    return [m.group(1).strip() for m in re.finditer(r'^[ \t]*-[ \t]*"?(\S.*?)"?[ \t]*$', block.group(1), re.M)]
 
 
 def strategy_address(root):
     """The mailing address in outreach-strategy.md, '' if it isn't set, None if there's no such line."""
     text = read(os.path.join(root, "references", "outreach-strategy.md"))
-    m = re.search(r"^\s*-\s*\**Mailing address:?\**:?\s*(.+)$", text, re.M | re.I)
+    m = re.search(r"^[ \t]*-[ \t]*\**Mailing address\b\**[ \t]*:?\**[ \t]*(.*)$", text, re.M | re.I)
     if not m:
         return None
     value = m.group(1).strip()
@@ -158,14 +163,15 @@ def pitch(body, address):
 def check_cold(path, text, banned, address):
     head, body = parse_draft(text)
     fails, notes = [], []
-    subject = head.get("subject", "")
+    written = head.get("subject", "")
+    subject, body = straight(written), straight(body)
     try:
         touch = int(re.sub(r"\D", "", head.get("touch", "1")) or 1)
     except ValueError:
         touch = 1
     kind = "first" if touch <= 1 else "follow"
     if not body:
-        return {"file": path, "touch": touch, "subject": subject, "words": 0, "fails": ["no email body found"], "notes": []}
+        return {"file": path, "touch": touch, "subject": written, "words": 0, "fails": ["no email body found"], "notes": []}
 
     # subject
     if not subject:
@@ -272,7 +278,7 @@ def check_cold(path, text, banned, address):
     elif address == "":
         notes.append("no mailing address is configured in outreach-strategy.md; it's required before this is sent")
 
-    return {"file": path, "touch": touch, "subject": subject, "words": n, "fails": fails, "notes": notes,
+    return {"file": path, "touch": touch, "subject": written, "words": n, "fails": fails, "notes": notes,
             "_opener": squash(sentences(first)[0]) if sentences(first) else ""}
 
 
@@ -289,15 +295,26 @@ def check_batch(results):
             seen[key] = r["file"]
 
 
+# the labels an email has in a sequence document
+LABEL = r"(?:subject(?: line)?|alt(?:ernate)? subject(?: line)?|preview(?: text)?|body|cta)"
+
+
+def field(block, name):
+    """What a label says, on its own line or the one under it. With another label or a heading there, it's empty."""
+    m = re.search(r"^[ \t]*[-*]*[ \t]*\**%s\**[ \t]*:\**[ \t]*(?:\n(?![ \t]*(?:#|[-*]*[ \t]*\**%s\**[ \t]*:)))?(.*)$"
+                  % (name, LABEL), block, re.M | re.I)
+    return m.group(1).strip("* \t") if m else ""
+
+
 def check_sequence(path, text, banned):
     """An email-sequence document: one '### Email N' section per email with **Subject:** style fields."""
+    text = straight(text)
     results = []
     parts = re.split(r"^#{2,4}\s*(Email\s+\d+[^\n]*)$", text, flags=re.M)
     subjects, ctas = {}, set()
     for k in range(1, len(parts), 2):
         title, block = parts[k].strip(), parts[k + 1]
-        field = lambda name: (re.search(r"^\s*[-*]*\s*\**%s\**\s*:\**\s*(.+?)\s*$" % name, block, re.M | re.I) or [None, ""])[1].strip("* ")  # noqa: E731
-        subject, alt, preview, cta = field("Subject(?: line)?"), field("Alt(?:ernate)? subject(?: line)?"), field("Preview(?: text)?"), field("CTA")
+        subject, alt, preview, cta = (field(block, name) for name in ("Subject(?: line)?", "Alt(?:ernate)? subject(?: line)?", "Preview(?: text)?", "CTA"))
         body_m = re.search(r"\*\*Body:?\*\*:?\s*(.*?)(?=^\s*[-*]*\s*\*\*CTA|\Z)", block, re.M | re.S | re.I)
         body = body_m.group(1).strip() if body_m else ""
         fails, notes = [], []

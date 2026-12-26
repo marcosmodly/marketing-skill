@@ -1,0 +1,53 @@
+<!-- this film's own score, as render.js --handoff wrote it out (assets/score.js): every hit is where it's heard,
+     and the gap coming from the right is the full stop the next shot asks for -->
+<style>
+  :scope { --row: 12.6cqh; --top: 7.4cqh; --head: 34%; font-family: "JetBrains Mono", monospace; font-weight: 600; color: var(--paper); }
+  .strip { position: absolute; left: var(--head); top: var(--top); bottom: 0; width: 0; animation: roll var(--len) linear var(--in) both; }
+  @keyframes roll { from { translate: 0 0; } to { translate: calc(var(--roll) * -1) 0; } }
+  .lane { position: absolute; left: 0; right: 0; height: var(--row); border-bottom: 2px solid #26262b; }
+  .lane b { position: absolute; left: max(3.4cqw, 64px); top: 50%; translate: 0 -50%; font-weight: 600; font-size: min(3.9cqh, 4.6cqw); z-index: 2; }
+  .heads { position: absolute; left: 0; top: 0; bottom: 0; width: 15.6cqw; background: linear-gradient(90deg, var(--ink) 93%, transparent); z-index: 1; }
+  .bar { position: absolute; top: 0; bottom: 4cqh; width: 2px; background: #26262b; }
+  .cut { position: absolute; top: 0; height: calc(var(--row) - 1.2cqh); border-radius: 8px; background: #2c2c32; color: var(--paper); font-size: min(3.6cqh, 4cqw); line-height: calc(var(--row) - 1.2cqh); padding: 0 .7em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .cut.now { animation: here 1ms linear var(--at) forwards; }
+  @keyframes here { to { background: var(--paper); color: var(--ink); } }
+  .hit { position: absolute; background: #55555e; animation: sound .5s cubic-bezier(.1,.7,.3,1) var(--at) forwards; }
+  .hit.drum { clip-path: polygon(0 0, 22% 24%, 55% 40%, 100% 48%, 100% 52%, 55% 60%, 22% 76%, 0 100%); }
+  .hit.tone { border-radius: 6px; }
+  @keyframes sound { 0% { background: var(--accent); filter: brightness(1.5); } 20% { background: var(--accent); filter: none; } 100% { background: var(--accent); } }
+  .head { position: absolute; left: var(--head); top: calc(var(--top) - 2.2cqh); bottom: 0; width: 6px; translate: -3px 0; background: var(--accent); }
+  @media (orientation: portrait) { :scope { --row: 9.2cqh; --top: 8.4cqh; } .heads { width: 28.6cqw; } .bar { bottom: 26cqh; } } /* clear of the app's caption */
+  .head::before { content: ''; position: absolute; left: 50%; top: -1.2cqh; width: 2.5cqh; height: 4.6cqh; translate: -50% 0; background: var(--accent); }
+</style>
+<div class="strip" data-lint="off"></div>
+<div class="heads" data-lint="off"></div>
+<div class="head" data-lint="off"></div>
+<script src="../assets/score.js"></script>
+<script>
+{
+  const here = document.currentScript.parentElement, strip = here.querySelector('.strip');
+  const { shots, music } = window.SCORE;
+  const start = parseFloat(getComputedStyle(here).getPropertyValue('--in')) , long = parseFloat(getComputedStyle(here).getPropertyValue('--len'));
+  const W = here.clientWidth, H = here.clientHeight, beat = 60 / music.bpm;
+  const speed = W * (W > H ? .118 : .23) / beat; // pixels a second
+  const row = H * (W > H ? .126 : .092), first = H * (W > H ? .074 : .084), x = (t) => (t - start) * speed;
+  const LANES = { Picture: [], Stomps: ['kick', 'bassdrum', 'boomdrum', 'framedrum'], Claps: ['clap', 'clapsolo', 'snap'], Shaker: ['shakerdown', 'shakerup'],
+    Sticks: ['stick', 'rimshot'], Toms: ['tomhigh', 'tomlow'], Bass: ['electric', 'electricshort', 'pianolow'] };
+  const put = (cls, css, text) => { const el = document.createElement('i'); el.className = cls; el.style.cssText = css + ';font-style:normal'; if (text) el.textContent = text; strip.append(el); };
+  strip.style.setProperty('--roll', long * speed + 'px');
+  for (let k = -5, t; (t = music.drop + k * 4 * beat) < start + long + 8 * beat; k++) if (t > start - 4 * beat) put('bar', 'left:' + x(t) + 'px');
+  Object.entries(LANES).forEach(([name, players], n) => {
+    const top = n * row;
+    const lane = document.createElement('div'); lane.className = 'lane'; lane.style.top = first + top + 'px'; lane.innerHTML = '<b>' + name + '</b>';
+    here.prepend(lane);
+    if (!n) for (const s of shots) { if (s.end > start - 4 * beat && s.start < start + long + 8 * beat) put('cut now', `left:${x(s.start) + 2}px;width:${(s.end - s.start) * speed - 4}px;--at:${s.start}s`, s.name || 'the score'); }
+    for (const h of music.notes) {
+      if (!players.includes(h.player) || h.time < start - 4 * beat || h.time > start + long + 8 * beat) continue;
+      const tone = h.note !== undefined, high = row * (tone ? .2 : .22 + .7 * h.strength);
+      const y = tone ? top + row * (.72 - .52 * Math.min(1, Math.max(0, (h.note - 30) / 24))) : top + (row - high) / 2;
+      const w = tone ? beat * speed * .42 : Math.min(beat * speed * .9, 16 + 90 * h.strength);
+      put('hit ' + (tone ? 'tone' : 'drum'), `left:${x(h.time)}px;top:${y}px;width:${w}px;height:${high}px;--at:${h.time}s`);
+    }
+  });
+}
+</script>

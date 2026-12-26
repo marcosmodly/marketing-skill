@@ -168,8 +168,8 @@
 
   /* background media: one photo or clip per scene, behind the text (see promo.html) */
   .bg { position: absolute; inset: 0; overflow: hidden; isolation: isolate; background: #000;
-        animation: fadeIn .45s ease-out var(--in) both, fadeOut .45s ease-in var(--out, 999s) forwards; }
-  .bg.now { animation: fadeOut .45s ease-in var(--out, 999s) forwards; }
+        animation: fadeIn .45s ease-out var(--in) both, fadeOut .45s ease-in var(--out, 999s) forwards, var(--leave, none); }
+  .bg.now { animation: fadeOut .45s ease-in var(--out, 999s) forwards, var(--leave, none); }
   .bg:empty { display: none; }
   .bg-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0;
               object-position: var(--ox, 50%) var(--oy, 50%); transform-origin: var(--fx, 50%) var(--fy, 50%);
@@ -196,10 +196,12 @@
   .now { animation: nowIn .5s cubic-bezier(.2,.8,.2,1) 0s both, fadeOut .3s ease-in var(--out, 999s) forwards; }
   @keyframes nowIn { from { transform: scale(1.05); } to { transform: none; } }
 
-  /* the end card brand.js adds: the logo and handle, landing on the sonic logo */
+  /* the end card brand.js adds: the logo and handle, landing with the music's last hit */
   .endcard { position: absolute; left: 90px; right: 150px; top: 330px; bottom: 470px; z-index: 5;
              display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 34px; text-align: center;
-             animation: fadeIn .35s ease-out var(--in, 999s) both; }
+             animation: fadeIn .12s ease-out var(--in, 999s) both; }
+  /* after footage (a filmed take, a montage) it sits on the brand's background, not over the last picture */
+  .endcard.solid::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--bg); }
   .endcard .logo { max-width: 380px; max-height: 300px; object-fit: contain; animation: popIn .55s cubic-bezier(.2,.9,.3,1.25) var(--in, 999s) both; }
   .endcard .handle { font-size: 60px; font-weight: 800; letter-spacing: -1px; animation: riseIn .45s cubic-bezier(.2,.8,.2,1) calc(var(--in, 999s) + .15s) both; }
   .endcard .line { font-size: 44px; font-weight: 700; line-height: 1.2; animation: riseIn .45s cubic-bezier(.2,.8,.2,1) calc(var(--in, 999s) + .3s) both; }
@@ -440,25 +442,29 @@
   /* transitions: a class on the incoming .bg slot (a crossfade is the default). Under all but
      the crossfade, the outgoing slot stays until the incoming one covers it: give it an --out of
      at least the incoming --in plus the transition's length (edit.js slotTimes does). */
-  .bg.t-cut   { animation: fadeIn .01s linear var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
-  .bg.t-slide { animation: slideBg .5s cubic-bezier(.7,0,.25,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
-  .bg.t-zoom  { animation: zoomBg .5s cubic-bezier(.2,.8,.2,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
-  .bg.t-wipe  { animation: wipeBg .6s cubic-bezier(.7,0,.25,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
-  /* a whip pan: the next picture flies in sideways, blurred with the speed */
-  .bg.t-whip  { animation: whipBg .32s cubic-bezier(.6,0,.2,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
+  .bg.t-cut   { animation: fadeIn .01s linear var(--in) both, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
+  .bg.t-slide { animation: slideBg .5s cubic-bezier(.7,0,.25,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
+  .bg.t-zoom  { animation: zoomBg .5s cubic-bezier(.2,.8,.2,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
+  .bg.t-wipe  { animation: wipeBg .6s cubic-bezier(.7,0,.25,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
+  /* a whip pan: the camera turns from one picture to the next. Both slots move as one strip, so
+     give the outgoing one class o-whip and --go, the incoming one's --in (edit.js leaving) */
+  .bg.t-whip  { animation: whipBg .4s cubic-bezier(.86,0,.14,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
   /* a punch-in cut: a hard cut that lands zoomed in and snaps back */
-  .bg.t-punch { animation: fadeIn .01s linear var(--in) both, punchBg .32s cubic-bezier(.2,.8,.2,1) var(--in) forwards, fadeOut .01s linear var(--out, 999s) forwards; }
+  .bg.t-punch { animation: fadeIn .01s linear var(--in) both, punchBg .32s cubic-bezier(.2,.8,.2,1) var(--in) forwards, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
   /* a glitch: the next picture tears in, in slices, its colors split (the RGB split filter is added by the script in <head>) */
-  .bg.t-glitch { animation: fadeIn .01s linear var(--in) both, glitchBg .42s steps(1, end) var(--in) forwards, fadeOut .01s linear var(--out, 999s) forwards; }
-  .bg.t-spin  { animation: spinBg .5s cubic-bezier(.2,.8,.2,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
-  .bg.t-blur  { animation: blurBg .5s ease-out var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
+  .bg.t-glitch { animation: fadeIn .01s linear var(--in) both, glitchBg .42s steps(1, end) var(--in) forwards, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
+  .bg.t-spin  { animation: fadeIn .01s linear var(--in) both, spinBg .36s cubic-bezier(.1,.5,.3,1) var(--in) forwards, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
+  .bg.t-blur  { animation: blurBg .5s ease-out var(--in) both, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
   /* a mask: the next picture opens out of a circle at --mx/--my */
-  .bg.t-mask  { animation: maskBg .55s cubic-bezier(.6,0,.3,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
-  .bg.t-leak  { animation: fadeIn .5s ease-out var(--in) both, fadeOut .01s linear var(--out, 999s) forwards; }
+  .bg.t-mask  { animation: maskBg .55s cubic-bezier(.6,0,.3,1) var(--in) both, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
+  .bg.t-leak  { animation: fadeIn .5s ease-out var(--in) both, fadeOut .01s linear var(--out, 999s) forwards, var(--leave, none); }
+  .bg.o-whip  { --leave: whipAway .4s cubic-bezier(.86,0,.14,1) var(--go) forwards; }
+  .bg.o-spin  { --leave: spinAway .22s cubic-bezier(.6,0,.9,.6) var(--go) forwards; }
   @keyframes slideBg { from { transform: translateX(100%); } to { transform: none; } }
   @keyframes zoomBg  { from { opacity: 0; transform: scale(1.3); } to { opacity: 1; transform: none; } }
   @keyframes wipeBg  { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
-  @keyframes whipBg  { from { translate: 100% 0; filter: blur(30px); } 65% { filter: blur(12px); } to { translate: 0 0; filter: none; } }
+  @keyframes whipBg  { from { translate: 100% 0; } to { translate: 0 0; } }
+  @keyframes whipAway { to { translate: -100% 0; } }
   @keyframes punchBg { from { scale: 1.24; } to { scale: 1; } }
   @keyframes glitchBg {
     0%   { filter: url(#fx-rgb); translate: -5% 0; clip-path: inset(8% 0 58% 0); }
@@ -468,7 +474,8 @@
     56%  { filter: url(#fx-rgb); translate: -1% 0; clip-path: inset(0); }
     76%  { filter: url(#fx-rgb2); translate: .5% 0; clip-path: inset(0); }
     100% { filter: none; translate: 0 0; clip-path: inset(0); } }
-  @keyframes spinBg  { from { opacity: 0; rotate: -28deg; scale: 1.7; filter: blur(14px); } to { opacity: 1; rotate: 0deg; scale: 1; filter: none; } }
+  @keyframes spinBg  { from { rotate: -28deg; scale: 1.7; } to { rotate: 0deg; scale: 1; } }
+  @keyframes spinAway { to { rotate: 24deg; scale: 1.6; } }
   @keyframes blurBg  { from { opacity: 0; filter: blur(36px); scale: 1.06; } to { opacity: 1; filter: none; scale: 1; } }
   @keyframes maskBg  { from { clip-path: circle(0% at var(--mx, 50%) var(--my, 45%)); } to { clip-path: circle(120% at var(--mx, 50%) var(--my, 45%)); } }
 
@@ -917,7 +924,8 @@
   .pixel .cam { transform-origin: 536px 808px; --punch: 1.125; }
   @keyframes camShakePx { 0% { translate: 0 0; scale: 1.125; } 20% { translate: -18px 9px; } 40% { translate: 18px -9px; }
                           60% { translate: -9px 18px; } 80% { translate: 9px -9px; } 100% { translate: 0 0; scale: 1.125; } }
-  html body.pixel { font-family: "Pixelify Sans", "Noto Color Emoji", monospace; }
+  /* (its joined "fi" looks like an A: "first" would read "Arst") */
+  html body.pixel { font-family: "Pixelify Sans", "Noto Color Emoji", monospace; font-variant-ligatures: none; }
   .pixel .cap { font-weight: 700; }
   .pixel .cap > span { background: #f4f4f4; color: #1a1c2c; border-radius: 0; padding: .04em .3em; box-shadow: 0 8px 0 #1a1c2c; }
   .pixel .cap.hl > span { background: var(--accent); color: var(--on-accent); }
@@ -925,6 +933,8 @@
   /* captions in a game dialog box */
   .pixel .say { font-size: 64px; font-weight: 700; line-height: 1.25; -webkit-text-stroke: 0; paint-order: normal;
                 text-shadow: 5px 5px 0 #1a1c2c; --hi: #ffcd75; }
+  /* the box keeps the line's last words until the next one: it would stand there empty */
+  .pixel .narr .say.auto > .cc:last-child { --out: 999s !important; }
   .pixel .narr .say { background: rgba(26, 28, 44, .92); border: 6px solid #f4f4f4; box-shadow: 0 0 0 6px #1a1c2c, 0 14px 0 6px rgba(26, 28, 44, .5);
                       align-self: stretch; padding: 20px 28px; min-height: 220px; animation: fadeIn .15s steps(3) var(--voice, 0s) both; }
 
@@ -1117,7 +1127,7 @@ SHOTS.boss = async () => {
   const sky = gradient([[0, PAL.night], [0.7, PAL.purple], [1, PAL.red]], GROUND);
   const far = ridge(270, 120, 14, 2.2, PAL.dark, PAL.purple);
   const soil = ground(270, PAL.slate, PAL.dark, PAL.night);
-  const HITS = [0.7, 1.3, 1.9], KO = 2.3;
+  const HITS = [0.6, 1.2, 1.8], KO = 2.2; // on the beat or halfway between two, at the 150 BPM of the music
   const BX = 96, BW = 22;
   const slime = (lt, flash) => {
     const squash = 1 + 0.06 * Math.sin(lt * 7);
@@ -1462,12 +1472,12 @@ if (!navigator.webdriver) {
   <div class="shot" data-shot="boss" style="--in:3.0s" data-sfx="hurt:hit hurt:ko"></div>
   <div class="shot" data-shot="coins" style="--in:6.2s" data-sfx="coin:open"></div>
   <div class="shot" data-shot="levelup" style="--in:9.8s" data-sfx="powerup:up"></div>
-  <div class="shot" data-shot="space" style="--in:12.3s"></div>
+  <div class="shot" data-shot="space" style="--in:12.2s"></div>
 
   <!-- line 1, 0.2–3.0s -->
   <div class="scene narr center" style="--out:2.85s">
     <div class="cap hook"><span>freelancing is basically a video game</span></div>
-    <div class="say auto" style="--voice:0.2s"><span class="cc" style="--in:0.20s; --out:0.68s"><i style="--in:0.20s; --done:0.44s">Every</i> <i style="--in:0.44s; --done:0.68s">freelancer</i></span> <span class="cc" style="--in:0.68s; --out:2.14s"><i style="--in:0.68s; --done:0.92s">starts</i> <i style="--in:0.92s; --done:1.16s">at</i> <i style="--in:1.16s; --done:1.40s">level</i> <i style="--in:1.40s; --done:1.64s">one.</i></span></div>
+    <div class="say auto" style="--voice:0.2s"><span class="cc" style="--in:0.20s; --out:0.68s"><i style="--in:0.20s; --done:0.44s">Every</i> <i style="--in:0.44s; --done:0.68s">freelancer</i></span> <span class="cc" style="--in:0.68s; --out:1.16s"><i style="--in:0.68s; --done:0.92s">starts</i> <i style="--in:0.92s; --done:1.16s">at</i></span> <span class="cc" style="--in:1.16s; --out:2.14s"><i style="--in:1.16s; --done:1.40s">level</i> <i style="--in:1.40s; --done:1.64s">one.</i></span></div>
   </div>
 
   <!-- line 2, 3.0–6.2s -->
@@ -1477,18 +1487,18 @@ if (!navigator.webdriver) {
 
   <!-- line 3, 6.2–9.8s -->
   <div class="scene narr center" style="--out:9.65s">
-    <div class="say auto" style="--voice:6.2s"><span class="cc" style="--in:6.20s; --out:7.16s"><i style="--in:6.20s; --done:6.44s">Send</i> <i style="--in:6.44s; --done:6.68s">yours</i> <i style="--in:6.68s; --done:6.92s">the</i> <i style="--in:6.92s; --done:7.16s">day</i></span> <span class="cc" style="--in:7.16s; --out:7.88s"><i style="--in:7.16s; --done:7.40s">the</i> <i style="--in:7.40s; --done:7.64s">work</i> <i style="--in:7.64s; --done:7.88s">ends,</i></span> <span class="cc" style="--in:7.88s; --out:8.84s"><i style="--in:7.88s; --done:8.12s">and</i> <i style="--in:8.12s; --done:8.36s">the</i> <i style="--in:8.36s; --done:8.60s">coins</i> <i style="--in:8.60s; --done:8.84s">roll</i></span> <span class="cc" style="--in:8.84s; --out:9.58s"><i style="--in:8.84s; --done:9.08s">in.</i></span></div>
+    <div class="say auto" style="--voice:6.2s"><span class="cc" style="--in:6.20s; --out:7.16s"><i style="--in:6.20s; --done:6.44s">Send</i> <i style="--in:6.44s; --done:6.68s">yours</i> <i style="--in:6.68s; --done:6.92s">the</i> <i style="--in:6.92s; --done:7.16s">day</i></span> <span class="cc" style="--in:7.16s; --out:7.88s"><i style="--in:7.16s; --done:7.40s">the</i> <i style="--in:7.40s; --done:7.64s">work</i> <i style="--in:7.64s; --done:7.88s">ends,</i></span> <span class="cc" style="--in:7.88s; --out:8.60s"><i style="--in:7.88s; --done:8.12s">and</i> <i style="--in:8.12s; --done:8.36s">the</i> <i style="--in:8.36s; --done:8.60s">coins</i></span> <span class="cc" style="--in:8.60s; --out:9.58s"><i style="--in:8.60s; --done:8.84s">roll</i> <i style="--in:8.84s; --done:9.08s">in.</i></span></div>
   </div>
 
-  <!-- line 4, 9.8–12.3s -->
-  <div class="scene narr center" style="--out:12.15s">
+  <!-- line 4, 9.8–12.2s -->
+  <div class="scene narr center" style="--out:12.05s">
     <div class="say auto" style="--voice:9.8s"><span class="cc" style="--in:9.80s; --out:10.28s"><i style="--in:9.80s; --done:10.04s">One</i> <i style="--in:10.04s; --done:10.28s">habit,</i></span> <span class="cc" style="--in:10.28s; --out:11.50s"><i style="--in:10.28s; --done:10.52s">one</i> <i style="--in:10.52s; --done:10.76s">level</i> <i style="--in:10.76s; --done:11.00s">up.</i></span></div>
   </div>
 
-  <!-- line 5, 12.3s–end -->
+  <!-- line 5, 12.2s–end -->
   <div class="scene narr center">
-    <div class="end"><div class="cap hl pop" style="--in:12.3s" data-sfx="chime"><span>one money habit a week</span></div></div>
-    <div class="say auto" style="--voice:12.3s"><span class="cc" style="--in:12.30s; --out:13.26s"><i style="--in:12.30s; --done:12.54s">Follow</i> <i style="--in:12.54s; --done:12.78s">for</i> <i style="--in:12.78s; --done:13.02s">one</i> <i style="--in:13.02s; --done:13.26s">money</i></span> <span class="cc" style="--in:13.26s; --out:14.48s"><i style="--in:13.26s; --done:13.50s">habit</i> <i style="--in:13.50s; --done:13.74s">a</i> <i style="--in:13.74s; --done:13.98s">week.</i></span></div>
+    <div class="end"><div class="cap hl pop" style="--in:12.2s" data-sfx="chime"><span>one money habit a week</span></div></div>
+    <div class="say auto" style="--voice:12.2s"><span class="cc" style="--in:12.20s; --out:13.16s"><i style="--in:12.20s; --done:12.44s">Follow</i> <i style="--in:12.44s; --done:12.68s">for</i> <i style="--in:12.68s; --done:12.92s">one</i> <i style="--in:12.92s; --done:13.16s">money</i></span> <span class="cc" style="--in:13.16s; --out:14.38s"><i style="--in:13.16s; --done:13.40s">habit</i> <i style="--in:13.40s; --done:13.64s">a</i> <i style="--in:13.64s; --done:13.88s">week.</i></span></div>
   </div>
 
 </body>

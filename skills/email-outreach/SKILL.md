@@ -454,7 +454,9 @@ this skill writes `Approved`.
 
 **The limits `outreach_queue.py` enforces** (don't work around any of
 them): a real address that isn't a role or personal one; nobody with
-that address suppressed; the draft file exists, is addressed to that
+that address suppressed; no second row's email to an address another row
+has already reached (within the strategy's re-contact window, 90 days
+unless changed) or is reaching in the same run; the draft file exists, is addressed to that
 person, and passes `email_check.py`; a mailing address is configured; the
 recommended send time has come; today's sends are under the `- Daily
 send cap:` (default 10, lower while warming up a mailbox). `auto` also

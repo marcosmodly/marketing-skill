@@ -11,7 +11,8 @@
  * - every hook variant (data-variant) separately
  * - every data-sfx cue and music setting resolves, and media and fonts load
  * - a contact sheet of each scene's settled frame, to look over by eye
- * - the soundtrack, measured: about -14 LUFS, true peak at or under -1 dBTP
+ * - the soundtrack, measured: about -14 LUFS, true peak at or under -1 dBTP;
+ *   and the cuts against its beat
  *
  * Usage: node check.js [page.html ...] [--out dir] [--no-audio]
  * With no pages, checks every template in templates/. Exits 1 if anything
@@ -34,15 +35,16 @@ function parseArgs(argv) {
   return args;
 }
 
-function contactSheet(files, out) {
-  const cols = Math.min(6, files.length);
-  const rows = Math.ceil(files.length / cols);
+// Each scene's frame in the page's own shape: six to a row for a vertical page, four for a wide one.
+function contactSheet(files, out, { width, height }) {
+  const k = 480 / Math.max(width, height);
+  const [w, h] = [width, height].map((v) => 2 * Math.round((v * k) / 2));
+  const cols = Math.min(w > h ? 4 : 6, files.length);
   const inputs = files.flatMap((f) => ['-i', f]);
-  const scaled = files.map((_, i) => `[${i}:v]scale=270:480[s${i}]`).join(';');
-  // pad the grid with black cells so xstack always has a full layout
-  const layout = files.map((_, i) => `${(i % cols) * 278}_${Math.floor(i / cols) * 488}`).join('|');
+  const scaled = files.map((_, i) => `[${i}:v]scale=${w}:${h}[s${i}]`).join(';');
+  const layout = files.map((_, i) => `${(i % cols) * (w + 8)}_${Math.floor(i / cols) * (h + 8)}`).join('|');
   const filter = files.length === 1
-    ? '[0:v]scale=270:480[out]'
+    ? `[0:v]scale=${w}:${h}[out]`
     : `${scaled};${files.map((_, i) => `[s${i}]`).join('')}xstack=inputs=${files.length}:layout=${layout}:fill=white[out]`;
   const run = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', ...inputs, '-filter_complex', filter, '-map', '[out]', '-frames:v', '1', out], { encoding: 'utf8' });
   return run.status === 0 ? out : null;
@@ -69,7 +71,8 @@ async function checkPage(browser, pagePath, outDir, withAudio, variant) {
     result.cues = settings.cues.length;
 
     // layout and pacing over the timeline, then contrast against the real pixels, flashing, and shake
-    const lint = [...await r.lintTimeline(page, duration), ...await r.visualProblems(page, duration)];
+    // (and the cuts against the music's beat)
+    const lint = [...await r.lintTimeline(page, duration), ...await r.visualProblems(page, duration), ...r.beatNotes(settings, duration)];
     result.lint = lint.filter((p) => !p.advice);
     result.pacing = lint.filter((p) => p.advice);
 
@@ -83,10 +86,11 @@ async function checkPage(browser, pagePath, outDir, withAudio, variant) {
       shots.push(file);
     }
     result.slides = shots.length;
-    result.sheet = contactSheet(shots, path.join(outDir, `${name}.png`));
+    result.sheet = contactSheet(shots, path.join(outDir, `${name}.png`), page.viewportSize());
 
     if (withAudio) {
       const m4a = path.join(outDir, `${name}.m4a`);
+      await r.trackCues(page, settings, duration);
       r.writeSoundtrack(settings, duration, tmp, null, m4a);
       const level = r.measureAudio(m4a);
       result.audio = level;

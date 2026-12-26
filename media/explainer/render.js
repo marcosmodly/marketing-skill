@@ -15,7 +15,7 @@
  *   node render.js explainer.html --check [--min-text 40]                   # any visible text under 40px, over the whole timeline
  *   node render.js --voice-lengths assets                                    # LINES for the page, from assets/voice-1.m4a ... voice-N.m4a
  *
- * Needs the same setup as scripts/video/render.js: Node 18+, ffmpeg, and Playwright.
+ * Needs the same setup as scripts/video/render.js: Node 20+, ffmpeg, and Playwright.
  */
 const { spawnSync } = require('child_process');
 const fs = require('fs');

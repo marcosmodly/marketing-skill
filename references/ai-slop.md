@@ -80,8 +80,28 @@ a counter is a line to rewrite.
 | Cuts like a metronome | On the music is good; on every bar is a slideshow |
 | Something always wobbling | Still, then one move that means something |
 | Moves that stop dead or float forever | A fast start and a soft landing (`--e-out`, `--e-spring`) |
+| Two shots in a row framed the same | Change the size by half again, or the angle, or look somewhere else; a small change reads as a mistake |
+| Fast moves with every frame razor sharp | Motion blur, as a camera has. `render.js` adds it where something moves fast (`--no-blur` turns it off) |
+| More than three flashes from light to dark in a second | Space them out. It isn't only ugly: it can trigger a seizure |
 
-## The voice and sound
+## The sound
+
+`slop.js` measures the finished video's sound against limits taken from
+eight published ones, launch films and TikToks from companies and motion
+designers. Generated sound gives itself away less by its tone than by its
+shape:
+
+| Tell | Instead |
+|---|---|
+| A loop: the same bars at the same level from start to end | Music that follows the cut: an intro, a drop on the turn, a stretch thinned out (`[quiet]` on a script's line or a montage's shot, `data-break` on a page) or stopped dead (`[hush]`, `data-hush`) for the line that matters |
+| The same whoosh on every cut | A sound on the one or two moves that are fast. The music marks the rest |
+| A sound on everything that appears | What moves fast, what lands, and what gets pressed. A thing that only appears needs none |
+| Everything in the middle, as if from one small speaker | Players spread left to right, and movement that crosses with the picture. The recorded styles and effects do both |
+| Perfect timing and identical hits | People play a hair early or late, and no two hits alike. Use a recorded style ([`sound-guide.md`](sound-guide.md)) where the genre isn't electronic |
+| Loud all the way through, with the life squeezed out of it | Hits that stand up from the rest. The renderer's own mix leaves them |
+| It stops because the file ends | A last hit, on the last idea, that rings out |
+
+## The voice
 
 - **The default narrator** (`af_heart`) is one of the most-heard AI voices
   there is. The user's own recording beats every generated voice, even from
@@ -90,7 +110,6 @@ a counter is a line to rewrite.
 - **Silence between lines** that drops to nothing. No real room is that
   quiet: keep music or room tone under it.
 - **Names and numbers** said wrong. Write them the way they sound.
-- **Music that never changes.** Let it drop out for the line that matters.
 
 ## Generated footage and avatars
 

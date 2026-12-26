@@ -91,14 +91,15 @@ Send these when the user hasn't filmed yet:
   stay in frame.
 - Keep a clip's own sound (`[sound]`) where it adds something: someone
   talking, a laugh, the sizzle, the crowd. Everywhere else, the music.
-  Captions on it are the exact words, from the user.
+  Captions on it are the exact words, from the user. `[sound] [hush]` stops
+  the music for that clip, so whoever's talking has the room to themselves.
 - Use `pace:` in beats for clips (`pace: 4 beats`). A shot is fitted up
   to the next beat, and a bar can stretch a 3-second stretch to 5.
 
 ### Clips: the order
 
-- **A home or a room:** as "Property: the order" below.
-- **A product:** as "Product: the order" below.
+- **A home or a room:** as "Property: the order" above.
+- **A product:** as "Product: the order" above.
 - **A restaurant, a shop, a service:** the hero moment (the dish, the
   finished cut, the reveal), the people making it, the details up close,
   the space, customers enjoying it (with their OK), then the CTA (book,
@@ -237,19 +238,26 @@ the client films. A `[sound]` clip plays at normal speed.
 The client's saved Sonic Identity comes first. Change it for one video
 only when the property or product calls for it, and say so.
 
-| Property or product | Genre | Tempo | Shots |
+| Property or product | Style | Tempo | Shots |
 |---|---|---|---|
-| Luxury home, high-end product | `cinematic` or `calm` | 70–90 BPM | Longer holds, fades |
-| Family home, suburban listing | `acoustic` | 90–105 BPM | Fades and slides |
-| City condo, modern build | `house` or `lofi` | 110–124 BPM | Cuts on the bar |
-| Vacation rental | `acoustic` or `funk` | 100–115 BPM | Slides, zooms |
-| Tech or gadget | `tech` | 115–125 BPM | Cuts, zooms |
-| Fashion, beauty | `pop` or `house` | 110–124 BPM | Cuts on the beat |
-| Food and drink | `acoustic` or `funk` | 95–112 BPM | Slides |
+| Luxury home, high-end product | `piano` | 66–88 BPM | Longer holds, fades |
+| Family home, suburban listing | `soul` | 94–105 BPM | Fades and slides |
+| City condo, modern build | `percussion`, or `house` | 110–124 BPM | Cuts on the bar |
+| Vacation rental | `mallets` or `soul` | 100–115 BPM | Slides, zooms |
+| Tech or gadget | `percussion`, or `tech` | 112–124 BPM | Cuts, zooms |
+| Fashion, beauty | `jazz`, or `house` | 116–130 BPM | Cuts on the beat |
+| Food and drink | `soul` or `jazz` | 100–126 BPM | Slides |
 
-Longer than about 45 seconds, the generated music repeats itself, so use
-a licensed track (`media.js search --type music`) instead. A track's beat
-is read with `beats.js`, so the cuts land on it.
+The first one named is played on recorded instruments, which suits filmed
+footage and real photos; `house` and `tech` are synthesized, for a client
+whose sound is electronic. Past about 100 seconds a recorded style repeats
+itself, and past about 45 a synthesized one does, so use a licensed track
+(`media.js search --type music`) for anything longer. A track's beat is
+read with `beats.js`, so the cuts land on it.
+
+One shot can do without it: `[hush]` stops the music dead for the shot that
+matters most (the view, the finished dish, the price), and it lands again on
+the next cut; `[quiet]` only thins it out. Once in a montage is enough.
 
 ## Voiceover
 

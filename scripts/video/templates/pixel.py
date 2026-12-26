@@ -202,7 +202,7 @@ SHOTS.boss = async () => {
   const sky = gradient([[0, PAL.night], [0.7, PAL.purple], [1, PAL.red]], GROUND);
   const far = ridge(270, 120, 14, 2.2, PAL.dark, PAL.purple);
   const soil = ground(270, PAL.slate, PAL.dark, PAL.night);
-  const HITS = [0.7, 1.3, 1.9], KO = 2.3;
+  const HITS = [0.6, 1.2, 1.8], KO = 2.2; // on the beat or halfway between two, at the 150 BPM of the music
   const BX = 96, BW = 22;
   const slime = (lt, flash) => {
     const squash = 1 + 0.06 * Math.sin(lt * 7);
@@ -500,7 +500,7 @@ LINES = [
     (3.0, "The first boss? Invoices paid late."),
     (6.2, "Send yours the day the work ends, and the coins roll in."),
     (9.8, "One habit, one level up."),
-    (12.3, "Follow for one money habit a week."),
+    (12.2, "Follow for one money habit a week."),
 ]
 
 PIXEL_TEMPLATES = {}
@@ -536,7 +536,8 @@ PIXEL_TEMPLATES["pixel.html"] = dict(
   .pixel .cam { transform-origin: 536px 808px; --punch: 1.125; }
   @keyframes camShakePx { 0% { translate: 0 0; scale: 1.125; } 20% { translate: -18px 9px; } 40% { translate: 18px -9px; }
                           60% { translate: -9px 18px; } 80% { translate: 9px -9px; } 100% { translate: 0 0; scale: 1.125; } }
-  html body.pixel { font-family: "Pixelify Sans", "Noto Color Emoji", monospace; }
+  /* (its joined "fi" looks like an A: "first" would read "Arst") */
+  html body.pixel { font-family: "Pixelify Sans", "Noto Color Emoji", monospace; font-variant-ligatures: none; }
   .pixel .cap { font-weight: 700; }
   .pixel .cap > span { background: #f4f4f4; color: #1a1c2c; border-radius: 0; padding: .04em .3em; box-shadow: 0 8px 0 #1a1c2c; }
   .pixel .cap.hl > span { background: var(--accent); color: var(--on-accent); }
@@ -544,6 +545,8 @@ PIXEL_TEMPLATES["pixel.html"] = dict(
   /* captions in a game dialog box */
   .pixel .say { font-size: 64px; font-weight: 700; line-height: 1.25; -webkit-text-stroke: 0; paint-order: normal;
                 text-shadow: 5px 5px 0 #1a1c2c; --hi: #ffcd75; }
+  /* the box keeps the line's last words until the next one: it would stand there empty */
+  .pixel .narr .say.auto > .cc:last-child { --out: 999s !important; }
   .pixel .narr .say { background: rgba(26, 28, 44, .92); border: 6px solid #f4f4f4; box-shadow: 0 0 0 6px #1a1c2c, 0 14px 0 6px rgba(26, 28, 44, .5);
                       align-self: stretch; padding: 20px 28px; min-height: 220px; animation: fadeIn .15s steps(3) var(--voice, 0s) both; }
 """,
@@ -556,6 +559,6 @@ PIXEL_TEMPLATES["pixel.html"] = dict(
          (3.0, "boss", ' data-sfx="hurt:hit hurt:ko"'),
          (6.2, "coins", ' data-sfx="coin:open"'),
          (9.8, "levelup", ' data-sfx="powerup:up"'),
-         (12.3, "space", "")],
+         (12.2, "space", "")],
         LINES, "freelancing is basically a video game", "one money habit a week"),
 )

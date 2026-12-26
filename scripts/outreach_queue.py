@@ -14,7 +14,9 @@ log the same way every time:
 
 In both sending modes a row is sent only if all of these hold: it has a real
 address (not a role or free-mail one), nobody with that address is
-suppressed, its draft file exists, is addressed to the same person, and
+suppressed, no other row has emailed it within the re-contact window
+(outreach-strategy.md's Suppression Rules, 90 days unless changed) or is
+being sent in the same run, its draft file exists, is addressed to the same person, and
 passes email_check.py with no fails, a mailing address is configured, and
 today's sends are under the daily cap. Auto mode also needs the sending
 domain confirmed, and stops by itself when recent sends bounce or
@@ -43,6 +45,7 @@ DEFAULT_CAP = 10
 MAX_CAP = 50               # a typo like 500 doesn't become 500 unread emails
 WINDOW = 20                # the most recent sends auto mode watches
 MAX_BOUNCES, MAX_UNSUBS = 2, 2
+RECONTACT = 90             # days before the same person may get a new first email
 SUPPRESSED = {"replied", "bounced", "unsubscribed", "do-not-contact"}
 CONTACTED = SUPPRESSED | {"sent"}
 ROLE = {"info", "sales", "support", "hello", "contact", "admin", "office", "team", "help", "marketing",
@@ -52,7 +55,8 @@ FREEMAIL = {"gmail.com", "googlemail.com", "yahoo.com", "hotmail.com", "outlook.
 
 
 def setting(text, name):
-    m = re.search(r"^\s*-\s*\**%s:?\**:?\s*(.+?)\s*$" % re.escape(name), text, re.M | re.I)
+    """What a "- Name: value" line says, "" when it's empty or not there."""
+    m = re.search(r"^[ \t]*-[ \t]*\**%s\b\**[ \t]*:?\**[ \t]*(.*)$" % re.escape(name), text, re.M | re.I)
     return m.group(1).strip() if m else ""
 
 
@@ -92,6 +96,17 @@ def send_time(cell):
         return None
 
 
+def last_sent(row):
+    """The day this row's latest email went out, or None if none has."""
+    days = re.findall(r"sent:\s*(\d{4}-\d{2}-\d{2})", row.get("Notes", ""))
+    if not days and row.get("Status", "").strip().lower() == "sent":
+        days = re.findall(r"\d{4}-\d{2}-\d{2}", row.get("Date", ""))
+    try:
+        return max(dt.date.fromisoformat(d) for d in days) if days else None
+    except ValueError:
+        return None
+
+
 def draft_path(notes, root):
     paths = re.findall(r"state/outreach/[\w./-]+?\.(?:md|txt)", notes)
     return os.path.join(root, paths[-1]) if paths else ""
@@ -103,15 +118,16 @@ def queue(root, log_dir, now):
     mode = mode[0].strip("`*.,") if mode else "drafts"
     if mode not in MODES:
         mode = "drafts"
-    try:
-        cap = min(int(re.sub(r"\D", "", setting(strategy, "Daily send cap")) or DEFAULT_CAP), MAX_CAP)
-    except ValueError:
-        cap = DEFAULT_CAP
+    cap = re.search(r"\d+", setting(strategy, "Daily send cap"))  # "10 (20 from March)" is 10
+    cap = min(int(cap.group(0)), MAX_CAP) if cap else DEFAULT_CAP
     address = email_check.strategy_address(root)
     domain_ok = setting(strategy, "Sending domain checked").lower().startswith(("yes", "confirmed", "pass"))
     reviewed = re.search(r"\d{4}-\d{2}-\d{2}", setting(strategy, "Auto-send reviewed"))
     reviewed = reviewed.group(0) if reviewed else ""
     banned = email_check.banned_words(root)
+    rules = re.search(r"^## Suppression Rules\s*$(.*?)(?=^## |\Z)", strategy, re.M | re.S)
+    recontact = re.search(r"\b(\d+)\s+days", rules.group(1)) if rules else None
+    recontact = int(recontact.group(1)) if recontact else RECONTACT
 
     rows = read_rows(os.path.join(log_dir, "outreach-log.md"))
     status = lambda r: r.get("Status", "").strip().lower()  # noqa: E731
@@ -160,6 +176,12 @@ def queue(root, log_dir, now):
                 why.append(f"a personal address ({domain})")
             if email in suppressed:
                 why.append("this address is suppressed elsewhere in the log")
+            # the log keeps one row per person, so a second row for an address is a second first email
+            earlier = [d for o in rows if o is not r and o.get("Email", "").strip().lower() == email and (d := last_sent(o))]
+            if earlier and (now.date() - max(earlier)).days < recontact:
+                why.append(f"another row emailed this address on {max(earlier)} (not again within {recontact} days)")
+            if any(s["email"].lower() == email for s in send):
+                why.append("another row for this address goes out in this run")
         path = draft_path(r.get("Notes", ""), root)
         item["file"] = os.path.relpath(path, root) if path else ""
         if not path or not os.path.isfile(path):

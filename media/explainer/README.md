@@ -1,4 +1,18 @@
-# Explainer video
+# Explainer videos
+
+The plugin's own videos, newest first. Each folder has its script or shot
+list, its page, and its credits:
+
+- [`v5/`](v5/README.md): the launch film, 42 seconds with nobody talking,
+  16:9 and 9:16.
+- [`v4/`](v4/README.md): the launch-video cut, narrated, over the product's
+  own screens.
+- [`v3/`](v3/README.md): the narrated explainer, 16:9 and 9:16.
+- [`character/`](character/README.md): your own 3D character as the
+  presenter.
+- v2, in this folder: described below.
+
+## v2
 
 A 1920x1080 (16:9), 60fps explainer of this plugin. v2 reworks v1 after
 feedback on r/claudeskills:

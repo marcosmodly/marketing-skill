@@ -4,7 +4,8 @@ How each short-form editing technique is made with this plugin's renderer,
 for when the user names one ("add a whip pan", "glitch into the demo",
 "speed-ramp the pour", "make it feel like a UGC ad") or asks for a look.
 `short-form-video`, `clip-montage`, and `montage-video` read this file when
-they choose how a video is cut. The settings live in
+they choose how a video is cut. (A launch film nobody speaks in is cut its
+own way, from a shot list: the `launch-film` skill.) The settings live in
 `scripts/video/edit.js` (the editing styles, transitions, and camera) and
 in the shared editing block of `scripts/video/templates/build.py` (their CSS).
 Graphics over the picture (lower thirds, callouts, motion graphics, kinetic
@@ -25,10 +26,11 @@ Three words to keep apart, because users mix them:
 ## Editing styles
 
 `compose.js` takes `edit:` in a script's frontmatter. `auto` (the default)
-picks by the sound: loud genres (phonk, jersey, funk, house, hip-hop, or
-energy 4 and up) get `fast`, quiet ones (cinematic, calm, lo-fi, acoustic)
-get `cinematic`, and the rest get `ugc`. Say which one was picked, and offer
-the others when the user describes a feel.
+picks by the sound: driving styles (percussion, phonk, jersey, funk, house,
+hip-hop, or energy 4 and up) get `fast`, quiet ones (piano, strings, jazz,
+cinematic, calm, lo-fi, acoustic) get `cinematic`, and the rest get `ugc`.
+Say which one was picked, and offer the others when the user describes a
+feel.
 
 | `edit:` | The look | What it does | Good for |
 |---|---|---|---|
@@ -104,7 +106,7 @@ one step.
 |---|---|
 | Jump cut | `cut.js` cuts the pauses out of a filmed take, and every jump cut changes the framing (wide, punched in, wide, closer), so the cuts read as deliberate. On a still, `max-hold` reframes one picture the same way |
 | Hard cut | `transitions: cut`, or `[cut: cut]` on a line; `[transition: cut]` in a montage |
-| Match cut | Not automatic: it needs two shots whose shapes or motion line up. Order the montage so they do and cut between them with `[transition: cut]`. The 3D `desk` shot pushing into the screen is one built in |
+| Match cut | Not automatic: it needs two shots whose shapes or motion line up. Order the montage so they do and cut between them with `[transition: cut]`. The 3D `desk` shot pushing into the screen is one built in, and a launch film's `[push]` and `[zoom]` cut two shots together where both move fastest |
 | J-cut | `j-cut: 0.2`: each line's voice starts before its picture (on in `ugc`, `kinetic`, and `cinematic`; never out of the hook, so the drop lands clean) |
 | L-cut | `cut.js --broll`: the person keeps talking over the cutaway; in a montage, a `voiceover:` runs under every shot |
 | Cutaway | `cut.js --broll "assets/app.mp4@invoice+2"`: at the word "invoice", two seconds of the user's screen recording, then back to the take |
@@ -122,7 +124,7 @@ one step.
 | Punch-out zoom | `--kb: kbDynOut` on a slot, `pull-out` in a montage, `transitions: zoom` |
 | Dynamic zoom | `kbDyn` (slow, fast, slow), in `ugc`, `kinetic`, and `fast`; `cut.js`'s framing changes |
 | Ken Burns | Every still moves: `kbIn`, `kbOut`, `kbLeft`, `kbRight`, `kbUp`, `kbDown`; a montage's `pan-left`, `push-in`, and the rest |
-| Whip pan | `transitions: whip` (the next picture flies in sideways, blurred with the speed, under a whoosh) |
+| Whip pan | `transitions: whip`: the camera leaves one picture and arrives at the next, both blurred by how fast they really move, the cut hidden in the middle, under a whoosh that peaks there |
 | Dolly zoom | Not built. The closest is a montage photo's 3D `dolly-in` from its depth map |
 | Camera shake | `hook-fx: shake`, the drop in `fast` and `meme`, every keyword in `meme`; `.hit` shakes text in a template |
 | Motion tracking | Not built for a moving subject in a clip. What's tracked is a still's own camera move: `screen=` keeps a screenshot on the laptop in the user's photo, and a montage `[callout: ...]` stays on its spot. For a subject moving in a clip, CapCut's tracking |
@@ -151,11 +153,11 @@ one step.
 
 | Technique | How here |
 |---|---|
-| Kinetic typography | `text "10x *faster*" @faster anim=slam` (a [graphic](#graphics): big words that slam, pop, rise, wave, stretch, glitch, or type in on a word); `captions-fx: kinetic`, `hook-fx: bounce`, the bold look (`captions: bold`), the 3D `title` shot |
+| Kinetic typography | A whole film of it: the `launch-film` skill. Over a picture: `text "10x *faster*" @faster anim=slam` (a [graphic](#graphics): big words that slam, pop, rise, wave, stretch, glitch, or type in on a word); `captions-fx: kinetic`, `hook-fx: bounce`, the bold look (`captions: bold`), the 3D `title` shot |
 | Word-by-word captions | Every narrated video and filmed take: timed to the voice, the word being said highlighted |
 | Subtitle pop-ups | `captions-fx: bounce` (each chunk springs in) or `pop`; `captions: subtitle` for small, quiet ones |
 | Text reveal | `text "..." anim=rise` (letters rise out of a mask); `captions-fx: kinetic` (words rise in as said); a template's `.rise` and `.slide` entrances |
-| Typewriter effect | `text "..." anim=type`; the 3D `terminal` and `agent` shots type their lines. Captions follow the voice word by word, never letter by letter |
+| Typewriter effect | `text "..." anim=type`; the 3D `terminal` and `agent` shots type their lines; a launch film's `[type: ...]`, with a key heard for every letter. Captions follow the voice word by word, never letter by letter |
 | Text bounce | `hook-fx: bounce`, `captions-fx: bounce`, a template's `.pop` and `.stamp` |
 | Text tracking | By hand, in a template's CSS (`letter-spacing`); `.label` is set wide |
 | 3D typography | The 3D `title` shot: big 3D letters dropping onto the floor |
@@ -173,7 +175,7 @@ one step.
 | Device mockup animation | The how-to template's phone, the 3D `hero` (a phone), `desk`, and the mascot holding a laptop or phone |
 | Shape animation | `shapes burst`, `rings`, `lines` (speed lines), and `dots` over any picture; the 3D `shapes` and `rings` shots |
 | Icon animation | `icon check 78%,30% @done` (an icon drawn on a badge with a burst; or any emoji); the 3D `icons` shot (app tiles dropping into a grid) |
-| Logo animation | The end card (`brand.js`): the logo pops in on the sonic logo; the 3D `coin` with the logo on it |
+| Logo animation | The end card (`brand.js`): the logo pops in on the beat, with the music's last hit; the 3D `coin` with the logo on it |
 | Lower thirds | `lower "Maya Lopez" "Founder, Juniper"` over any picture, set as a bar, a box, a line, or a tech panel; a montage shot's label (`.lt`); the team template |
 | Infographic animation | `hud data` (a panel whose numbers count up, a percentage as a filling bar), `ticker` (a price or count moving from one value to another), `measure` (a dimension counting up as its line draws), `chips` (facts popping in), and `text "$12,400" anim=count`; the 3D `chart`; `.count` count-ups, `.poll`, `.progress`. The user's real numbers only |
 | Callout animation | `arrow`, `circle`, `box`, `highlight`, `spot`, and `pin` ([graphics](#graphics)), each drawn in; `[callout: ...]`, the tap ring |
@@ -190,7 +192,7 @@ one step.
 | Slow motion | `[speed: 0.5]`. Footage filmed at 60 or 120fps stays smooth (the renderer pulls frames at the faster rate); 30fps footage repeats frames at half speed, so ask for 60fps when filming |
 | Fast motion | `[speed: 2]` (a process, a timelapse feel) |
 | Time remapping | `[ramp: ...]` with any points; speed 0 holds a frame |
-| Beat sync | Every cut lands on the beat: of the generated music, or of a licensed track (`beats.js`) |
+| Beat sync | Every cut lands on the beat: of the generated music, or of a licensed track (`beats.js`). The recorded styles also work the other way round: with no `data-bpm`, they take the tempo that fits the cuts, and play their accents on them. `onbeat.py` puts a page written by hand on the beat. A cut counts as the moment half the picture has changed, so a fade or a wipe starts early enough to be seen on its beat |
 | Rhythmic cutting | A montage's `pace: 1 bar` or `[hold: 2 beats]` |
 | Micro-cuts | `hook-fx: montage`, `edit: fast` (`max-hold` 2.2), a montage `pace: 2 beats` |
 | Hold frame | A montage `[hold: 2 bars]`; a line holds as long as it's said. `render.js --check` notes a hold over 3s without a change |
@@ -202,15 +204,15 @@ sound would drift. The renderer plays it at normal speed and says so.
 
 | Technique | How here |
 |---|---|
-| Whoosh | `whoosh`, on whips, zooms, and spins (in styles with sounds on their cuts) |
-| Impact sound | `impact` (short and tight, for punch-ins and hard cuts) and `boom` (a deep hit with a long tail, for a punchline) |
-| Risers | `riser`, cued on the reveal: it builds for 1.4s before it (in `fast` and `cinematic`, into the drop); `drumroll` |
-| Bass drop | `bass` (a sub drop); the generated music's beat drops at `data-drop` |
-| UI sound effects | `click`, `typing`, `ping`, `pop`, `tick`, `shutter`; in a script, `[sfx: click]` on the line |
-| Silence / sound drop | `hook-audio: silence`: the first line alone, then the music lands on the drop (no riser into it) |
-| Sound layering | Music, effects, and voice are mixed in one pass; one element can cue several sounds (`data-sfx="riser impact"`) |
-| Audio ducking | Automatic: the music and effects dip under every voice line |
-| Voiceover processing | Silence trimmed and levels evened per line; the mix lands at about -14 LUFS. EQ and compression aren't applied |
+| Whoosh | `whoosh`, on whips, zooms, and spins (in styles with sounds on their cuts). It lasts as long as the move, peaks where it's fastest, and crosses the speakers with it. Not on every cut |
+| Impact sound | `impact` (short and tight, for punch-ins and hard cuts), `boom` (a deep hit with a long tail, for a punchline), and `hit` (the biggest, once a video) |
+| Risers | `riser`, cued on the reveal: it builds for 1.4s before it (in `fast` and `cinematic`, into the drop); `swell`, `reverse`, and `rumble` do the same; `drumroll` starts on its cue |
+| Bass drop | `bass` (a sliding bass string over a big drum); the generated music's beat drops at `data-drop` |
+| Foley and UI sounds | `click`, `tap`, `key`, `typing`, `tick`, `ticks`, `pop`, `shutter`, `paper`, `cloth`, `pencil`, `ping`: recordings, in several takes each; in a script, `[sfx: click]` on the line |
+| Silence / sound drop | `[hush]` on a script's line or a montage's shot stops the music dead until the next cut, and `[quiet]` thins it out; `hook-audio: silence` plays the first line alone, then the music lands on the drop. On a page, `data-hush="20-22"` and `data-break="8-14"` |
+| Sound layering | Each effect is already built from the recordings it needs, so one cue is one sound; music, effects, and voice are balanced against each other in the mix (`sound-guide.md`, "How many, and where") |
+| Audio ducking | Automatic: the music and effects step back under every voice line, most in the range where words are understood, and the music gives way to a big hit |
+| Voiceover processing | Silence trimmed, rumble filtered, tone corrected toward clear speech, sharp "s" sounds softened, gently compressed, and every line leveled to match; the mix lands at -14 LUFS |
 | Sound bridge | J-cuts, the take's voice under b-roll, and a voiceover across a montage's shots |
 | Reverse audio | `reverse`: a reversed swell that ends on its cue |
 
@@ -224,7 +226,7 @@ sound would drift. The renderer plays it at normal speed and says so.
 | Vignette | `vignette: yes` (on in `cinematic`) |
 | Glow effect | `realism.js finish --glow` on a clip's highlights; the 3D sets' lighting. Not colored glows behind text: they're a tell (`ai-slop.md`) |
 | Bloom | Not built for photos |
-| Motion blur | On `whip`, `spin`, and `blur` transitions; not on a subject moving in a clip |
+| Motion blur | On every frame where something on the page moves fast (type, screens, whips), made the way a camera's shutter makes it; `--no-blur` turns it off. Not in the 3D and pixel-art styles, and a subject moving inside a clip keeps the blur it was filmed with |
 | Sharpening | Not built. `render.js` warns when a photo is shown far above its own size, which is what makes it soft |
 
 ## Graphics
