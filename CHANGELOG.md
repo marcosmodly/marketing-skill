@@ -3,7 +3,7 @@
 What changed in each version of the plugin (`.claude-plugin/plugin.json`).
 Skills that read "our changelog" for source material read this file too.
 
-## 0.13.0 (2026-12-25)
+## 0.13.0 (2026-12-26)
 
 - **Launch films.** A new skill, `launch-film`, makes the kind of video a
   product launches with: nobody speaks, a few words at a time fill the
