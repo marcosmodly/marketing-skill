@@ -163,7 +163,7 @@ was made with the same renderer.
   face (your app on the laptop in your photo) or the mascot.
 - **Launch films:** 15 to 45 seconds with no voiceover, cut the way an
   editor cuts one: words as big as the frame, close-ups of your real
-  product, every cut on the beat, one hard stop before the line that
+  product, all cut to the beat, one hard stop before the line that
   matters. The music is played on recorded instruments and written to the
   cuts. One shot list makes it wide, vertical, and square, and an editor
   can pick it up in Premiere or Resolve from there.

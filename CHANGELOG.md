@@ -7,7 +7,7 @@ Skills that read "our changelog" for source material read this file too.
 
 - **Launch films.** A new skill, `launch-film`, makes the kind of video a
   product launches with: nobody speaks, a few words at a time fill the
-  frame, your real screens come in close, and every cut is on the beat. You
+  frame, your real screens come in close, and it's all cut to the beat. You
   agree on a shot list, and `scripts/video/film.js` works out the framing,
   the camera moves, and the moments the music is written to, in landscape,
   vertical, and square from the one list. The plugin's own 42-second film

@@ -9,7 +9,7 @@ allowed-tools: Read, Grep, Glob, WebSearch, Write, Bash
 ## Purpose
 
 A 15 to 45 second film with no voiceover: words set as big as the frame,
-the product's own screens close up, every cut on the beat, and a score
+the product's own screens close up, all of it cut to the beat, and a score
 that's written to the picture and goes silent before the line that has to
 land. It works muted, which is how most people will see it first, and it's
 better with the sound on.
