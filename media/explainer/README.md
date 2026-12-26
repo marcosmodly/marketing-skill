@@ -12,6 +12,10 @@ list, its page, and its credits:
   presenter.
 - v2, in this folder: described below.
 
+Each `preview.webp` is the whole video, silent, for the main README: GitHub
+shows a moving image but doesn't play a committed `.mp4`. `preview.py` makes
+one again after a video changes.
+
 ## v2
 
 A 1920x1080 (16:9), 60fps explainer of this plugin. v2 reworks v1 after

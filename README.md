@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <a href="media/explainer/v5/marketing-skill-v5-landscape.mp4"><img src="media/brand/made-its-own-video.svg" width="340" alt="Made by this plugin: its own 42-second launch film"></a>
+  <a href="#see-it"><img src="media/brand/made-its-own-video.svg" width="340" alt="Made by this plugin: its own 42-second launch film"></a>
 </p>
 
 <p align="center">
@@ -34,7 +34,7 @@
 </p>
 
 <p align="center">
-  <a href="media/explainer/v5/marketing-skill-v5-landscape.mp4"><img src="media/explainer/v5/poster.jpg" width="820" alt="The plugin's 42-second launch film: the words 'You built it.' filling the frame, a wall of the plugin's video templates, a competitor brief with the line that matters highlighted, and the word 'Sent.' on orange"></a>
+  <a href="#see-it"><img src="media/explainer/v5/poster.jpg" width="820" alt="The plugin's 42-second launch film: the words 'You built it.' filling the frame, a wall of the plugin's video templates, a competitor brief with the line that matters highlighted, and the word 'Sent.' on orange"></a>
 </p>
 
 Competitor research, social media content calendars, LinkedIn and X posts,
@@ -58,17 +58,32 @@ Made something with it? [Share it in Show and tell](https://github.com/marcosmod
 
 ## See it
 
-**[▶ Watch the 42-second launch film](media/explainer/v5/marketing-skill-v5-landscape.mp4)**
-([vertical](media/explainer/v5/marketing-skill-v5-portrait.mp4)), with the
-sound on: a few big words at a time, cut on the beat against what the
+These play here without sound, because GitHub doesn't play video files from
+a repository. The links download each one with its sound.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="media/explainer/v5/poster.jpg">
+    <img src="media/explainer/v5/preview.webp" width="820" alt="The plugin's launch film, playing: a few big words at a time, cut against close-ups of a competitor brief, a LinkedIn post, a newsletter, and the plugin's video templates">
+  </picture>
+</p>
+
+**The 42-second launch film.** [Download it with sound](media/explainer/v5/marketing-skill-v5-landscape.mp4?raw=true)
+([vertical](media/explainer/v5/marketing-skill-v5-portrait.mp4?raw=true)):
+a few big words at a time, cut on the beat against what the
 skills really write. Nobody talks. The music is played on recorded
 instruments, written to fit these cuts, and it stops for the two things
 that get typed. The plugin made it from
 [one shot list](media/explainer/v5/shots.md), with its `launch-film` skill.
 
-[![The narrated launch video: a desk at night, the camera pushing into the monitor, Claude asking what you've got before a video, a realistic character in the mascot's place, and Claude reading how a reference video is edited](media/explainer/v4/poster-landscape.jpg)](media/explainer/v4/marketing-skill-v4-landscape.mp4)
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="media/explainer/v4/poster-landscape.jpg">
+    <img src="media/explainer/v4/preview.webp" width="820" alt="The narrated launch video: a desk at night, the camera pushing into the monitor, Claude asking what you've got before a video, a realistic character in the mascot's place, and Claude reading how a reference video is edited">
+  </picture>
+</p>
 
-**[▶ Watch the narrated one](media/explainer/v4/marketing-skill-v4-landscape.mp4)**
+**The narrated one.** [Download it with sound](media/explainer/v4/marketing-skill-v4-landscape.mp4?raw=true)
 (78 seconds): the plugin installing and running its skills in Claude Code, the
 questions it asks before a video (where you post, who presents, a video
 you like, the tools you pay for), your own character in the mascot's
@@ -77,16 +92,26 @@ moving from screen to screen. Made from
 [one script](media/explainer/v4/script.md), with a voiceover and subtitles
 synced to it.
 
-[![The vertical cut for TikTok, Reels, and Shorts: the plugin's 3D mascot at a desk, on a stage, on a rooftop, in a living room, and in a park, under big bold captions](media/explainer/v3/poster.jpg)](media/explainer/v3/marketing-skill-v3.mp4)
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="media/explainer/v3/poster.jpg">
+    <img src="media/explainer/v3/preview.webp" width="300" alt="The vertical cut for TikTok, Reels, and Shorts: the plugin's 3D mascot at a desk, on a stage, on a rooftop, in a living room, and in a park, under big bold captions">
+  </picture>
+</p>
 
-**[▶ Watch the vertical cut](media/explainer/v3/marketing-skill-v3.mp4)**
+**The vertical cut.** [Download it with sound](media/explainer/v3/marketing-skill-v3.mp4?raw=true)
 (9:16, for TikTok, Reels, and Shorts): the plugin's 3D mascot presenting
 the skills under the bold captions, made from
 [its own script](media/explainer/v3/script.md) the same way.
 
-[![Your own character in the mascot's place: a Mixamo character waving in a living room, a mannequin presenting on a stage, an expressive robot giving a thumbs up in a park, and the first character pointing at a product screen](media/explainer/character/poster.jpg)](media/explainer/character/your-own-character.mp4)
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="media/explainer/character/poster.jpg">
+    <img src="media/explainer/character/preview.webp" width="820" alt="Your own character in the mascot's place: a Mixamo character waving in a living room, a mannequin presenting on a stage, an expressive robot giving a thumbs up in a park, and the first character pointing at a product screen">
+  </picture>
+</p>
 
-**[▶ Watch: your own character](media/explainer/character/your-own-character.mp4)**
+**Your own character.** [Download it with sound](media/explainer/character/your-own-character.mp4?raw=true)
 (22 seconds): bring your mascot or avatar as a rigged 3D model (`.glb`)
 and it takes the robot's place, playing its own animations or posed from
 its skeleton, holding your product, and talking with the voice. Three
@@ -113,7 +138,7 @@ product, points at your screen, cheers, and lip-syncs to the voice.
 
 ![3D and pixel-art templates](docs/gallery/animation.jpg)
 
-The [earlier landscape explainer](media/explainer/marketing-skill-explainer.mp4)
+The [earlier landscape explainer](media/explainer/marketing-skill-explainer.mp4?raw=true)
 was made with the same renderer.
 
 ## What you can do with it

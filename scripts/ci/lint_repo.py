@@ -161,6 +161,7 @@ def check_links():
             if re.match(r"^(https?:|mailto:)", target):
                 continue
             file_part, _, anchor = target.partition("#")
+            file_part = file_part.partition("?")[0]  # ?raw=true is how GitHub serves the file itself
             dest = os.path.normpath(os.path.join(os.path.dirname(path), file_part)) if file_part else path
             if not os.path.exists(dest):
                 problems.append(f"{f}: link to {target}, which doesn't exist")

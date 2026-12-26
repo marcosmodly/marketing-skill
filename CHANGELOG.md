@@ -3,6 +3,12 @@
 What changed in each version of the plugin (`.claude-plugin/plugin.json`).
 Skills that read "our changelog" for source material read this file too.
 
+## Unreleased
+
+- The videos under "See it" in the README play on the page, without sound.
+  GitHub doesn't play video files from a repository, so each used to open a
+  page that said the file was too big. A link downloads each with its sound.
+
 ## 0.13.0 (2026-12-26)
 
 - **Launch films.** A new skill, `launch-film`, makes the kind of video a
