@@ -1,0 +1,436 @@
+<!doctype html>
+<!--
+  A launch film, written by scripts/video/film.js from shots.md.
+  Edit the shot list and run film.js again rather than editing this page.
+-->
+<html lang="en"><head><meta charset="utf-8"><title>marketing-skill</title>
+<style>
+  @import url("https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=block");
+  @import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400..800&display=block");
+  :root { --W: 1080px; --H: 1920px; --beat: 0.53333s; --ink: #17102b; --paper: #f7f4ff; --accent: #ffcc33; --on-accent: #17102b; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: var(--W); height: var(--H); overflow: hidden; background: var(--ink); }
+  body { font-family: "Archivo", "Archivo", "Helvetica Neue", Arial, sans-serif; font-weight: 840; text-rendering: geometricPrecision; -webkit-font-smoothing: antialiased; }
+  .ink { --bg: var(--ink); --fg: var(--paper); --pop: var(--accent); }
+  .paper { --bg: var(--paper); --fg: var(--ink); --pop: var(--ink); }
+  .accent { --bg: var(--accent); --fg: var(--on-accent); --pop: var(--paper); }
+  /* a shot is there or it isn't: cuts, not fades */
+  .scene { position: absolute; inset: 0; overflow: hidden; visibility: hidden; animation: on var(--len) linear var(--in); }
+  @keyframes on { from, to { visibility: visible; } }
+  .mv { position: absolute; inset: 0; overflow: hidden; background: var(--bg); color: var(--fg); }
+  .mark { display: none; }
+  /* a push: both shots on one strip, cut where it moves fastest */
+  @keyframes pushIn-left { from { translate: 100% 0; } } @keyframes pushOut-left { to { translate: -100% 0; } }
+  @keyframes pushIn-right { from { translate: -100% 0; } } @keyframes pushOut-right { to { translate: 100% 0; } }
+  @keyframes pushIn-up { from { translate: 0 100%; } } @keyframes pushOut-up { to { translate: 0 -100%; } }
+  @keyframes pushIn-down { from { translate: 0 -100%; } } @keyframes pushOut-down { to { translate: 0 100%; } }
+  /* a zoom through the frame: the picture grows at the same rate on both sides of the cut */
+  @keyframes zoomOut { 0% { scale: 1; visibility: inherit; } 10% { scale: 1.045; visibility: inherit; } 20% { scale: 1.194; visibility: inherit; } 30% { scale: 1.491; visibility: inherit; } 40% { scale: 2.034; visibility: inherit; } 50% { scale: 3.031; visibility: hidden; } 60% { scale: 4.519; visibility: hidden; } 70% { scale: 6.165; visibility: hidden; } 80% { scale: 7.695; visibility: hidden; } 90% { scale: 8.791; visibility: hidden; } 100% { scale: 9.19; visibility: hidden; } }
+  @keyframes zoomIn { 0% { scale: 0.109; visibility: hidden; } 10% { scale: 0.114; visibility: hidden; } 20% { scale: 0.13; visibility: hidden; } 30% { scale: 0.162; visibility: hidden; } 40% { scale: 0.221; visibility: hidden; } 50% { scale: 0.33; visibility: inherit; } 60% { scale: 0.492; visibility: inherit; } 70% { scale: 0.671; visibility: inherit; } 80% { scale: 0.837; visibility: inherit; } 90% { scale: 0.957; visibility: inherit; } 100% { scale: 1; visibility: inherit; } }
+
+  /* words, sized and broken by the script at the foot of the page */
+  .fit { position: absolute; left: 64px; top: 170px; width: 868px; height: 1240px; font-size: 100px; font-weight: inherit; line-height: .9; letter-spacing: -.028em; word-spacing: .05em; opacity: 0;
+         display: flex; flex-direction: column; justify-content: center; animation: creep var(--len) linear var(--in) both; transform-origin: 0 50%; }
+  .fit.set { opacity: 1; }
+  .fit em { font-style: normal; color: var(--pop); }
+  .fit.low { justify-content: flex-end; transform-origin: 0 100%; } .fit.high { justify-content: flex-start; transform-origin: 0 0; }
+  .fit.small { transform-origin: 0 50%; letter-spacing: -.012em; font-weight: 560; }
+  .fit.crop { left: 0; width: var(--W); align-items: center; transform-origin: 50% 50%; --from: 1.03; --to: 1.09; }
+  @keyframes creep { from { scale: var(--from, 1); } to { scale: var(--to, 1.028); } }
+  .ln { display: block; white-space: nowrap; overflow: clip; padding: .14em .06em .2em; margin: -.14em -.06em -.2em; width: max-content; }
+  .ln > span { display: inline-block; animation: up .4s cubic-bezier(.16,1,.3,1) calc(var(--in) + var(--k) * .066s) both; }
+  .in-none .ln > span, .in-byword .ln > span { animation: none; }
+  .in-stretch .ln > span { animation: widen .5s cubic-bezier(.16,1,.3,1) calc(var(--in) + var(--k) * .066s) both; }
+  .in-slam { animation: creep var(--len) linear var(--in) both, slam .24s cubic-bezier(.12,.8,.2,1) var(--in) both; }
+  .in-slam .ln > span { animation: none; }
+  @keyframes widen { from { font-stretch: 62%; } }
+  @keyframes slam { from { transform: scale(1.36); } }
+  /* a job crossed off: the bar follows the pen */
+  .struck .ln > span { position: relative; }
+  .struck .ln { overflow: visible; }
+  .struck .ln > span::after { content: ''; position: absolute; left: -.05em; right: -.05em; top: 50%; height: .115em; background: var(--accent); transform-origin: 0 50%;
+                              animation: sweep var(--sweep) cubic-bezier(.4,0,.2,1) calc(var(--in) + var(--pen) + var(--k) * .1s) both; }
+  .accent .struck .ln > span::after { background: var(--pop); }
+  .in-byword .w { visibility: hidden; animation: stay 1s linear calc(var(--in) + var(--k) * var(--beat) / 2) forwards; }
+  @keyframes stay { from, to { visibility: inherit; } } /* never more visible than its shot */
+  @keyframes up { from { translate: 0 112%; } }
+
+  /* a prompt being typed */
+  .ask { position: absolute; font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-weight: 600; line-height: 1.25; letter-spacing: 0; white-space: pre; }
+  .ask i { position: absolute; font-style: normal; visibility: hidden; animation: stay 1s linear calc(var(--in) + var(--t)) forwards; }
+  .ask .sign { position: absolute; left: 0; top: 0; color: var(--accent); }
+  .ask .caret { position: absolute; left: 0; top: .1em; width: 0.6em; height: 1.06em; }
+  .ask .caret u { display: block; width: 86%; height: 100%; background: var(--accent); text-decoration: none; }
+  @keyframes blink { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }
+  @keyframes solid { from, to { opacity: 1; } }
+
+  /* the product, close up */
+  .plane { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .plane > img, .plane > video { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .plane::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--fg) 14%, transparent); border-radius: inherit; }
+  .plane.tilted, .plane.tilted > img, .plane.tilted > video { border-radius: 14px; }
+  .plane.tilted { box-shadow: 0 60px 120px rgba(0,0,0,.42), 0 14px 30px rgba(0,0,0,.28); }
+  .doc { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; background: #fff; color: #17171a; font-weight: 400; border-radius: 10px; }
+  .hl { position: absolute; background: var(--accent); mix-blend-mode: multiply; opacity: .78; transform-origin: 0 50%; border-radius: .2em; animation: sweep .34s cubic-bezier(.5,0,.2,1) var(--at) both; }
+  .ink .hl { mix-blend-mode: normal; opacity: .42; }
+  @keyframes sweep { from { scale: 0 1; } }
+  .ptr { position: absolute; animation: point .62s cubic-bezier(.2,.8,.2,1) calc(var(--at) - .7s) both; }
+  .ptr svg { position: absolute; left: 0; top: 0; overflow: visible; transform-origin: 0 0; animation: press .2s ease-in-out calc(var(--at) - .06s) both; }
+  @keyframes point { from { translate: 380px 300px; opacity: 0; } 25% { opacity: 1; } }
+  @keyframes press { 45% { scale: .84; } }
+  .label { position: absolute; left: 64px; top: 1280px; padding: .2em .38em .26em; background: var(--accent); color: var(--on-accent); font-size: 76px; line-height: 1; letter-spacing: -.02em;
+           animation: up .36s cubic-bezier(.16,1,.3,1) var(--in) both; }
+  .label em { font-style: normal; }
+  .stage { position: absolute; inset: 0; container-type: size; }
+  /* text written out a word at a time (data-stream), behind the same cursor the prompt has */
+  .wd { position: relative; white-space: nowrap; visibility: hidden; animation: stay 1s linear calc(var(--in) + var(--t)) forwards; }
+  .blk { visibility: hidden; animation: stay 1s linear calc(var(--in) + var(--t)) forwards; }
+  .written .wd, .written .blk { visibility: inherit; animation: none; } .written .wd::after { display: none; }
+  .wd::after { content: ''; position: absolute; left: calc(100% + .1em); top: .08em; width: .5em; height: 1.08em; background: var(--accent); visibility: hidden; animation: stay var(--d) linear calc(var(--in) + var(--t)); }
+
+  /* the end card */
+  .endcard { position: absolute; left: 64px; top: 170px; width: 868px; height: 1240px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+  .endcard .fit { position: relative; left: 0; top: 0; width: 100%; height: 330px; flex: none; justify-content: flex-end; transform-origin: 0 100%; --to: 1; }
+  .endcard .logo { height: 150px; margin-bottom: 26px; }
+  .endcard .logo, .endcard .line, .endcard .url, .endcard .run, .endcard .small { animation: arrive .5s cubic-bezier(.16,1,.3,1) var(--at) both; }
+  @keyframes arrive { from { opacity: 0; translate: 0 34px; } }
+  .endcard .line { font-size: 62px; font-weight: 620; line-height: 1.12; letter-spacing: -.016em; margin-top: 40px; text-wrap: balance; }
+  .endcard .line em { font-style: normal; color: var(--pop); }
+  .endcard .url, .endcard .run { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-weight: 600; margin-top: 58px; line-height: 1.55; }
+  .endcard .url { font-size: 42px; }
+  .endcard .run { padding: 26px 36px; background: color-mix(in srgb, var(--fg) 9%, transparent); border-radius: 12px; }
+  .endcard .run div { padding-left: 2ch; text-indent: -2ch; }
+  .endcard .run span { white-space: nowrap; }
+  .endcard .run b { color: var(--pop); font-weight: 700; }
+  .endcard .cur { display: inline-block; width: .52em; height: 1.02em; vertical-align: -.16em; margin-left: .18em; background: var(--accent); animation: blink 1.06s step-end var(--at) infinite; }
+  .accent .endcard .cur { background: var(--fg); }
+  .endcard .small { font-size: 36px; font-weight: 500; letter-spacing: 0; margin-top: 30px; opacity: .72; }
+</style></head>
+<body class="portrait" data-size="1080x1920" data-drift="creep" data-duration="32.267" data-drop="9.867" data-music="mallets" data-energy="5" data-bpm="112.5" data-end="29.6" data-break="5.067-6.667" data-hush="6.667-9.867,25.867-27.467">
+  <!-- 1. 0.00s, 3 beats: You need | a video. -->
+  <section class="scene wordsshot accent" id="s1" data-name="You need  a video." style="--in:0.0000s;--out:1.5995s;--len:1.6s">
+  <div class="mv">
+    <h1 class="fit fill in-none" data-text="You need | a video.">You need a video.</h1>
+  </div></section>
+  <!-- 2. 1.60s, 2 beats: Today. -->
+  <section class="scene wordsshot ink" id="s2" data-name="Today." style="--in:1.5995s;--out:2.6662s;--len:1.067s">
+  <div class="mv">
+    <h1 class="fit low in-up" data-text="Today.">Today.</h1>
+  </div></section>
+  <!-- 3. 2.67s, 1.5 beats: No camera. -->
+  <section class="scene wordsshot paper" id="s3" data-name="No camera." style="--in:2.6662s;--out:3.4662s;--len:0.8s">
+  <div class="mv">
+    <h1 class="fit fill in-none" data-text="No camera.">No camera.</h1>
+  </div></section>
+  <!-- 3. 3.47s, 1.5 beats: No editor. -->
+  <section class="scene wordsshot ink" id="s4" data-name="No editor." style="--in:3.4662s;--out:4.2662s;--len:0.8s">
+  <div class="mv">
+    <h1 class="fit low in-none" data-text="No editor.">No editor.</h1>
+  </div></section>
+  <!-- 3. 4.27s, 1.5 beats: No ideas. -->
+  <section class="scene wordsshot paper" id="s5" data-name="No ideas." style="--in:4.2662s;--out:5.0662s;--len:0.8s">
+  <div class="mv">
+    <h1 class="fit high in-none" data-text="No ideas.">No ideas.</h1>
+  </div></section>
+  <!-- 4. 5.07s, 3 beats: Just say | what it's for. -->
+  <section class="scene wordsshot paper" id="s6" data-name="Just say  what it's for." style="--in:5.0662s;--out:6.6662s;--len:1.6s">
+  <div class="mv">
+    <h1 class="fit small in-up" data-text="Just say | what it’s for.">Just say what it’s for.</h1>
+  </div></section>
+  <!-- 5. 6.67s, 6 beats -->
+  <section class="scene typeshot ink" id="s7" data-name="make a video for my launch" style="--in:6.6662s;--out:9.8662s;--len:3.2s">
+  <div class="mv">
+    <style>
+      @keyframes caret7 { 0% { translate: 172.8px 0px; } 10% { translate: 259.2px 0px; } 12.188% { translate: 345.6px 0px; } 14.063% { translate: 432px 0px; } 17.281% { translate: 518.4px 0px; } 18.813% { translate: 604.8px 0px; } 21.531% { translate: 691.2px 0px; } 24.031% { translate: 0px 180px; } 27% { translate: 86.4px 180px; } 29.344% { translate: 172.8px 180px; } 31.937% { translate: 259.2px 180px; } 33.75% { translate: 345.6px 180px; } 36.656% { translate: 432px 180px; } 38.469% { translate: 518.4px 180px; } 41.156% { translate: 604.8px 180px; } 43.125% { translate: 691.2px 180px; } 45.188% { translate: 777.6px 180px; } 47.281% { translate: 0px 360px; } 50.812% { translate: 86.4px 360px; } 53.219% { translate: 172.8px 360px; } 55.344% { translate: 259.2px 360px; } 59.156% { translate: 345.6px 360px; } 61% { translate: 432px 360px; } 63.406% { translate: 518.4px 360px; } 65.719% { translate: 604.8px 360px; } 67.969% { translate: 691.2px 360px; } 70.219% { translate: 777.6px 360px; } 100% { translate: 777.6px 360px; } }
+      
+      @keyframes swell7 { to { scale: 31 32; } }
+    </style>
+    <div class="ask" style="left:64px;top:520px;font-size:144px;" data-lint="off">
+      <b class="sign">&gt;</b><i style="left:172.8px;top:0px;--t:0.32s">m</i><i style="left:259.2px;top:0px;--t:0.39s">a</i><i style="left:345.6px;top:0px;--t:0.45s">k</i><i style="left:432px;top:0px;--t:0.553s">e</i><i style="left:518.4px;top:0px;--t:0.602s">&nbsp;</i><i style="left:604.8px;top:0px;--t:0.689s">a</i><i style="left:0px;top:180px;--t:0.864s">v</i><i style="left:86.4px;top:180px;--t:0.939s">i</i><i style="left:172.8px;top:180px;--t:1.022s">d</i><i style="left:259.2px;top:180px;--t:1.08s">e</i><i style="left:345.6px;top:180px;--t:1.173s">o</i><i style="left:432px;top:180px;--t:1.231s">&nbsp;</i><i style="left:518.4px;top:180px;--t:1.317s">f</i><i style="left:604.8px;top:180px;--t:1.38s">o</i><i style="left:691.2px;top:180px;--t:1.446s">r</i><i style="left:0px;top:360px;--t:1.626s">m</i><i style="left:86.4px;top:360px;--t:1.703s">y</i><i style="left:172.8px;top:360px;--t:1.771s">&nbsp;</i><i style="left:259.2px;top:360px;--t:1.893s">l</i><i style="left:345.6px;top:360px;--t:1.952s">a</i><i style="left:432px;top:360px;--t:2.029s">u</i><i style="left:518.4px;top:360px;--t:2.103s">n</i><i style="left:604.8px;top:360px;--t:2.175s">c</i><i style="left:691.2px;top:360px;--t:2.247s">h</i>
+      <span class="caret" style="animation: caret7 var(--len) step-end var(--in) both"><u style="animation: blink 1.06s step-end calc(var(--in) + 2.497s) infinite, swell7 .17s cubic-bezier(.7,0,1,.6) calc(var(--in) + 3.033s) both, solid .3s linear calc(var(--in) + 3.033s) both"></u></span>
+    </div>
+    <i class="mark" style="--at:6.667s" data-sfx="typing:at" data-keys="0.32,0.39,0.45,0.553,0.602,0.689,0.769,0.864,0.939,1.022,1.08,1.173,1.231,1.317,1.38,1.446,1.513,1.626,1.703,1.771,1.893,1.952,2.029,2.103,2.175,2.247" data-sfx-level="9"></i>
+    <i class="mark" style="--at:9.7s" data-sfx="tap:at key:at" data-sfx-level="10"></i>
+  </div></section>
+  <!-- 6. 9.87s, 1 beats: An ad. -->
+  <section class="scene wordsshot accent" id="s8" data-name="An ad." style="--in:9.8662s;--out:10.3995s;--len:0.533s">
+  <div class="mv">
+    <h1 class="fit fill in-slam" data-text="An ad.">An ad.</h1>
+  </div></section>
+  <!-- 7. 10.40s, 3 beats -->
+  <section class="scene screenshot paper" id="s9" data-name="The ad" style="--in:10.3995s;--out:11.9995s;--len:1.6s">
+  <div class="mv">
+    <style>@keyframes shot9 { 0% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.03) translate(-540px, -960px); } 4.167% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.032) translate(-540px, -960px); } 8.333% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.034) translate(-540px, -960px); } 12.5% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.036) translate(-540px, -960px); } 16.667% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.038) translate(-540px, -960px); } 20.833% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.04) translate(-540px, -960px); } 25% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.042) translate(-540px, -960px); } 29.167% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.044) translate(-540px, -960px); } 33.333% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.046) translate(-540px, -960px); } 37.5% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.048) translate(-540px, -960px); } 41.667% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.051) translate(-540px, -960px); } 45.833% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.053) translate(-540px, -960px); } 50% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.055) translate(-540px, -960px); } 54.167% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.057) translate(-540px, -960px); } 58.333% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.059) translate(-540px, -960px); } 62.5% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.061) translate(-540px, -960px); } 66.667% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.063) translate(-540px, -960px); } 70.833% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.065) translate(-540px, -960px); } 75% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.067) translate(-540px, -960px); } 79.167% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.069) translate(-540px, -960px); } 83.333% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.072) translate(-540px, -960px); } 87.5% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.074) translate(-540px, -960px); } 91.667% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.076) translate(-540px, -960px); } 95.833% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.078) translate(-540px, -960px); } 100% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.08) translate(-540px, -960px); } }</style>
+    <div class="plane" data-lint="off" style="width:1080px;height:1920px;animation:shot9 var(--len) linear var(--in) both">
+      <video src="assets/promo.mp4" data-res="native" data-loop="false" style="--in:10.3995s"></video>
+
+    </div>
+  </div></section>
+  <!-- 8. 12.00s, 1 beats: A how-to. -->
+  <section class="scene wordsshot ink" id="s10" data-name="A how-to." style="--in:11.9995s;--out:12.5328s;--len:0.533s">
+  <div class="mv">
+    <h1 class="fit low in-up" data-text="A how-to.">A how-to.</h1>
+  </div></section>
+  <!-- 9. 12.53s, 3 beats -->
+  <section class="scene screenshot paper" id="s11" data-name="The how-to" style="--in:12.5328s;--out:14.1328s;--len:1.6s">
+  <div class="mv">
+    <style>@keyframes shot11 { 0% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.03) translate(-540px, -960px); } 4.167% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.032) translate(-540px, -960px); } 8.333% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.034) translate(-540px, -960px); } 12.5% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.036) translate(-540px, -960px); } 16.667% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.038) translate(-540px, -960px); } 20.833% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.04) translate(-540px, -960px); } 25% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.042) translate(-540px, -960px); } 29.167% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.044) translate(-540px, -960px); } 33.333% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.046) translate(-540px, -960px); } 37.5% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.048) translate(-540px, -960px); } 41.667% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.051) translate(-540px, -960px); } 45.833% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.053) translate(-540px, -960px); } 50% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.055) translate(-540px, -960px); } 54.167% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.057) translate(-540px, -960px); } 58.333% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.059) translate(-540px, -960px); } 62.5% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.061) translate(-540px, -960px); } 66.667% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.063) translate(-540px, -960px); } 70.833% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.065) translate(-540px, -960px); } 75% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.067) translate(-540px, -960px); } 79.167% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.069) translate(-540px, -960px); } 83.333% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.072) translate(-540px, -960px); } 87.5% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.074) translate(-540px, -960px); } 91.667% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.076) translate(-540px, -960px); } 95.833% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.078) translate(-540px, -960px); } 100% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.08) translate(-540px, -960px); } }</style>
+    <div class="plane" data-lint="off" style="width:1080px;height:1920px;animation:shot11 var(--len) linear var(--in) both">
+      <video src="assets/how-to.mp4" data-res="native" data-loop="false" style="--in:12.5328s"></video>
+
+    </div>
+  </div></section>
+  <!-- 10. 14.13s, 1 beats: A skit. -->
+  <section class="scene wordsshot paper" id="s12" data-name="A skit." style="--in:14.1328s;--out:14.6662s;--len:0.533s">
+  <div class="mv">
+    <h1 class="fit high in-up" data-text="A skit.">A skit.</h1>
+  </div></section>
+  <!-- 11. 14.67s, 3 beats -->
+  <section class="scene screenshot ink" id="s13" data-name="The text chat" style="--in:14.6662s;--out:16.2662s;--len:1.6s">
+  <div class="mv">
+    <style>@keyframes shot13 { 0% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.12) translate(-540px, -902.4px); } 4.167% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.122) translate(-540px, -902.4px); } 8.333% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.125) translate(-540px, -902.4px); } 12.5% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.127) translate(-540px, -902.4px); } 16.667% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.13) translate(-540px, -902.4px); } 20.833% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.132) translate(-540px, -902.4px); } 25% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.135) translate(-540px, -902.4px); } 29.167% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.137) translate(-540px, -902.4px); } 33.333% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.14) translate(-540px, -902.4px); } 37.5% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.142) translate(-540px, -902.4px); } 41.667% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.145) translate(-540px, -902.4px); } 45.833% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.147) translate(-540px, -902.4px); } 50% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.15) translate(-540px, -902.4px); } 54.167% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.152) translate(-540px, -902.4px); } 58.333% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.155) translate(-540px, -902.4px); } 62.5% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.157) translate(-540px, -902.4px); } 66.667% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.16) translate(-540px, -902.4px); } 70.833% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.162) translate(-540px, -902.4px); } 75% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.165) translate(-540px, -902.4px); } 79.167% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.167) translate(-540px, -902.4px); } 83.333% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.17) translate(-540px, -902.4px); } 87.5% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.172) translate(-540px, -902.4px); } 91.667% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.175) translate(-540px, -902.4px); } 95.833% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.177) translate(-540px, -902.4px); } 100% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.18) translate(-540px, -902.4px); } }</style>
+    <div class="plane" data-lint="off" style="width:1080px;height:1920px;animation:shot13 var(--len) linear var(--in) both">
+      <video src="assets/text-chat.mp4" data-res="native" data-loop="false" style="--in:14.6662s"></video>
+
+    </div>
+  </div></section>
+  <!-- 12. 16.27s, 1 beats: A quiz. -->
+  <section class="scene wordsshot accent" id="s14" data-name="A quiz." style="--in:16.2662s;--out:16.7995s;--len:0.533s">
+  <div class="mv">
+    <h1 class="fit fill in-up" data-text="A quiz.">A quiz.</h1>
+  </div></section>
+  <!-- 13. 16.80s, 3 beats -->
+  <section class="scene screenshot paper" id="s15" data-name="The quiz" style="--in:16.7995s;--out:18.3995s;--len:1.6s">
+  <div class="mv">
+    <style>@keyframes shot15 { 0% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.1) translate(-540px, -883.2px); } 4.167% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.102) translate(-540px, -883.2px); } 8.333% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.105) translate(-540px, -883.2px); } 12.5% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.107) translate(-540px, -883.2px); } 16.667% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.11) translate(-540px, -883.2px); } 20.833% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.112) translate(-540px, -883.2px); } 25% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.115) translate(-540px, -883.2px); } 29.167% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.117) translate(-540px, -883.2px); } 33.333% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.12) translate(-540px, -883.2px); } 37.5% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.122) translate(-540px, -883.2px); } 41.667% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.125) translate(-540px, -883.2px); } 45.833% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.127) translate(-540px, -883.2px); } 50% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.13) translate(-540px, -883.2px); } 54.167% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.132) translate(-540px, -883.2px); } 58.333% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.135) translate(-540px, -883.2px); } 62.5% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.137) translate(-540px, -883.2px); } 66.667% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.14) translate(-540px, -883.2px); } 70.833% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.142) translate(-540px, -883.2px); } 75% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.145) translate(-540px, -883.2px); } 79.167% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.147) translate(-540px, -883.2px); } 83.333% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.15) translate(-540px, -883.2px); } 87.5% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.152) translate(-540px, -883.2px); } 91.667% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.155) translate(-540px, -883.2px); } 95.833% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.157) translate(-540px, -883.2px); } 100% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.16) translate(-540px, -883.2px); } }</style>
+    <div class="plane" data-lint="off" style="width:1080px;height:1920px;animation:shot15 var(--len) linear var(--in) both">
+      <video src="assets/quiz.mp4" data-res="native" data-loop="false" style="--in:16.7995s"></video>
+
+    </div>
+  </div></section>
+  <!-- 14. 18.40s, 1 beats: A cartoon. -->
+  <section class="scene wordsshot ink" id="s16" data-name="A cartoon." style="--in:18.3995s;--out:18.9328s;--len:0.533s">
+  <div class="mv">
+    <h1 class="fit low in-up" data-text="A cartoon.">A cartoon.</h1>
+  </div></section>
+  <!-- 15. 18.93s, 3 beats -->
+  <section class="scene screenshot paper" id="s17" data-name="The 3D robot" style="--in:18.9328s;--out:20.5328s;--len:1.6s">
+  <div class="mv">
+    <style>@keyframes shot17 { 0% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.03) translate(-540px, -960px); } 4.167% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.032) translate(-540px, -960px); } 8.333% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.034) translate(-540px, -960px); } 12.5% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.036) translate(-540px, -960px); } 16.667% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.038) translate(-540px, -960px); } 20.833% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.04) translate(-540px, -960px); } 25% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.042) translate(-540px, -960px); } 29.167% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.044) translate(-540px, -960px); } 33.333% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.046) translate(-540px, -960px); } 37.5% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.048) translate(-540px, -960px); } 41.667% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.051) translate(-540px, -960px); } 45.833% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.053) translate(-540px, -960px); } 50% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.055) translate(-540px, -960px); } 54.167% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.057) translate(-540px, -960px); } 58.333% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.059) translate(-540px, -960px); } 62.5% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.061) translate(-540px, -960px); } 66.667% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.063) translate(-540px, -960px); } 70.833% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.065) translate(-540px, -960px); } 75% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.067) translate(-540px, -960px); } 79.167% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.069) translate(-540px, -960px); } 83.333% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.072) translate(-540px, -960px); } 87.5% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.074) translate(-540px, -960px); } 91.667% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.076) translate(-540px, -960px); } 95.833% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.078) translate(-540px, -960px); } 100% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.08) translate(-540px, -960px); } }</style>
+    <div class="plane" data-lint="off" style="width:1080px;height:1920px;animation:shot17 var(--len) linear var(--in) both">
+      <video src="assets/3d.mp4" data-res="native" data-loop="false" data-offset="0.45" style="--in:18.9328s"></video>
+
+    </div>
+  </div></section>
+  <!-- 16. 20.53s, 3 beats -->
+  <section class="scene screenshot ink" id="s18" data-name="The pixel art" style="--in:20.5328s;--out:22.1328s;--len:1.6s">
+  <div class="mv">
+    <style>@keyframes shot18 { 0% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.3) translate(-540px, -1075.2px); } 4.167% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.302) translate(-540px, -1075.2px); } 8.333% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.305) translate(-540px, -1075.2px); } 12.5% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.307) translate(-540px, -1075.2px); } 16.667% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.31) translate(-540px, -1075.2px); } 20.833% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.312) translate(-540px, -1075.2px); } 25% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.315) translate(-540px, -1075.2px); } 29.167% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.317) translate(-540px, -1075.2px); } 33.333% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.32) translate(-540px, -1075.2px); } 37.5% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.322) translate(-540px, -1075.2px); } 41.667% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.325) translate(-540px, -1075.2px); } 45.833% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.327) translate(-540px, -1075.2px); } 50% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.33) translate(-540px, -1075.2px); } 54.167% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.332) translate(-540px, -1075.2px); } 58.333% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.335) translate(-540px, -1075.2px); } 62.5% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.337) translate(-540px, -1075.2px); } 66.667% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.34) translate(-540px, -1075.2px); } 70.833% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.342) translate(-540px, -1075.2px); } 75% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.345) translate(-540px, -1075.2px); } 79.167% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.347) translate(-540px, -1075.2px); } 83.333% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.35) translate(-540px, -1075.2px); } 87.5% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.352) translate(-540px, -1075.2px); } 91.667% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.355) translate(-540px, -1075.2px); } 95.833% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.357) translate(-540px, -1075.2px); } 100% { transform: translate(540px, 960px) perspective(1620px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.36) translate(-540px, -1075.2px); } }</style>
+    <div class="plane" data-lint="off" style="width:1080px;height:1920px;animation:shot18 var(--len) linear var(--in) both">
+      <video src="assets/pixel.mp4" data-res="native" data-loop="false" style="--in:20.5328s"></video>
+
+    </div>
+  </div></section>
+  <!-- 17. 22.13s, 2 beats: 32 templates. -->
+  <section class="scene wordsshot accent" id="s19" data-name="32 templates." style="--in:22.1328s;--out:23.1995s;--len:1.067s">
+  <div class="mv">
+    <h1 class="fit fill in-slam" data-text="32 templates.">32 templates.</h1>
+  </div></section>
+  <!-- 18. 23.20s, 5 beats -->
+  <section class="scene htmlshot ink" id="s20" data-name="The shelf" style="--in:23.1995s;--out:25.8662s;--len:2.667s">
+  <div class="mv">
+    <div class="stage" id="h20"><!-- the templates in five moving columns; the clips are the ones clips.js and ../v5/wall.js film -->
+<style>@keyframes shelf-down { from { transform: translateY(-120px); } to { transform: translateY(300px); } }
+@keyframes shelf-up { from { transform: translateY(300px); } to { transform: translateY(-120px); } }
+@scope (#h20) {
+  :scope { background: #17102b; overflow: hidden; border-radius: 0; }
+  .col { position: absolute; top: -560px; width: 344px; display: grid; gap: 22px; animation: shelf-down calc(var(--len) + .3s) linear var(--in) both; }
+  .col:nth-of-type(even) { animation-name: shelf-up; }
+  .col video { width: 344px; height: 612px; object-fit: cover; border-radius: 14px; }
+  
+  
+}</style>
+<div class="col" style="left:2px">
+  <video src="../v5/assets/wall/quiz-1_4.mp4" data-loop="false"></video>
+  <video src="../v5/assets/wall/promo-4_6.mp4" data-loop="false"></video>
+  <video src="../v5/assets/wall/faq-3.mp4" data-loop="false"></video>
+  <video src="../v5/assets/wall/pixel-12_1.mp4" data-loop="false"></video>
+  <video src="../v5/assets/wall/before-after-3_4.mp4" data-loop="false"></video>
+</div>
+<div class="col" style="left:368px">
+  <video src="../v5/assets/wall/3d-6_6.mp4" data-loop="false"></video>
+  <video src="../v5/assets/wall/how-to-6_6.mp4" data-loop="false"></video>
+  <video src="../v5/assets/wall/rating-1_4.mp4" data-loop="false"></video>
+  <video src="../v5/assets/wall/announcement-11_9.mp4" data-loop="false"></video>
+  <video src="../v5/assets/wall/text-chat-3.mp4" data-loop="false"></video>
+</div>
+<div class="col" style="left:734px">
+  <video src="../v5/assets/wall/flags-1.mp4" data-loop="false"></video>
+  <video src="../v5/assets/wall/post-card-3_8.mp4" data-loop="false"></video>
+  <video src="../v5/assets/wall/3d-0.mp4" data-loop="false"></video>
+  <video src="../v5/assets/wall/tier-list-4.mp4" data-loop="false"></video>
+  <video src="../v5/assets/wall/promo-_6.mp4" data-loop="false"></video>
+</div>
+</div>
+  </div></section>
+  <!-- 19. 25.87s, 3 beats: Music included. -->
+  <section class="scene wordsshot paper" id="s21" data-name="Music included." style="--in:25.8662s;--out:27.4662s;--len:1.6s">
+  <div class="mv">
+    <h1 class="fit small in-up" data-text="Music included.">Music included.</h1>
+  </div></section>
+  <!-- 20. 27.47s, 9 beats: Say what it's for. Claude makes it. -->
+  <section class="scene endshot ink" id="s22" data-name="The end card" style="--in:27.4662s;--out:32.2662s;--len:4.8s">
+  <div class="mv">
+    <div class="endcard">
+      
+      <h2 class="fit name" data-text="marketing-skill">marketing-skill</h2>
+      <p class="line" style="--at:28s">Say what it’s for. Claude makes it.</p>
+      <div class="run" style="--at:28.533s;font-size:39px"><div><b>$</b> <span>claude</span> <span>plugin</span> <span>marketplace</span> <span>add</span> <span>marcosmodly/marketing-skill</span></div><div><b>$</b> <span>claude</span> <span>plugin</span> <span>install</span> <span>marketing-skill@marketing-skill<u class="cur"></u></span></div></div>
+      
+      <p class="small" style="--at:29.067s">Free, and MIT licensed</p>
+    </div>
+  </div></section>
+  <i class="mark" style="--at:0s" data-accent="hard:at"></i>
+  <i class="mark" style="--at:1.6s" data-accent="hard:at"></i>
+  <i class="mark" style="--at:2.667s" data-accent="hard:at"></i>
+  <i class="mark" style="--at:3.467s" data-accent="hard:at"></i>
+  <i class="mark" style="--at:4.267s" data-accent="hard:at"></i>
+  <i class="mark" style="--at:12s" data-accent="hard:at"></i>
+  <i class="mark" style="--at:14.133s" data-accent="hard:at"></i>
+  <i class="mark" style="--at:16.267s" data-accent="hard:at"></i>
+  <i class="mark" style="--at:18.4s" data-accent="hard:at"></i>
+  <i class="mark" style="--at:22.133s" data-accent="big:at"></i>
+  <i class="mark" style="--at:25.867s" data-accent="hard:at"></i>
+  <i class="mark" style="--at:27.467s" data-accent="hard:at"></i>
+<script>
+// Writes an element's words out one at a time, behind a cursor. A shot has only one: when the next
+// element starts, it goes there.
+const streams = [];
+const clock = (t) => Math.floor(t * 1e4) / 1e4; // (never later than the frame it's meant for)
+for (const el of document.querySelectorAll('[data-stream]')) {
+  const beat = 0.53333, every = 1 / (parseFloat(el.dataset.stream) || 30);
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), texts = [];
+  while (walk.nextNode()) texts.push(walk.currentNode);
+  let t = (parseFloat(el.dataset.at) || 0) * beat;
+  const all = [];
+  for (const node of texts) {
+    // a bullet, or the rule over a row, comes in with its first word
+    if (node.textContent.trim()) for (let b = node.parentElement; b && el.contains(b); b = b.parentElement) {
+      if (b.classList.contains('blk') || getComputedStyle(b).animationName !== 'none') continue;
+      b.classList.add('blk'); b.style.setProperty('--t', clock(t) + 's');
+    }
+    const parts = document.createDocumentFragment();
+    for (const piece of node.textContent.split(/(\s+)/)) {
+      if (!piece.trim()) { parts.append(piece); continue; }
+      const w = document.createElement('span'); w.className = 'wd'; w.textContent = piece;
+      parts.append(w); all.push([w, clock(t)]); t += every;
+    }
+    node.replaceWith(parts);
+  }
+  if (all.length) streams.push({ shot: el.closest('.scene'), all });
+}
+for (const { shot, all } of streams) {
+  const next = Math.min(...streams.filter((s) => s.shot === shot).map((s) => s.all[0][1]).filter((t) => t > all[0][1]));
+  all.forEach(([w, t], i) => {
+    const until = Math.min(next, i + 1 < all.length ? all[i + 1][1] : t + 60); // it waits at the end of the last
+    w.style.setProperty('--t', t + 's'); w.style.setProperty('--d', Math.max(0, until - t).toFixed(4) + 's');
+  });
+}
+// Breaks and sizes the words so they're as big as their frame allows. A family that comes in every width
+// has each line set to the same measure by its width, the way a poster is, not by stretching it.
+window.renderReady = document.fonts.load('840 100px "Archivo"').then(() => document.fonts.ready).then(() => {
+  const RANGE = [62,125];
+  const probe = document.body.appendChild(Object.assign(document.createElement('span'), { style: 'position:absolute;visibility:hidden;white-space:nowrap;left:0;top:0' }));
+  const measure = (text, wide, like) => { // its width, in ems
+    probe.textContent = text;
+    Object.assign(probe.style, { fontSize: '100px', letterSpacing: like.ls, wordSpacing: '.05em', fontWeight: like.weight, fontStretch: wide + '%' });
+    return probe.getBoundingClientRect().width / 100;
+  };
+  const splits = (list, n) => { // every way to break the words into n lines, in order
+    if (n === 1) return [[list.join(' ')]];
+    const out = [];
+    for (let i = 1; i <= list.length - n + 1; i++) for (const rest of splits(list.slice(i), n - 1)) out.push([list.slice(0, i).join(' '), ...rest]);
+    return out;
+  };
+  const LEAD = .84; // from one line's foot to the next, in ems, set this big
+  // set that tight, the tail of a "g" lands on the "h" under it: how far apart these lines have to be for
+  // nothing to touch, from where each letter really is
+  const pen = document.createElement('canvas').getContext('2d');
+  const reach = new Map();
+  const letters = (text, wide, like) => {
+    measure(text, wide, like);
+    pen.font = like.weight + ' 100px "Archivo"';
+    const spot = document.createRange(), out = [];
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i], key = like.weight + c;
+      if (/\s/.test(c)) continue;
+      if (!reach.has(key)) { const m = pen.measureText(c); reach.set(key, [m.actualBoundingBoxAscent / 100, m.actualBoundingBoxDescent / 100]); }
+      spot.setStart(probe.firstChild, i); spot.setEnd(probe.firstChild, i + 1);
+      const box = spot.getBoundingClientRect();
+      out.push([box.left / 100, box.right / 100, ...reach.get(key)]);
+    }
+    return out;
+  };
+  const leading = (rows, need) => {
+    rows.slice(1).forEach((below, k) => {
+      for (const [a, b, , down] of rows[k]) for (const [c, d, up] of below) if (a < d + .02 && c < b + .02) need = Math.max(need, down + up + .045);
+    });
+    return need;
+  };
+  for (const el of document.querySelectorAll('.fit')) {
+    const cs = getComputedStyle(el);
+    const like = { ls: '-.028em', weight: cs.fontWeight };
+    const raw = el.dataset.text.trim();
+    const kind = ['low', 'high', 'small', 'crop', 'name'].find((k) => el.classList.contains(k)) || 'fill';
+    const W = el.clientWidth, H = el.clientHeight, tall = innerHeight > innerWidth;
+    const plain = raw.replace(/\*/g, '');
+    const fixed = plain.includes('|') ? [plain.split('|').map((x) => x.trim()).filter(Boolean)] : null;
+    const list = plain.split(/\s+/);
+    const most = kind === 'name' ? (tall ? 2 : 1) : kind === 'crop' ? 1 : kind === 'small' ? 3 : Math.min(tall ? 5 : 3, list.length);
+    const options = fixed || Array.from({ length: most }, (_, i) => i + 1).filter((n) => n <= list.length).flatMap((n) => splits(list, n));
+    const room = { fill: [W, H], low: [W * (tall ? 1 : .8), H * .62], high: [W * (tall ? 1 : .8), H * .62], small: [W * (tall ? .94 : .62), H * .4], crop: [innerWidth * 1.07, H * 1.2], name: [W, H] }[kind];
+    const narrow = RANGE ? Math.max(RANGE[0], kind === 'small' ? 96 : 70) : 100, wide = RANGE ? (kind === 'small' ? 100 : RANGE[1]) : 100;
+    const cap = kind === 'small' ? (tall ? 88 : 100) : kind === 'low' || kind === 'high' ? (tall ? 300 : 340) : 900;
+    const least = kind === 'small' ? 1.02 : LEAD; // small, it needs the usual room between its lines
+    const even = kind === 'low' || kind === 'high' || kind === 'small'; // these keep their own lengths; the rest fill the measure
+    const sizeAt = (lines, lead) => Math.min(room[0] / Math.max(...lines.map((x) => measure(x, narrow, like))), room[1] / (.74 + lead * (lines.length - 1)), cap);
+    const widths = (lines, size) => { // each line set to the measure by its width
+      if (!RANGE) return lines.map(() => 100);
+      const goal = Math.min(room[0], even ? Math.max(...lines.map((x) => measure(x, 100, like))) * size : room[0]);
+      return lines.map((text) => {
+        let lo = narrow, hi = wide;
+        for (let i = 0; i < 12; i++) { const mid = (lo + hi) / 2; if (measure(text, mid, like) * size > goal) hi = mid; else lo = mid; }
+        return +lo.toFixed(1);
+      });
+    };
+    // bigger is better, and between two about as big, the one with fewer, fuller lines
+    const rate = (lines, size) => size * (.7 + .3 * lines.reduce((s, x) => s + Math.min(1, measure(x, wide, like) * size / room[0]), 0) / lines.length) * (1 - .03 * lines.length);
+    const best = options.map((lines) => ({ lines, score: rate(lines, sizeAt(lines, least)) })).sort((x, y) => y.score - x.score).slice(0, 8).map(({ lines }) => {
+      let size = sizeAt(lines, least), set = widths(lines, size);
+      const lead = leading(lines.map((x, k) => letters(x, set[k], like)), least);
+      if (lead > least) { size = sizeAt(lines, lead); set = widths(lines, size); }
+      return { lines, size, set, lead, score: rate(lines, size) };
+    }).sort((x, y) => y.score - x.score)[0];
+    el.style.fontSize = best.size.toFixed(1) + 'px';
+    el.style.lineHeight = best.lead.toFixed(3);
+    // what's lit, by word, so the marks survive the line breaks
+    const lit = []; let on = false;
+    for (const w of raw.split(/[\s|]+/).filter(Boolean)) { const opens = w.startsWith('*'), shuts = /\*[^\w]*$/.test(w) && (w.length > 1); lit.push(on || opens); on = (on || opens) && !shuts; }
+    el.textContent = '';
+    let n = 0;
+    best.lines.forEach((text, k) => {
+      const ln = document.createElement('span'); ln.className = 'ln'; ln.style.setProperty('--k', k);
+      const run = document.createElement('span');
+      for (const [i, w] of text.split(' ').entries()) {
+        if (i) run.append(' ');
+        const word = document.createElement(lit[n] ? 'em' : 'span'); word.className = 'w'; word.style.setProperty('--k', n); word.textContent = w; run.append(word); n++;
+      }
+      ln.append(run); el.append(ln);
+      if (RANGE) run.style.fontStretch = best.set[k] + '%';
+    });
+    el.classList.add('set');
+  }
+  probe.remove();
+});
+</script>
+</body></html>

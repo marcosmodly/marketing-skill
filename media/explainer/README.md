@@ -1,10 +1,16 @@
 # Explainer videos
 
-The plugin's own videos, newest first. Each folder has its script or shot
+The plugin's own videos, the ones in the main README first. Each folder has its script or shot
 list, its page, and its credits:
 
 - [`v5/`](v5/README.md): the launch film, 42 seconds with nobody talking,
   16:9 and 9:16.
+- [`one-post/`](one-post/README.md): one announcement becomes three posts,
+  34 seconds, 16:9.
+- [`templates/`](templates/README.md): the video templates, 32 seconds,
+  9:16.
+- [`presenter/`](presenter/README.md): the 3D robot as your presenter, 37
+  seconds, 16:9.
 - [`v4/`](v4/README.md): the launch-video cut, narrated, over the product's
   own screens.
 - [`v3/`](v3/README.md): the narrated explainer, 16:9 and 9:16.

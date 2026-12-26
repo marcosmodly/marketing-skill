@@ -78,46 +78,40 @@ that get typed. The plugin made it from
 
 <p align="center">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="media/explainer/v4/poster-landscape.jpg">
-    <img src="media/explainer/v4/preview.webp" width="820" alt="The narrated launch video: a desk at night, the camera pushing into the monitor, Claude asking what you've got before a video, a realistic character in the mascot's place, and Claude reading how a reference video is edited">
+    <source media="(prefers-reduced-motion: reduce)" srcset="media/explainer/one-post/poster.jpg">
+    <img src="media/explainer/one-post/preview.webp" width="820" alt="One post, everywhere, playing: a product announcement, then the LinkedIn post, the X thread, and the newsletter written from it, and all three side by side">
   </picture>
 </p>
 
-**The narrated one.** [Download it with sound](media/explainer/v4/marketing-skill-v4-landscape.mp4?raw=true)
-(78 seconds): the plugin installing and running its skills in Claude Code, the
-questions it asks before a video (where you post, who presents, a video
-you like, the tools you pay for), your own character in the mascot's
-place, and Claude copying how a video you like is edited, with one camera
-moving from screen to screen. Made from
-[one script](media/explainer/v4/script.md), with a voiceover and subtitles
-synced to it.
+**One post, everywhere.** [Download it with sound](media/explainer/one-post/one-post.mp4?raw=true)
+(34 seconds): one announcement becomes a LinkedIn post, a thread, and a
+newsletter, each written for the place it's read. Made from
+[this shot list](media/explainer/one-post/shots.md).
 
 <p align="center">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="media/explainer/v3/poster.jpg">
-    <img src="media/explainer/v3/preview.webp" width="300" alt="The vertical cut for TikTok, Reels, and Shorts: the plugin's 3D mascot at a desk, on a stage, on a rooftop, in a living room, and in a park, under big bold captions">
+    <source media="(prefers-reduced-motion: reduce)" srcset="media/explainer/templates/poster.jpg">
+    <img src="media/explainer/templates/preview.webp" width="300" alt="Pick a template, playing: a vertical film that cuts between the plugin's own video templates: an ad, a how-to, a text chat, a quiz, a 3D robot, and pixel art">
   </picture>
 </p>
 
-**The vertical cut.** [Download it with sound](media/explainer/v3/marketing-skill-v3.mp4?raw=true)
-(9:16, for TikTok, Reels, and Shorts): the plugin's 3D mascot presenting
-the skills under the bold captions, made from
-[its own script](media/explainer/v3/script.md) the same way.
+**Pick a template.** [Download it with sound](media/explainer/templates/templates.mp4?raw=true)
+(32 seconds, 9:16 for TikTok, Reels, and Shorts): an ad, a how-to, a skit, a
+quiz, a cartoon. Every clip in it is one of the templates below. Made from
+[this shot list](media/explainer/templates/shots.md).
 
 <p align="center">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="media/explainer/character/poster.jpg">
-    <img src="media/explainer/character/preview.webp" width="820" alt="Your own character in the mascot's place: a Mixamo character waving in a living room, a mannequin presenting on a stage, an expressive robot giving a thumbs up in a park, and the first character pointing at a product screen">
+    <source media="(prefers-reduced-motion: reduce)" srcset="media/explainer/presenter/poster.jpg">
+    <img src="media/explainer/presenter/preview.webp" width="820" alt="Your presenter, playing: a 3D robot shrugs, walks onto a rooftop, waves, points at a screen, holds up a phone, and dances, then a different robot waves in a park">
   </picture>
 </p>
 
-**Your own character.** [Download it with sound](media/explainer/character/your-own-character.mp4?raw=true)
-(22 seconds): bring your mascot or avatar as a rigged 3D model (`.glb`)
-and it takes the robot's place, playing its own animations or posed from
-its skeleton, holding your product, and talking with the voice. Three
-different rigs, [one script](media/explainer/character/script.md).
-
-<sub>In the last three: music from #Uppbeat (free for Creators!): https://uppbeat.io/music/tracks/21-on-the-block/funky-diesel License code: WKCBH1LMDV3AQDIE · Voiceover: AI voice (Kokoro)</sub>
+**Your presenter.** [Download it with sound](media/explainer/presenter/presenter.mp4?raw=true)
+(37 seconds): if you'd rather not be on camera, a 3D robot presents for you. It
+waves, points at your product, holds up your app, and dances. Or bring your
+own character as a rigged 3D model (`.glb`). Made from
+[this shot list](media/explainer/presenter/shots.md).
 
 32 video templates, rendered on your machine with music written in your
 brand's own sound. Each frame below is one template, mid-video:

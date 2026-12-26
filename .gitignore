@@ -32,6 +32,10 @@ media/explainer/character/assets/*
 media/explainer/v5/assets/wall/
 media/explainer/v5/assets/sound*
 !media/explainer/v5/assets/slides/
+# the clips the shorter films cut between (each folder's clips.js films them again)
+media/explainer/templates/assets/
+media/explainer/presenter/assets/*
+!media/explainer/presenter/assets/*.jpg
 
 # claude plugin eval output (each run writes a timestamped folder)
 evals/results/

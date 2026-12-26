@@ -8,6 +8,10 @@ Skills that read "our changelog" for source material read this file too.
 - The videos under "See it" in the README play on the page, without sound.
   GitHub doesn't play video files from a repository, so each used to open a
   page that said the file was too big. A link downloads each with its sound.
+- Three new videos there, edited like the launch film and with no voiceover:
+  one announcement turned into three posts, the video templates (vertical), and
+  the 3D robot as your presenter. The older narrated ones are still in
+  `media/explainer/`.
 
 ## 0.13.0 (2026-12-26)
 
