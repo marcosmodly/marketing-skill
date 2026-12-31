@@ -1887,6 +1887,7 @@ from fyp import FYP_TEMPLATES  # noqa: E402  (the everyday / FYP formats live in
 from scene3d import SCENE3D_TEMPLATES  # noqa: E402  (3D animation, drawn with WebGL)
 from pixel import PIXEL_TEMPLATES  # noqa: E402  (pixel art, drawn on a canvas)
 from youtube import YOUTUBE_TEMPLATES  # noqa: E402  (16:9, told in pictures, with chapters and an end screen)
+from ads import AD_TEMPLATES  # noqa: E402  (ads told in pictures, each in 16:9 and 9:16)
 
 MARKETING = {"how-to.html", "testimonial.html", "faq.html", "announcement.html", "team.html", "promo.html"}
 
@@ -1894,6 +1895,7 @@ TEMPLATES.update(FYP_TEMPLATES)
 TEMPLATES.update(SCENE3D_TEMPLATES)
 TEMPLATES.update(PIXEL_TEMPLATES)
 TEMPLATES.update(YOUTUBE_TEMPLATES)
+TEMPLATES.update(AD_TEMPLATES)
 
 for seed, (name, t) in enumerate(TEMPLATES.items()):
     t = dict(t)

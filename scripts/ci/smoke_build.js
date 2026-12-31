@@ -229,6 +229,23 @@ bpm: 112
     check('thumbnail.js: it takes a frame of a video, and no words', frame.status === 0 && fs.statSync(at('frame.jpg')).size > 20000 && /only 640px wide/.test(said(frame)), said(frame));
     const none = tool('thumbnail.js', 'assets/none.png', 'One hour', 'none.jpg');
     check('thumbnail.js: a missing picture is refused, with a reason', none.status !== 0 && /none\.png/.test(said(none)) && !/\n\s+at /.test(none.stderr), said(none));
+
+    // what's made for 16:9 is made for 9:16 too, and is there from the first frame
+    const templates = path.join(VIDEO, 'templates');
+    const source = (name) => fs.readFileSync(path.join(templates, name), 'utf8');
+    const wide = fs.readdirSync(templates).filter((f) => /<body[^>]*data-size="1920x1080"/.test(source(f.endsWith('.html') ? f : 'promo.html')));
+    const twin = (f) => (/-wide\.html$/.test(f) ? f.replace('-wide', '-tall') : f.replace('.html', '-tall.html'));
+    const alone = wide.filter((f) => !fs.existsSync(path.join(templates, twin(f))) || !/<body[^>]*data-size="1080x1920"/.test(source(twin(f))));
+    check('templates: every 16:9 one has its 9:16 twin', wide.length >= 7 && !alone.length, alone.join(', ') || `${wide.length} of them`);
+    const ads = wide.filter((f) => f.startsWith('ad-')).flatMap((f) => [f, twin(f)]);
+    const lost = ads.filter((f) => !/id="logo"/.test(source(f)) || !/class="btn"/.test(source(f)) || !(Number(/data-duration="([\d.]+)"/.exec(source(f))[1]) <= 30));
+    check('templates: every ad has a logo to swap, a button, and is 30 seconds or less', ads.length >= 12 && !lost.length, lost.join(', '));
+    const start = (name, edit) => {
+      write(name, edit(source('youtube.html')).replace(/data-duration="\d+"/, 'data-duration="2"'));
+      return said(tool('render.js', name, '--check'));
+    };
+    const [there, late] = [start('start.html', (h) => h), start('late.html', (h) => h.replace('class="pic now', 'class="pic'))];
+    check('render.js --check: a first picture that isn\'t on the first frame is pointed out', !/isn't on the first frame/.test(there) && /isn't on the first frame/.test(late), late);
   },
 
   compose() {

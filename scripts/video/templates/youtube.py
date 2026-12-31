@@ -1,4 +1,5 @@
-"""The YouTube template (youtube.html): a 16:9 video told in pictures, with chapters and an end screen.
+"""The YouTube templates, told in pictures: youtube.html (16:9, with chapters and an end screen) and
+youtube-tall.html (9:16 for Shorts, which have neither: it ends where it starts, so it loops).
 
 build.py imports YOUTUBE_TEMPLATES. compose.js "format: youtube" uses the block of YT_CSS between the
 two youtube: marks for the chapter names and the end screen of a narrated video, so there's one copy.
@@ -38,6 +39,7 @@ YT_CSS = """
 PIC_CSS = """
   /* a picture fills the frame from its --in to its --out, moving the whole time (--mv: push, pull, pan) */
   .pic { position: absolute; inset: 0; overflow: hidden; background: var(--g, var(--bg)); animation: ytOn .01s linear var(--in) both, ytOff .01s linear var(--out) forwards; }
+  .pic.now { animation: ytOff .01s linear var(--out) forwards; }  /* there from the first frame, which is the cover */
   .pic.up { animation: ytOn .01s linear var(--in) both, ytUp .45s cubic-bezier(.76,0,.18,1) var(--in) both, ytOff .01s linear var(--out) forwards; }
   .pic > .mv, .pic > .bg-media { position: absolute; inset: 0; animation: var(--mv, ytPush) calc(var(--out) - var(--in)) cubic-bezier(.3,.1,.3,1) var(--in) both; filter: none; }
   .pic > .mv { transform-origin: var(--at, 50% 50%); }
@@ -91,6 +93,17 @@ PIC_CSS = """
   @keyframes ytHeart { from { opacity: 0; transform: translateY(0) scale(.4); } 15% { opacity: 1; transform: translateY(-60px) scale(1.1); } 70% { opacity: 1; } to { opacity: 0; transform: translateY(var(--up, -560px)) scale(.9); } }
 """
 
+# the same pictures laid out for a phone, clear of where the app puts its buttons
+TALL_CSS = """
+  html, body { width: 1080px; height: 1920px; }
+  .hook { left: 60px; bottom: auto; top: 1180px; max-width: 900px; }
+  .chap { left: 60px; top: 160px; font-size: 44px; }
+  .sheet { left: 56px; top: 240px; width: 968px; height: 1440px; } .sheet i { width: 166px; height: 166px; }
+  .dial { left: 100px; top: 520px; } .tray { left: 40px; top: 1180px; }
+  .col { top: 330px; width: 320px; height: 1700px; }
+  .phone { left: 280px; top: 430px; scale: 1.35; }
+"""
+
 # what's on a note, drawn in a 100x100 box
 ICONS = {
     "photo": '<rect x="8" y="16" width="84" height="68" rx="10"/><path d="M12 74 36 48l18 18 14-14 22 22"/><circle cx="68" cy="35" r="7"/>',
@@ -110,8 +123,16 @@ def note(kind, color, x, y, cls="", size=170, r=0, extra="", sfx=""):
             f'{f" data-sfx={chr(34)}{sfx}{chr(34)}" if sfx else ""}><svg viewBox="0 0 100 100">{ICONS[kind]}</svg></div>')
 
 
+TALL = False  # which of the two is being built
+
+
+def v(wide, tall):
+    return tall if TALL else wide
+
+
 def cells():
-    return "".join(f'<i style="left:{45 + c * 206}px; top:{124 + r * 190}px"></i>' for r in range(4) for c in range(7))
+    cols, rows, w, h, x = v((7, 4, 206, 190, 45), (5, 7, 182, 182, 37))
+    return "".join(f'<i style="left:{x + c * w}px; top:{124 + r * h}px"></i>' for r in range(rows) for c in range(cols))
 
 
 # a full month: which cell gets which note, the followed one (color 0, "idea") in the middle
@@ -121,52 +142,71 @@ MONTH = [(0, "photo", 1), (2, "play", 2), (4, "text", 4), (5, "chat", 3), (7, "s
 
 def month(start, step):  # a sound on every fourth, so they're on the beat
     out = []
+    cols, w, h, x0, size = v((7, 206, 190, 63, 150), (5, 182, 182, 52, 136))
     for i, (cell, kind, color) in enumerate(MONTH):
-        x, y = 45 + (cell % 7) * 206 + 18, 124 + (cell // 7) * 190 + 11
-        out.append(note(kind, color, x, y, "set", 150, 0, f"--in:{start + i * step:.3f}s", "pop" if i % 4 == 0 else ""))
+        cell = v(cell, cell * 5 // 4)
+        out.append(note(kind, color, x0 + cell % cols * w, 124 + cell // cols * h + v(11, 15), "set", size, 0, f"--in:{start + i * step:.3f}s", "pop" if i % 4 == 0 else ""))
     return "".join(out)
 
 
 PILE = [("photo", 1, 520, 560, -9), ("play", 2, 690, 540, 6), ("text", 4, 860, 566, -4), ("chat", 3, 1030, 545, 9), ("star", 1, 1200, 560, -7),
         ("text", 2, 600, 408, 8), ("photo", 4, 778, 392, -6), ("chat", 1, 950, 404, 5), ("play", 3, 1122, 396, -8)]
-COLUMNS = [(k, c, 250 + col * 615, 220 + row * 240) for row in range(3) for col, (k, c) in enumerate(((("photo", 1), ("play", 2), ("text", 4)), (("photo", 4), ("play", 3), ("text", 1)), (("photo", 3), ("play", 1), ("text", 2)))[row])]
-
+COLUMNS = ((("photo", 1), ("play", 2), ("text", 4)), (("photo", 4), ("play", 3), ("text", 1)), (("photo", 3), ("play", 1), ("text", 2)))
 ROUND = [("photo", 1, 1480, 150, 8), ("play", 2, 1600, 450, -6), ("text", 4, 1460, 750, 9), ("chat", 3, 1700, 760, -10), ("star", 1, 270, 760, -8), ("text", 2, 90, 520, 7), ("photo", 4, 280, 330, -9), ("play", 3, 110, 130, 6)]
+ROUND_TALL = [("photo", 1, 90, 230, -8), ("play", 2, 340, 150, 6), ("text", 4, 590, 240, -6), ("chat", 3, 830, 150, 9), ("star", 1, 110, 1470, 7), ("text", 2, 370, 1560, -9), ("photo", 4, 620, 1460, 6), ("play", 3, 850, 1570, -10)]
 
-BODY = f"""
+
+
+def story():
+    px, py = v((0, 0), (-420, 480))  # the pile, moved to the middle of a tall frame
+    size, across, down = v((190, (250, 865, 1480), (220, 460, 700)), (240, (80, 420, 760), (500, 880, 1260)))
+    columns = [(k, c, across[i], down[row]) for row, line in enumerate(COLUMNS) for i, (k, c) in enumerate(line)]
+    out_x, out_y = v((850, 1000), (420, 1960))  # where the notes fly in from
+    drag, dx, dy = v((290, -960, 90), (300, -450, 800))
+    hearts = v([(1250, 820, -560), (560, 860, -640), (1340, 700, -520), (480, 720, -500), (1280, 900, -700), (600, 780, -600)],
+               [(910, 1250, -620), (80, 1300, -700), (930, 1050, -560), (60, 1100, -560), (890, 1400, -760), (90, 1500, -640)])
+    end = v("""  <!-- 0:40 the end screen, for the last ten seconds -->
+  <div class="ends" data-lint="off" style="--in:40s" data-sfx="whoosh"><div class="who"></div><div class="slot l"></div><div class="slot r"></div></div>
+  <div class="ends-ask" style="--in:40s">Plan yours next</div>
+""", f"""  <!-- 0:40 back into the first picture, so it plays round again without a join -->
+  <div class="pic up g1" data-lint="off" style="--in:40s; --out:45s; --to:2.2; --at:50% 42%">
+    <div class="mv"><div class="sheet">{cells()}{month(-2, 0.25)}</div></div>
+  </div>
+""")
+    return f"""
   <!-- 0:00 the result first: the finished thing, close, then all of it -->
-  <div class="pic g1" data-lint="off" style="--in:0s; --out:5s; --mv:ytPull; --to:2.7; --at:55% 47%">
+  <div class="pic now g1" data-lint="off" style="--in:0s; --out:5s; --mv:ytPull; --to:{v("2.7; --at:55% 47%", "2.2; --at:50% 42%")}">
     <div class="mv"><div class="sheet">{cells()}{month(-2, 0.25)}</div></div>
   </div>
   <div class="cap hook now" style="--out:4.7s"><span>a month of posts, one hour</span></div>
   <div class="pic g2" data-lint="off" style="--in:5s; --out:10s">
-    <div class="mv">{"".join(note(k, c, x, y, "set", 170, r, f"--in:{5.7 + i * 0.4:.2f}s", "pop" if i % 2 else "") for i, (k, c, x, y, r) in enumerate(ROUND))}
+    <div class="mv">{"".join(note(k, c, x, y, "set", 170, r, f"--in:{5.7 + i * 0.4:.2f}s", "pop" if i % 2 else "") for i, (k, c, x, y, r) in enumerate(v(ROUND, ROUND_TALL)))}
       <div class="dial" style="--in:5.3s"><div class="gone-by" data-sfx="ticks"></div><div class="hand"></div><div class="hub"></div></div></div>
   </div>
 
   <!-- 0:10 chapter 2 -->
   <div class="pic up g3" data-lint="off" style="--in:10s; --out:15s; --at:50% 30%">
-    <div class="mv">{"".join(note(k, c, x, y, "drop", 170, r, f"--in:{10.4 + i * 0.25:.2f}s; --land:{10.95 + i * 0.25:.2f}s", "paper:land" if i % 2 == 0 else "") for i, (k, c, x, y, r) in enumerate(PILE))}
-      <div class="tray"></div>{note("idea", 0, 864, 226, "drop", 190, 7, "--in:13s; --land:13.55s", "thud:land")}</div>
+    <div class="mv">{"".join(note(k, c, x + px, y + py, "drop", 170, r, f"--in:{10.4 + i * 0.25:.2f}s; --land:{10.95 + i * 0.25:.2f}s", "paper:land" if i % 2 == 0 else "") for i, (k, c, x, y, r) in enumerate(PILE))}
+      <div class="tray"></div>{note("idea", 0, 864 + px, 226 + py, "drop", 190, 7, "--in:13s; --land:13.55s", "thud:land")}</div>
   </div>
   <div class="chap" style="--in:10.3s; --out:14s"><b>1</b>Collect</div>
   <div class="pic g2" data-lint="off" style="--in:15s; --out:20s; --to:1.16">
-    <div class="mv"><div class="note c0" style="left:560px; top:140px; --s:800px; --r:-3deg"><svg viewBox="0 0 100 100" style="stroke-width:4">
+    <div class="mv"><div class="note c0" style="left:{v(560, 140)}px; top:{v(140, 520)}px; --s:800px; --r:-3deg"><svg viewBox="0 0 100 100" style="stroke-width:4">
       <path class="ink" pathLength="1" style="--in:15.5s; --for:1s" data-sfx="pencil" d="M42 62c0-9-9-12-9-25a17 17 0 0 1 34 0c0 13-9 16-9 25zM44 70h12"/>
       <path class="ink" pathLength="1" style="--in:17s; --for:.6s" d="M12 84h76"/><path class="ink" pathLength="1" style="--in:17.8s; --for:.5s" data-sfx="pencil" d="M12 95h48"/></svg></div></div>
   </div>
 
   <!-- 0:20 chapter 3 -->
   <div class="pic up g1" data-lint="off" style="--in:20s; --out:25s">
-    <div class="mv">{"".join(f'<div class="col" style="left:{x}px; --h:var({h})"></div>' for x, h in ((95, "--tone-a"), (710, "--accent"), (1325, "--tone-b")))}
-      {"".join(note(k, c, x, y, "fly", 190, 0, f"--in:{20.5 + i * 0.35:.2f}s; --dx:{850 - x}px; --dy:{1000 - y}px; --r0:{(-1) ** i * 50}deg", "swish") for i, (k, c, x, y) in enumerate(COLUMNS))}</div>
+    <div class="mv">{"".join(f'<div class="col" style="left:{x}px; --h:var({h})"></div>' for x, h in zip(v((95, 710, 1325), (40, 380, 720)), ("--tone-a", "--accent", "--tone-b")))}
+      {"".join(note(k, c, x, y, "fly", size, 0, f"--in:{20.5 + i * 0.35:.2f}s; --dx:{out_x - x}px; --dy:{out_y - y}px; --r0:{(-1) ** i * 50}deg", "swish") for i, (k, c, x, y) in enumerate(columns))}</div>
   </div>
   <div class="chap" style="--in:20.3s; --out:24s"><b>2</b>Sort</div>
   <div class="pic g3" data-lint="off" style="--in:25s; --out:30s; --mv:ytPan">
-    <div class="mv"><div class="col" style="left:1080px; top:90px; width:640px; --h:var(--accent)"></div>{note("star", 4, 1255, 230, "", 290)}{note("play", 2, 1255, 830, "", 290)}
-      {note("text", 3, 130, 780, "", 290, 11)}{note("photo", 1, 430, 760, "", 290, -8)}
-      {note("idea", 0, 1255, 530, "fly", 290, 0, "--in:26s; --dx:-960px; --dy:90px; --r0:-14deg", "cloth")}
-      <div class="hand2" style="left:1450px; top:720px; --in:26s; --dx:-960px; --dy:90px" data-sfx="click">{CURSOR}</div></div>
+    <div class="mv"><div class="col" style="{v("left:1080px; top:90px; width:640px", "left:400px; top:200px; width:620px; height:1200px; border-radius:44px")}; --h:var(--accent)"></div>{note("star", 4, *v((1255, 230), (560, 320)), "", drag)}{note("play", 2, *v((1255, 830), (560, 1040)), "", drag)}
+      {note("text", 3, *v((130, 780), (90, 1500)), "", drag, 11)}{note("photo", 1, *v((430, 760), (420, 1540)), "", drag, -8)}
+      {note("idea", 0, *v((1255, 530), (560, 680)), "fly", drag, 0, f"--in:26s; --dx:{dx}px; --dy:{dy}px; --r0:-14deg", "cloth")}
+      <div class="hand2" style="{v("left:1450px; top:720px", "left:760px; top:880px")}; --in:26s; --dx:{dx}px; --dy:{dy}px" data-sfx="click">{CURSOR}</div></div>
   </div>
 
   <!-- 0:30 chapter 4 -->
@@ -177,17 +217,23 @@ BODY = f"""
   <div class="pic g1" data-lint="off" style="--in:35s; --out:41s; --to:1.2; --at:50% 38%">
     <div class="mv"><div class="phone"><div><div class="live" style="--in:35.6s" data-sfx="ding"><svg viewBox="0 0 100 100">{ICONS["idea"]}</svg></div>
       <div class="bar" style="top:722px; width:380px"></div><div class="bar" style="top:774px; width:250px"></div></div></div>
-      {"".join(f'<div class="love" style="left:{x}px; top:{y}px; --in:{36.4 + i * 0.35:.2f}s; --up:{up}px"' + (' data-sfx="pop"' if i % 2 == 0 else "") + f'>{HEART}</div>' for i, (x, y, up) in enumerate([(1250, 820, -560), (560, 860, -640), (1340, 700, -520), (480, 720, -500), (1280, 900, -700), (600, 780, -600)]))}</div>
+      {"".join(f'<div class="love" style="left:{x}px; top:{y}px; --in:{36.4 + i * 0.35:.2f}s; --up:{up}px"' + (' data-sfx="pop"' if i % 2 == 0 else "") + f'>{HEART}</div>' for i, (x, y, up) in enumerate(hearts))}</div>
   </div>
 
-  <!-- 0:40 the end screen, for the last ten seconds -->
-  <div class="ends" data-lint="off" style="--in:40s" data-sfx="whoosh"><div class="who"></div><div class="slot l"></div><div class="slot r"></div></div>
-  <div class="ends-ask" style="--in:40s">Plan yours next</div>
-"""
+{end}"""
+
+
+def page(tall, doc, seconds, css=""):
+    global TALL
+    TALL = tall
+    body = story()
+    TALL = False
+    return dict(bgs=[], bpm=120, disp="narrow", pal=dict(bg="#1d2b53", accent="#ff8552", tone_a="#3f6fb5", tone_b="#1f8a80"), doc=doc, css=YT_CSS + PIC_CSS + css, body=body,
+                body_attrs=f'class="fyp yt" data-size="{"1080x1920" if tall else "1920x1080"}" data-duration="{seconds}" data-drop="10" data-music="mallets" data-bpm="120" data-energy="3"')
+
 
 YOUTUBE_TEMPLATES = {
-    "youtube.html": dict(
-        bgs=[], bpm=120, disp="narrow", pal=dict(bg="#1d2b53", accent="#ff8552", tone_a="#3f6fb5", tone_b="#1f8a80"),
+    "youtube.html": page(False, seconds=50,
         doc="""  Template: a YouTube video, 16:9 (1920x1080), told in pictures. 50 seconds:
   the result first (0:00), three chapters, each with two pictures that fill
   the frame, and an end screen for the last ten seconds.
@@ -210,9 +256,22 @@ YOUTUBE_TEMPLATES = {
     ("0:00 The result", "0:10 Collect"...) and YouTube cuts its bar at them.
   - The end screen (.ends) runs for the last 5 to 20 seconds. Leave the two
     places and the circle as they are: YouTube puts your videos and the
-    Subscribe button over them, in Studio's End screen editor.""",
-        body_attrs='class="fyp yt" data-size="1920x1080" data-duration="50" data-drop="10" data-music="mallets" data-bpm="120" data-energy="3"',
-        css=YT_CSS + PIC_CSS,
-        body=BODY,
-    ),
+    Subscribe button over them, in Studio's End screen editor.""",),
+    "youtube-tall.html": page(True, seconds=44, css=TALL_CSS,
+        doc="""  Template: a YouTube Short, 9:16 (1080x1920), told in pictures: the tall
+  twin of youtube.html, laid out for a phone. 44 seconds:
+  the result first (0:00), three steps, each with two pictures that fill the
+  frame, and back into the first picture, so it loops without a join.
+
+  Make both from one script: compose.js writes 9:16 on its own, and 16:9 with
+  "format: youtube" (the rules are in its comment). By hand:
+  - Each .pic is one picture, on from its --in to its --out. The ones here are
+    stand-ins drawn in CSS: put your own in, a screenshot, a photo, or a clip:
+      <div class="pic" style="--in:10s; --out:15s"><img class="bg-media" src="assets/desk.jpg" alt=""></div>
+    Use a picture taken upright where you can: cropping a wide one down
+    loses two thirds of it. --at is where it heads.
+  - Shorts have no end screen and no chapters. The last picture is the first
+    one again: whatever you open on, end on.
+  - Keep words between y 150 and 1450, and out of the right-hand 120 pixels:
+    the app's own buttons and the video's title are there."""),
 }

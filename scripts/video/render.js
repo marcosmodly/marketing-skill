@@ -757,6 +757,13 @@ function retentionProblems(samples, duration, step, breaks) {
 
 const parseBreaks = (v) => String(v || '').split(',').map((w) => /^\s*(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*$/.exec(w)).filter(Boolean).map((m) => [parseFloat(m[1]), parseFloat(m[2])]);
 
+// A picture that fills the frame and comes in at 0s is still hidden on frame 0: an entrance starts from nothing.
+const firstPictureLate = (page) => page.evaluate(() => [...document.querySelectorAll('.pic, .bg')].some((el) => {
+  if (!/^0*\.?0*s$/.test(el.style.getPropertyValue('--in').trim()) || !el.querySelector('.bg-media, .mv')) return false;
+  const cs = getComputedStyle(el);
+  return cs.display !== 'none' && (cs.visibility === 'hidden' || Number(cs.opacity) < 0.05);
+}));
+
 // Lints the page every `step` seconds, and returns each problem once (at its first time):
 // the layout at every sample, then the retention checks over the whole timeline.
 async function lintTimeline(page, duration, step = 0.25) {
@@ -771,6 +778,8 @@ async function lintTimeline(page, duration, step = 0.25) {
     }
     samples.push({ t: at, ...(await textSnapshot(page)) });
   }
+  await seek(page, 0);
+  if (await firstPictureLate(page)) seen.set('late', { t: 0, kind: 'the first picture isn\'t on the first frame', text: '', detail: 'it comes in at 0s, so frame 0, the default cover, shows what\'s behind it; give it class "now"' });
   const breaks = parseBreaks(await page.evaluate(() => [document.body.dataset.break, document.body.dataset.hush].filter(Boolean).join(',')));
   return [...seen.values(), ...retentionProblems(samples, duration, step, breaks)];
 }
