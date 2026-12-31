@@ -566,6 +566,7 @@ count in December 2026 (a count can include plays the brand paid for):
 | [Samsung, 100x zoom](https://www.tiktok.com/@samsungus/video/7688384724808584479) | 2.4M | 15s, 7 cuts | Phone, feature filling the frame, phone, a wall of pictures, the name |
 | [Aldi, a price match as a boxing match](https://www.tiktok.com/@aldiuk/video/7717955599425752342) | 1.6M | 50s, 23 cuts | A comparison, staged as a fight |
 | [Aldi, under £5](https://www.tiktok.com/@aldiuk/video/7724685006269877543) | 1.6M | 10s, no cuts | Everything on sale in one shot |
+| [DoorDash, the forgotten gifts](https://www.tiktok.com/@doordash/video/7720715274135129375) | 1.1M | 64s, 38 cuts | A small story, with the red bags all through the second half |
 
 What nearly all of them share: the product in the first frame, one idea for the whole ad,
 words only over a picture, and an ending on the product and its name. Only how
