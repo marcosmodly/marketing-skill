@@ -155,7 +155,7 @@ def proof():
     last = (cam('<rect x="-2000" y="900" width="6000" height="1600" fill="#f0a63c"/><rect x="-2000" y="900" width="6000" height="24" fill="#ffd9a0"/>'
                 + at(*v((1290, 262), (800, 262)), 1.4, act(*v(("drop", "--in:3.125s; --land:3.5s; --from:-900px"), ("from", "--in:3.125s; --for:.375s; --x:700px; --a:14deg; --at:150px 456px")), use(0, 0, 300, 460) + steam)), (0, 0, 1920, 1080), (508, -640, 1004, 1785)) + snd(3.5, "thud"))
     return (symbols(STEADY, MUG, "0 0 300 460") + brand("Steady", 3)
-            + "\n  <!-- 0:00 the product, already in trouble. Then the test, three times over -->\n" + pic(0, 3.5, test, "#ffd23f", extra="--to:1.04; --at:60% 50%")
+            + "\n  <!-- 0:00 the product, already in trouble. Then the test, three times over -->\n" + pic(0, 3, test, "#ffd23f", extra="--to:1.04; --at:60% 50%")
             + hook("go on, tip it", 2.75, (84, 172), (60, 290))
             + deal(3, 6, last, "#ffd23f", "Steady", "Doesn't spill.", "Get yours", 5))
 
@@ -227,14 +227,13 @@ def app_ad():
     last = cam('<path d="M-3000 -3000h9000v9000h-9000z" fill="#ffe3cf"/>' + at(*v((1240, 110), (770, 420)), v(1.1, .86), act("from", "--in:11.75s; --for:.75s; --y:900px; --a:12deg", phone(bright))), (0, 0, 1920, 1080), (508, -360, 916, 1629))
     return (symbols(GLOW) + clip + brand("Glow", 11.5)
             + "\n  <!-- 0:00 the app in a hand, and one tap -->\n" + pic(0, 2.5, inn, "#3a4350", extra="--mv:none") + hook("one tap", 2, (84, 172), (60, 290))
-            + "\n  <!-- 0:02 inside it, full frame: the thing it does, happening -->\n" + pic(2.5, 6, inside, "#3a4350", "cut", "--to:1.06")
-            + "\n  <!-- 0:06 back out: the same thing, in a hand, next to the real one -->\n" + pic(6, 8, out, "#3a4350", "cut", "--mv:none") + hook("same lake", 7.75, (84, 172), (60, 290), start=6.5)
+            + "\n  <!-- 0:02 inside it, full frame: the thing it does, happening -->\n" + pic(2.5, 6, inside, "#3a4350", "", "--to:1.06")
+            + "\n  <!-- 0:06 back out: the same thing, in a hand, next to the real one -->\n" + pic(6, 8, out, "#3a4350", "", "--mv:none") + hook("same lake", 7.75, (84, 172), (60, 290), start=6.5)
             + "\n  <!-- 0:08 and all the rest -->\n" + pic(8, 11.75, wall, "#17181d", "up", "--mv:ytPull; --to:1.7; --at:30% 30%")
             + deal(11.5, 15, last, "#ffe3cf", "Glow", "Every photo,<br>fixed.", "Try it free", 13.5))
 
 
 APP_CSS = """
-  .pic.cut { animation: ytOn .01s linear var(--in) both, ytOff .01s linear var(--out) forwards; }
   .thumb { transform-origin: 520px 1100px; animation: adThumb .5s ease-in-out calc(var(--in) - .25s) both; } @keyframes adThumb { 0%, 100% { transform: translate(70px, 70px); } 50% { transform: translate(-90px, -36px); } }
   .ripple { transform-origin: 230px 812px; animation: adRipple .6s ease-out var(--in) both; } @keyframes adRipple { 0% { opacity: 0; transform: none; } 5% { opacity: 1; } to { opacity: 0; transform: scale(3); } }
   .straight { position: absolute; inset: 0; animation: adStraight .75s cubic-bezier(.5,0,.2,1.2) var(--in) both; } @keyframes adStraight { from { transform: rotate(-7deg) scale(var(--big, 1.24)); } to { transform: none; } } .tall .straight { --big: 1.16; }
@@ -293,7 +292,7 @@ def range_ad():
         shelf = "".join(shelf_at(y) for y in (500, 930)) + "".join(act("hop", f"--in:{12 + i * .25}s", stand(x, y, .42, RANGE[i][1]() + tag(RANGE[i][3]))) for i, (x, y) in enumerate(((1090, 500), (1410, 500), (985, 930), (1240, 930), (1515, 930))))
         last = f'<svg class="cam" viewBox="0 0 1920 1080"><svg x="1080" y="-100" width="1200" height="1300" viewBox="1080 -100 1200 1300">{shelf}</svg></svg>'
     return (symbols(SPRIG) + brand("Sprig", 11)
-            + "\n  <!-- 0:00 everything on sale, with its price, in the first frame -->\n" + pic(0, 3, every, "#fff", extra="--to:1.04") + hook("plants that forgive you", 2.25, (84, 172), (60, 290)).replace("cap hook", "cap hook small")
+            + "\n  <!-- 0:00 everything on sale, with its price, in the first frame -->\n" + pic(0, 2.5, every, "#fff", extra="--to:1.04") + hook("plants that forgive you", 2.25, (84, 172), (60, 290)).replace("cap hook", "cap hook small")
             + "\n  <!-- 0:02 one at a time, full frame, and something happens to each -->\n" + pic(2.5, 4.5, one, RANGE[0][2], "slide") + pic(4.5, 6.5, two, RANGE[2][2], "slide") + pic(6.5, 8.5, three, RANGE[3][2], "slide") + pic(8.5, 11.5, four, RANGE[4][2], "slide", "--mv:none")
             + deal(11, 15, last, "#fbe3c8", "Sprig", "From $9,<br>pot included.", "Shop the five", 13.5, btn="#2f7d4f") + "".join(snd(12 + i * .5, "pop") for i in range(3)))
 
@@ -363,7 +362,7 @@ def versus_ad():
             + "\n  <!-- 0:00 the two of them, face to face -->\n" + pic(0, 3.5, duel, "#8fdcc4", extra="--to:1.05") + hook("3 miles, 5 pm", 3.25, (84, 172), (60, 290))
             + "\n  <!-- 0:03 round one, both at once -->\n" + pic(3.5, 9, race, "#4b5063", "up", "--to:1.03") + "\n  <!-- 0:09 round two, the one it loses -->\n" + pic(9, 13, weather, "#5b6b95", "up", "--to:1.04")
             + "\n  <!-- 0:13 round three: the stack is the number -->\n" + pic(13, 18, money, "#bfe6df", "up", "--to:1.02") + "\n  <!-- the score, over all three -->\n" + score
-            + "\n  <!-- 0:18 the winner gets the whole frame -->\n" + pic(18, 21.5, win, SKY, "up", "--to:1.04") + party
+            + "\n  <!-- 0:18 the winner gets the whole frame -->\n" + pic(18, 21, win, SKY, "up", "--to:1.04") + party
             + deal(21, 25, last, "#8fdcc4", "Zip", "Beat the<br>5 pm jam.", "Book a test ride", 23.5))
 
 
@@ -383,7 +382,7 @@ VERSUS_CSS = """
   .coin { animation: ytCoin .14s ease-out var(--in) both; } @keyframes ytCoin { from { opacity: 0; transform: translateY(-46px); } to { opacity: 1; transform: none; } }
   .lift { animation: ytLift var(--for) linear var(--in) both; } @keyframes ytLift { to { translate: 0 calc(var(--n) * -46px); } }
   .wheelie { transform-origin: 126px 540px; animation: ytWheelie calc(var(--land) - var(--in)) cubic-bezier(.4,0,.6,1) var(--in) both; } @keyframes ytWheelie { 0%, 100% { transform: none; } 45%, 65% { transform: rotate(-34deg); } }
-  .conf { position: absolute; top: -40px; width: 20px; height: 34px; border-radius: 4px; animation: ytConf 2.4s cubic-bezier(.3,.2,.7,1) calc(var(--in) + var(--wait)) both; } @keyframes ytConf { from { visibility: visible; transform: none; } to { visibility: hidden; transform: translate(var(--x), 1.15 * var(--fall, 1080px)) rotate(var(--turn)); } }
+  .conf { position: absolute; top: -40px; width: 20px; height: 34px; border-radius: 4px; animation: ytConf 2.4s cubic-bezier(.3,.2,.7,1) calc(var(--in) + var(--wait)) both; } @keyframes ytConf { from { visibility: visible; transform: none; } to { visibility: hidden; transform: translate(var(--x), calc(1.15 * var(--fall, 1080px))) rotate(var(--turn)); } }
   .party { position: absolute; inset: 0; z-index: 3; animation: ytOff .01s linear 21.5s forwards; } .tall .party { --fall: 1920px; }
   /* who's ahead, a dot for each round won, and what this round is about */
   .score { position: absolute; z-index: 5; right: 64px; top: 48px; width: 1010px; height: 116px; border-radius: 58px; padding: 0 30px; background: #fff; box-shadow: 0 12px 34px rgba(10,10,20,.25); display: flex; align-items: center; gap: 24px; animation: ytOn .01s linear var(--in) both, ytSet .42s var(--e-spring) var(--in) both, ytOff .01s linear var(--out) forwards; }
@@ -451,7 +450,7 @@ def results_ad():
             + "\n  <!-- 0:00 the first try, and what it's of -->\n" + pic(0, 3, hello, "#cfe0f5", extra="--to:1.06; --at:60% 50%") + hook("day 1", 2.75, (84, 172), (60, 290))
             + "\n  <!-- 0:03 day 1 and day 10, each drawn as you watch, the lesson beside it -->\n" + pic(3, 7, one, "#b98a5e", "up", "--to:1.06; --at:55% 45%") + pic(7, 10.5, ten, "#b98a5e", "up", "--to:1.05; --at:50% 40%")
             + "\n  <!-- 0:10 every day of it -->\n" + pic(10.5, 14.5, f'<div class="wallpaper2"></div>{wall}', "#cfe0f5", "up", "--mv:ytPull; --to:1.7; --at:20% 20%")
-            + "\n  <!-- 0:14 day 30 -->\n" + pic(14.5, 21.5, last_day, "#b98a5e", "up", "--to:1.05; --at:50% 40%")
+            + "\n  <!-- 0:14 day 30 -->\n" + pic(14.5, 21, last_day, "#b98a5e", "up", "--to:1.05; --at:50% 40%")
             + "\n  <!-- the day, all the way through -->\n" + days(count, 3.25, 20.75)
             + deal(21, 25, last, "#cfe0f5", "Sketchy", "Draw your cat<br>in 30 days.", "Start day 1", 23.5))
 
@@ -521,7 +520,7 @@ def delivery_ad():
     return (symbols(OWL) + brand("Hoot", 21)
             + "\n  <!-- 0:00 where it ends -->\n" + pic(0, 3, door, "#f2b28a", extra="--to:1.08; --at:55% 80%") + hook("ordered last night", 2.75, (84, 172), (60, 290))
             + "\n  <!-- 0:03 and the night it had, the parcel in every shot -->\n" + pic(3, 6.5, depot, "#3a3f78", "up", "--mv:none") + pic(6.5, 10.5, drive, "#141a40", "up", "--to:1.04") + pic(10.5, 14.5, fly, "#1f4f86", "up", v("--to:1.12; --at:70% 40%", "--mv:none")) + pic(14.5, 18, dawn, "#f7a072", "up", "--to:1.04")
-            + "\n  <!-- 0:18 the same door -->\n" + pic(18, 21.5, home, "#f2b28a", "up", "--to:1.1; --at:55% 78%")
+            + "\n  <!-- 0:18 the same door -->\n" + pic(18, 21, home, "#f2b28a", "up", "--to:1.1; --at:55% 78%")
             + "\n  <!-- the clock, from nine at night to seven in the morning -->\n" + clock
             + deal(21, 25, last, "#ffc9a3", "Hoot", "Order by 9.<br>There by 7.", "Send something", 23.5))
 

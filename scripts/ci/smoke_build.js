@@ -24,6 +24,7 @@ const { spawnSync } = require('child_process');
 
 const VIDEO = path.join(__dirname, '..', 'video');
 const { snapTempo, typeTimes, typeset, runActs, RUN_ACTS } = require(path.join(VIDEO, 'film'));
+const R = require(path.join(VIDEO, 'render'));
 const { chapterList } = require(path.join(VIDEO, 'compose'));
 const { closingLine } = require(path.join(VIDEO, 'edit'));
 const { buildSoundtrack } = require(path.join(VIDEO, 'soundtrack'));
@@ -202,7 +203,7 @@ bpm: 112
   },
 
   // a YouTube script: chapters, an end screen the last line plays over, and a thumbnail
-  youtube() {
+  async youtube() {
     const at0 = (...starts) => chapterList(starts.map(([start, chapter]) => ({ start, chapter })), 60);
     const good = at0([0.2, 'The result'], [12.7, 'Collect'], [20, ''], [30.1, 'Sort']);
     check('compose.js: chapters start at 0:00, on whole seconds', !good.notes.length && JSON.stringify(good.list.map((c) => c.at)) === '[0,12,30]', JSON.stringify(good));
@@ -240,6 +241,21 @@ bpm: 112
     const ads = wide.filter((f) => f.startsWith('ad-')).flatMap((f) => [f, twin(f)]);
     const lost = ads.filter((f) => !/id="logo"/.test(source(f)) || !/class="btn"/.test(source(f)) || !(Number(/data-duration="([\d.]+)"/.exec(source(f))[1]) <= 30));
     check('templates: every ad has a logo to swap, a button, and is 30 seconds or less', ads.length >= 12 && !lost.length, lost.join(', '));
+    // while a picture comes in, the one before it is still there under it
+    const browser = await R.launchBrowser(R.loadPlaywright().chromium);
+    const bare = [];
+    for (const f of wide.flatMap((w) => [w, twin(w)])) {
+      const { page } = await R.preparePage(browser, path.join(templates, f), {}, null);
+      const starts = await page.evaluate(() => [...document.querySelectorAll('.pic')].slice(1).map((el) => parseFloat(el.style.getPropertyValue('--in'))));
+      for (const t of starts) {
+        await R.seek(page, t + 0.1);
+        const seen = await page.evaluate(() => [...document.querySelectorAll('.pic')].filter((el) => getComputedStyle(el).visibility !== 'hidden').length);
+        if (seen < 2) bare.push(`${f} at ${t}s`);
+      }
+      await page.close();
+    }
+    await browser.close();
+    check('templates: a picture stays until the next one has covered it', !bare.length, bare.join(', '));
     const start = (name, edit) => {
       write(name, edit(source('youtube.html')).replace(/data-duration="\d+"/, 'data-duration="2"'));
       return said(tool('render.js', name, '--check'));
@@ -529,11 +545,13 @@ edit: ${edit}
 const wanted = process.argv.slice(2);
 const unknown = wanted.find((p) => !parts[p]);
 if (unknown) { console.error(`No part called "${unknown}": ${Object.keys(parts).join(', ')}.`); process.exit(2); }
-for (const name of wanted.length ? wanted : Object.keys(parts)) {
-  const began = Date.now();
-  try { parts[name](); } catch (e) { check(name, false, e.stack || e.message); }
-  console.log(`-- ${name}: ${((Date.now() - began) / 1000).toFixed(0)}s`);
-}
-fs.rmSync(tmp, { recursive: true, force: true });
-if (failed) { console.error(`${failed} check(s) failed.`); process.exit(1); }
-console.log('The page builders work.');
+(async () => {
+  for (const name of wanted.length ? wanted : Object.keys(parts)) {
+    const began = Date.now();
+    try { await parts[name](); } catch (e) { check(name, false, e.stack || e.message); }
+    console.log(`-- ${name}: ${((Date.now() - began) / 1000).toFixed(0)}s`);
+  }
+  fs.rmSync(tmp, { recursive: true, force: true });
+  if (failed) { console.error(`${failed} check(s) failed.`); process.exit(1); }
+  console.log('The page builders work.');
+})();
