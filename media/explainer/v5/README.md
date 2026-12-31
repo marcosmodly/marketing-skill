@@ -1,4 +1,7 @@
-# Explainer v5: the launch film
+# Explainer v5: the launch film in words
+
+[v6](../v6/README.md) has taken this one's place: the same idea, told in
+pictures.
 
 The plugin in 42 seconds, with nobody talking: a few big words at a time,
 cut on the beat against close-ups of what the skills really write. It's

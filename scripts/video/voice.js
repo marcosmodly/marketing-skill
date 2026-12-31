@@ -111,22 +111,23 @@ async function loadKokoro() {
     if (e.code !== 'ERR_MODULE_NOT_FOUND' && e.code !== 'MODULE_NOT_FOUND') throw e;
     fail('The free voice needs kokoro-js. From this folder (scripts/video) run, once:\n  npm install kokoro-js\n(about 600 MB, mostly the ONNX runtime it runs on).');
   }
-  return mod.KokoroTTS;
+  return mod;
 }
 
 // The voice list ships inside kokoro-js, so it's readable without loading the model.
 async function voiceList() {
-  const KokoroTTS = await loadKokoro();
+  const { KokoroTTS } = await loadKokoro();
   return new KokoroTTS(null, null).voices;
 }
 
 async function loadModel(quality) {
-  const KokoroTTS = await loadKokoro();
+  const { KokoroTTS, TextSplitterStream } = await loadKokoro();
   try {
-    return await KokoroTTS.from_pretrained(MODEL, { dtype: quality || 'q8', device: 'cpu' });
+    return Object.assign(await KokoroTTS.from_pretrained(MODEL, { dtype: quality || 'q8', device: 'cpu' }), { Text: TextSplitterStream });
   } catch (e) {
     fail(`Couldn't load the voice model (${e.message.split('\n')[0]}).\n` +
-      'The first run downloads it once (about 90 MB) from huggingface.co and caches it; check the connection, or that huggingface.co is allowed on this network.');
+      'The first run downloads it once (about 90 MB) from huggingface.co and caches it; check the connection, or that huggingface.co and the *.hf.co address it sends big files from are allowed on this network.' +
+      (process.env.HTTPS_PROXY || process.env.https_proxy ? '\nThis machine goes online through a proxy, which Node ignores unless it\'s told: put NODE_USE_ENV_PROXY=1 before the command (Node 22.21 or newer).' : ''));
   }
 }
 
@@ -138,7 +139,12 @@ async function speak(tts, text, voice, speed) {
   const chunks = [];
   const texts = [];
   let rate = 24000;
-  for await (const { text: said, audio } of tts.stream(text, { voice, speed })) {
+  // The text goes in closed: given a plain string, kokoro-js 1.2 waits for more of it after the last
+  // sentence it can see the end of, and Node, with nothing left to do, exits as if all went well.
+  const words = new tts.Text();
+  words.push(text);
+  words.close();
+  for await (const { text: said, audio } of tts.stream(words, { voice, speed })) {
     rate = audio.sampling_rate;
     chunks.push(audio.audio);
     texts.push(typeof said === 'string' ? said.trim() : null);
@@ -383,7 +389,8 @@ async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help || (!args.listVoices && !args.audition && !args.clone && !args.design && !args.preset && !args.presets && !args.positional.length)) {
     console.log(fs.readFileSync(__filename, 'utf8').split('*/')[0].replace(/^[\s\S]*?\/\*/, '').replace(/^ \* ?/gm, ''));
-    process.exit(args.help ? 0 : 2);
+    if (args.help) return;
+    process.exit(2);
   }
 
   if (args.clone) return clone(args);
@@ -456,7 +463,13 @@ async function main() {
 }
 
 if (require.main === module) {
-  main().catch((e) => {
+  let done = false;
+  process.on('exit', (code) => {
+    if (done || code) return;
+    console.error('Stopped before the voice was finished: whatever was speaking never answered.');
+    process.exitCode = 1;
+  });
+  main().then(() => { done = true; }, (e) => {
     console.error(e);
     process.exit(1);
   });

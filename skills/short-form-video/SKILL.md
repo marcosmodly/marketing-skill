@@ -1,6 +1,6 @@
 ---
 name: short-form-video
-description: "Writes and makes short videos for TikTok, Reels, and Shorts (or 16:9 for YouTube, Reddit, LinkedIn): a hook-first script, captions, hashtags, a posting time, and, if wanted, the rendered video. Use whenever someone wants a TikTok, Reel, Short, narrated launch or demo video, video script, or graphics on their video (lower thirds, callouts, kinetic text), even a quick 15-second one."
+description: "Writes and makes videos for TikTok, Reels, Shorts, and YouTube (16:9, with chapters and a thumbnail), and video ads. Use whenever someone wants a TikTok, Reel, Short, YouTube video, video ad, narrated launch or demo video, video script, or graphics on their video (lower thirds, callouts), even a quick one: a hook-first script, captions, a posting time, and, if wanted, the rendered video."
 allowed-tools: Read, Grep, Glob, WebSearch, WebFetch, Write, Bash
 ---
 
@@ -140,12 +140,20 @@ command below.
      use the general guidance.
    - Which platform(s) — default to all three (YouTube Shorts, Instagram
      Reels, TikTok) unless the user names only one or two. Where it's
-     posted decides the shape: 9:16 for those three; 16:9 (`format:
-     landscape`) for a regular YouTube video, Reddit, LinkedIn, X, a
-     website, or a README; both cuts from one script when it's going to
+     posted decides the shape: 9:16 for those three; `format: youtube`
+     (16:9, with chapters, a thumbnail, and an end screen) for a regular
+     YouTube video, following
+     `${CLAUDE_PLUGIN_ROOT}/references/youtube.md`; 16:9 (`format:
+     landscape`) for Reddit, LinkedIn, X, a website, or a README; both cuts from one script when it's going to
      both. For a 16:9 destination, write that platform's post (title,
      text, and its own rules; `community-post-generator` for Reddit and
      other communities) in place of the three packages in step 5.
+   - **An ad** (someone will pay to show it, or it's built to sell one
+     thing): read `${CLAUDE_PLUGIN_ROOT}/references/video-ads.md`, offer the
+     two templates there that fit best with a line on each, and make both
+     shapes, 16:9 and 9:16, unless the user names one place. Ask for the
+     logo, the product's pictures or screens, the offer, and what the
+     button should say.
    - Marketing video or everyday post. A marketing video sells or explains
      something (an ad, an explainer, a how-to, a testimonial, a launch). An
      everyday post is the memeable, comment-driven content that fills most
@@ -414,7 +422,10 @@ command below.
      to the user in a short block. When one of its style recipes fits
      (cinematic photo montage, motion graphics, pixel art, minimalist ad,
      3D, or a mix with one primary style), start from its timed sequence.
-     Then give every beat one visual mode (the user's footage, a
+     **Pictures carry it:** with the words covered, the video should still
+     be about something, and a card with only words on it is the last
+     choice, at most two or three in a video. Then give every beat one
+     visual mode (the user's footage, a
      screenshot, a photo, a diagram or chart, a text card, or a pause),
      chosen by that file's decision steps, with the user's own material
      first and every picture passing its five-question test. Change the
@@ -571,7 +582,7 @@ Trigger on requests like:
 - "Make a product demo / a launch video with a voiceover for my app, plugin, or tool"
 - "Make it like this video" (with a video attached), "edit ours like theirs"
 - "Use our own mascot / character / avatar (here's the .glb)"
-- "Make a 16:9 version for YouTube / Reddit / LinkedIn"
+- "Make a YouTube video about..." / "a 16:9 version for YouTube / Reddit / LinkedIn"
 - "Add a lower third / an arrow / motion graphics / a HUD to my video"
 - "Make my demo / screen recording / explainer into a vertical short"
 - "We need something memeable / relatable for the feed this week"
@@ -599,6 +610,7 @@ for the others.
 |---|---|---|---|---|
 | YouTube Shorts | Title ≤100 characters; description ≤5,000 characters | 3–5, relevant — YouTube ignores *all* hashtags on a video if more than 15 are used | Under 60s traditional Shorts sweet spot; up to 3 min still Short-eligible if vertical | 9:16 |
 | Instagram Reels | Caption ≤2,200 characters (first line is what shows before "more" — write it as the hook) | 3–5 — Instagram has capped a post at 5 since December 2025 | Under 90s; past 3 min it isn't recommended to people who don't follow you | 9:16 |
+| YouTube (16:9) | Title ≤100 characters, the point in the first 60; description ≤5,000 characters, with the chapters | 0–3 | One to three minutes rendered here; longer when filmed | 16:9 |
 | TikTok | Caption ≤2,200 characters (what its posting API takes; the app may allow more) | 3–5, targeted — TikTok's own guidance de-emphasizes hashtag volume in favor of content/engagement signals; avoid stuffing generic tags like #fyp | No hard cap for this purpose; most-watched short-form still skews under 60s | 9:16 |
 
 These are commonly-cited current specs, not values this skill can verify

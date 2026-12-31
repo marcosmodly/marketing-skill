@@ -100,8 +100,8 @@ The table above found that Claude often answers on its own instead of
 using the skill, and whatever a skill adds only counts when it fires.
 [`trigger-evals/`](../trigger-evals) measures that alone: requests run
 with the whole plugin loaded, so every skill competes for them. The run
-below had 23, against the plugin's 14 skills at the time; `launch-film`
-and its request came later and haven't been run.
+below had 23, against the plugin's 14 skills at the time; `launch-film`,
+its request, and the one for a YouTube video came later and haven't been run.
 
 - **18 should fire a skill**, at least one per skill: requests that look
   easy enough for Claude to answer by itself (the subreddit's rules

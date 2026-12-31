@@ -264,6 +264,10 @@ const parts = {
       const r = render('promo.html', 'promo.m4a', '--audio-only', '--handoff');
       const shots = r.status === 0 ? JSON.parse(fs.readFileSync(at('promo-timeline.json'), 'utf8')).shots : [];
       check('the list of edits has every shot of a template, each with a name', shots.length === settings.cuts.length + 1 && shots.every((s) => s.name) && settings.cuts.every((t, i) => Math.abs(shots[i + 1].start - t) < 0.02), `${JSON.stringify(shots)} ${settings.cuts} ${r.stderr}`);
+      fs.copyFileSync(path.join(VIDEO, 'templates', 'ad-versus-tall.html'), at('ad.html'));
+      const ad = render('ad.html', 'ad.m4a', '--audio-only', '--handoff');
+      const pictures = ad.status === 0 ? JSON.parse(fs.readFileSync(at('ad-timeline.json'), 'utf8')).shots : [];
+      check('and every full-frame picture of an ad, by what the page says it is', pictures.map((p) => p.start).join() === '0,3.5,9,13,18,21' && pictures[1].name === 'round one, both at once', `${JSON.stringify(pictures)} ${said(ad)}`);
     } finally {
       await browser.close();
     }

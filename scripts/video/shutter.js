@@ -18,6 +18,7 @@ const { everyFrame } = require('./footage');
 const OPEN = 0.5; // how much of the frame the shutter is open: 0.5 is film's 180 degrees
 const STILL = 4; // pixels: a slower drift than this stays sharp, as it would to the eye
 const MOST = 40; // exposures in one frame
+const MOST_DRAWN = 9; // the same, when each one is a 3D scene drawn over again
 
 // How many exposures a movement of `far` pixels takes to read as a smear and not as ghosts: about
 // three pixels apart while the eye can still follow it, wider as it gets too fast to.
@@ -77,8 +78,10 @@ async function exposures(page, t, fps) {
     }
     return far;
   }, { t, open, edges: edgesOf.toString() });
-  if (far < STILL) return [t];
-  const n = count(far);
+  // a page that draws itself (window.renderFrame) says how far its own picture moves
+  const drawn = await page.evaluate(({ t, open }) => (typeof window.frameTravel === 'function' ? window.frameTravel(t, t + open) : 0), { t, open });
+  if (Math.max(far, drawn) < STILL) return [t];
+  const n = drawn > far ? Math.min(MOST_DRAWN, Math.max(2, Math.ceil(drawn / 7))) : count(far);
   const times = Array.from({ length: n }, (_, i) => t + open * i / n);
   // which of the big things are in view at each exposure; if that changes, there's a cut in here
   const shots = await page.evaluate((times) => {

@@ -1,8 +1,8 @@
 # Pick a template
 
-A 32-second vertical film (1080x1920) for TikTok, Reels, and Shorts: say what
-the video is for, and see an ad, a how-to, a skit, a quiz, and a cartoon, each
-one a real moment of a template in
+A 31-second vertical film (1080x1920) for TikTok, Reels, and Shorts: one line
+goes into a machine, and an ad, a how-to, a skit, a quiz, and a game come out.
+Then each one plays, a real moment of a template in
 [`scripts/video/templates/`](../../../scripts/video/templates/). No voiceover.
 Made with the [`launch-film`](../../../skills/launch-film/SKILL.md) skill.
 
@@ -10,6 +10,7 @@ Made with the [`launch-film`](../../../skills/launch-film/SKILL.md) skill.
   the main README.
 - `shots.md`: the whole edit, a line a shot. `shots.html` is the page
   `film.js` wrote from it: edit the list, not the page.
+- `pictures/`: a frame of each clip, for the machine to make.
 - `clips.js`: films the template moments into `assets/` (they're not in the
   repo). `shots/shelf.html` also plays the ones `../v5/wall.js` films.
 

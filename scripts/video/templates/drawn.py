@@ -51,11 +51,13 @@ const timeline = [...document.querySelectorAll('.shot')]
   .map((el) => ({ el, type: el.dataset.shot, in: seconds(getComputedStyle(el).getPropertyValue('--in')) || 0 }))
   .sort((a, b) => a.in - b.in);
 timeline.forEach((s, i) => {
-  s.dur = Math.max(0.1, (timeline[i + 1] ? timeline[i + 1].in : total) - s.in);
+  s.dur = parseFloat(s.el.dataset.len) || Math.max(0.1, (timeline[i + 1] ? timeline[i + 1].in : total) - s.in); // (data-len: something else follows it)
   s.first = s.in <= 0.001; // on screen at frame 0, the cover: shown settled, without an entrance
 });
 let ready = false;
+const before = window.renderReady; // whatever else the page waits for (its type being set)
 window.renderReady = (async () => {
+  await before;
   const problems = [];
   for (const s of timeline) {
     if (!SHOTS[s.type]) { problems.push(`unknown shot "${s.type}" (known: ${Object.keys(SHOTS).join(', ')})`); continue; }
@@ -74,7 +76,13 @@ window.renderFrame = (t) => {
   let i = 0;
   while (i + 1 < timeline.length && timeline[i + 1].in <= t + 1e-6) i++;
   document.body.dataset.shot = String(i);
+  if (timeline[i].el.dataset.len && (t < timeline[i].in - 0.01 || t > timeline[i].in + timeline[i].dur + 0.01)) return; // covered by another kind of shot
   if (timeline[i].view) draw(timeline[i].view, Math.max(0, t - timeline[i].in), timeline[i]);
+};
+// How far the picture moves between two times, in pixels, for render.js's motion blur (shutter.js).
+window.frameTravel = (a, b) => {
+  const s = ready && [...timeline].reverse().find((x) => x.in <= a + 1e-6);
+  return s && s.view && s.view.travel && b <= s.in + s.dur ? s.view.travel(a - s.in, b - s.in) : 0;
 };
 // Opened in a browser rather than rendered (render.js drives the page through WebDriver), it
 // plays in real time alongside the CSS animations.

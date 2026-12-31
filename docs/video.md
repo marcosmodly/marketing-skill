@@ -3,8 +3,9 @@
 How `short-form-video` makes the actual video: with a connected
 image/video tool, or rendered on your machine for free. The renderer is
 the main path: templates for marketing and everyday posts, narrated
-videos with captions synced to the voice (`compose.js`), launch films
-nobody speaks in (`film.js`), 3D and pixel-art animation narrated the same
+videos with captions synced to the voice (`compose.js`), YouTube videos
+with chapters, a thumbnail, and an end screen, launch films nobody
+speaks in (`film.js`), 3D and pixel-art animation narrated the same
 way, your own filmed takes (`cut.js`), and the brand's look and sound on
 every one.
 
@@ -179,6 +180,8 @@ node compose.js script.md                                 # a narrated video pag
 node compose.js script.md --style 3d                      # the same, drawn as 3D scenes (or --style pixel, as pixel art)
 node compose.js script.md --retake 3                      # after an edit: the rest keeps its takes and pictures, line 3 is read again
 node film.js shots.md                                     # a launch film's page from a shot list; --list prints the timeline first
+node compose.js script.md --format youtube                # 16:9 for YouTube: chapters, an end screen, and a thumbnail
+node thumbnail.js video.mp4@12.5 "One hour" thumb.jpg     # a YouTube thumbnail from a picture or a frame of a video
 node montage.js inspect clips/ --slug maple              # copy a client's clips or photos in: metadata stripped, contact sheet
 node montage.js frames assets/maple-02.mp4 --every 1     # a clip's frame every second with its time, and when its sound is loud
 node montage.js state/videos/2026-10-21-maple.md         # a montage page from them: clip moments, moves, beat-synced cuts, labels, end card
@@ -497,7 +500,7 @@ which checks hooks before anything renders.
 ### Templates by video type
 
 `short-form-video` picks a type from
-[`references/video-types.md`](../references/video-types.md), a catalog of 24
+[`references/video-types.md`](../references/video-types.md), a catalog of 25
 marketing video types with the beats for each, how it gets made, and what
 background and sound suit it. It then starts from the matching template
 in `scripts/video/templates/`:
@@ -510,12 +513,64 @@ in `scripts/video/templates/`:
 | `faq.html` | 18s | FAQ replies to a comment, myth vs fact | mallets |
 | `announcement.html` | 18s | Launches, plus event, webinar, and live-stream promos | strings |
 | `team.html` | 18s | Meet the team, the people side of a company profile | soul |
+| `ad-*-wide.html`, `ad-*-tall.html` | 6s, 15s, 25s | Ads told in pictures, each in 16:9 and 9:16: [six of them, below](#ads-in-169-and-916) | percussion, strings, mallets, jazz |
+| `youtube.html` | 50s | A YouTube video, 16:9: a cold open on the result, chapters, an end screen with places for two videos and Subscribe, each scene a drawn picture | mallets |
+| `youtube-tall.html` | 44s | The same video for Shorts, 9:16: no end screen, since Shorts have none, and it ends where it starts, so it loops | mallets |
 | `narrated.html` | per script | A voiceover over one background per line, with captions synced to the voice: explainers, tips, text-led brand stories (built by `compose.js`) | the identity, energy −1 |
 | `3d.html` | per script | The same, over 3D scenes in the brand's colors: explainers, launches, a product reveal with your screenshot (`compose.js`, `style: 3d`) | the identity, energy −1 |
 | `pixel.html` | per script | The same, over pixel-art game scenes with a dialog box for captions: playful explainers, tips, brand stories (`compose.js`, `style: pixel`) | `chiptune` |
 | `montage.html` | per script | A client's own clips or photos (a home, a product, a shop, an event), each clip at its best moment and each photo moving, cut on the beat, with labels, a clip's own sound or a voiceover, price and specs, and a contact end card (built by `montage.js`, for `clip-montage` and `montage-video`) | the client's identity |
 
 The skill swaps each template's default sound for your sonic identity.
+
+### Ads, in 16:9 and 9:16
+
+Six ads, each laid out twice: `ad-NAME-wide.html` for YouTube, a website, or a
+TV, and `ad-NAME-tall.html` for Shorts, TikTok, and Reels. The tall one has
+its own framing, not a crop of the wide one.
+
+![The six ad templates, each in 16:9 and 9:16](gallery/ads.jpg)
+
+| Template | Length | What happens |
+|---|---|---|
+| `ad-proof` | 6s | A travel mug is tipped over a worried laptop, three times. Nothing comes out |
+| `ad-app` | 15s | One tap on a phone, into the screen as a grey photo turns to sunset, and back out to a wall of them |
+| `ad-range` | 15s | Five plants with their prices, then a small joke for each: left in the dark, met by a balloon, pushed by a cat |
+| `ad-versus` | 25s | An e-bike against the drive to work: rush hour, rain (it loses that one), and what each costs, in coins |
+| `ad-results` | 25s | A drawing course: the same cat drawn on day 1, on day 10, and on day 30, with the lesson beside it |
+| `ad-delivery` | 25s | One parcel through the night, by claw, van, plane, and bike, with a clock running, to the door it started at |
+
+All six have your logo and name on screen from the first frame, no more than a
+few words over any picture, and a last card with one line and one button. The
+logo and the product are drawn once near the top of the page, so you swap each
+in one place. The brands and prices in them are made up; the skill replaces
+them with yours, and shows only tests, prices, and results that are real.
+[`references/video-ads.md`](../references/video-ads.md) says which to pick and
+how long an ad can be in each place.
+
+**What they're modeled on.** Fifteen videos from brands' own TikTok pages,
+timed cut by cut. These are the ones with over a million plays, by TikTok's own
+count in December 2026 (a count can include plays the brand paid for):
+
+| Ad | Plays | Length | What it does |
+|---|---|---|---|
+| [Red Bull, one pro against 70 runners](https://www.tiktok.com/@redbull/video/7584761154879245590) | 52.6M | 49s, 11 cuts | A count on screen all the way through |
+| [Sephora, a day in the store](https://www.tiktok.com/@sephora/video/7700954458234113294) | 20.0M | 54s, 22 cuts | A story with the name on everything in it |
+| [Nothing, headphones put to an absurd test](https://www.tiktok.com/@nothing/video/7709112726123220226) | 19.5M | 45s, 10 cuts | No words at all |
+| [Nothing, one plug, again and again](https://www.tiktok.com/@nothing/video/7546600788949404951) | 9.1M | 31s, 3 cuts | One test, repeated, the phone filling the first frame |
+| [Target, last-minute gifts](https://www.tiktok.com/@target/video/7722180183331065102) | 8.8M | 30s, 12 cuts | Four things picked, prices said, all wrapped at the end |
+| [DoorDash, chicken](https://www.tiktok.com/@doordash/video/7637317086674521374) | 7.9M | 9s, 6 cuts | Things pop up on the beat, then the food fills the frame |
+| [Canva, let him cook](https://www.tiktok.com/@canva/video/7717676169948450068) | 5.7M | 11s, no cuts | One slow move from a room to the phone in it |
+| [Canva, a perfume](https://www.tiktok.com/@canva/video/7717675031559441685) | 5.4M | 30s, 25 cuts | The tool's screen cut against the real thing |
+| [Target, care packages](https://www.tiktok.com/@target/video/7721805129376140557) | 4.0M | 30s, 16 cuts | A new picture every two seconds |
+| [Samsung, 100x zoom](https://www.tiktok.com/@samsungus/video/7688384724808584479) | 2.4M | 15s, 7 cuts | Phone, feature filling the frame, phone, a wall of pictures, the name |
+| [Aldi, a price match as a boxing match](https://www.tiktok.com/@aldiuk/video/7717955599425752342) | 1.6M | 50s, 23 cuts | A comparison, staged as a fight |
+| [Aldi, under £5](https://www.tiktok.com/@aldiuk/video/7724685006269877543) | 1.6M | 10s, no cuts | Everything on sale in one shot |
+| [DoorDash, the forgotten gifts](https://www.tiktok.com/@doordash/video/7720715274135129375) | 1.1M | 64s, 38 cuts | A small story, with the red bags all through the second half |
+
+What nearly all of them share: the product in the first frame, one idea for the whole ad,
+words only over a picture, and an ending on the product and its name. Only how
+they're built was copied, none of the footage, music, words, or characters.
 
 ### Templates for everyday posts
 
@@ -655,10 +710,10 @@ made this way, once vertical and once landscape, from one script.
 
 ### The launch film (no voiceover)
 
-A teaser nobody speaks in: a few words at a time set as big as the frame,
-cut against close-ups of your real product, on the beat. The
-[`launch-film`](../skills/launch-film/SKILL.md) skill writes a shot list
-with you, and `film.js` turns it into a film:
+A teaser nobody speaks in, told in pictures: a 3D scene that carries the
+story in one take, close-ups of your real product, and a few words, on the
+beat. The [`launch-film`](../skills/launch-film/SKILL.md) skill writes a
+shot list with you, and `film.js` turns it into a film:
 
 ```
 ---
@@ -667,17 +722,12 @@ format: landscape
 music: percussion
 bpm: 112.5
 ---
-1. You built it. [2]
-2. Now sell it. [2] [accent] [by: word]
-3. Posts. / Ads. / Emails. / Videos. [1]
-4. Or just ask. [3] [small] [quiet]
-5. [type: write this week's posts] [6] [hush]
-6. Research. [2] [fill] [in: slam]
-7. [screen: assets/brief.png focus=30,30 zoom=1.6 tilt=8,-16,3] [3]
-8. [screen: assets/brief.png focus=48,42 zoom=2.6] [mark: 30,40,34,5 @1] [3]
-9. Nothing posts | until you say yes. [4] [small] [hush]
-10. Sent. [2] [accent] [fill] [hit: big]
-11. Your marketing, asked for. [end] [10] [url: tidewater.example]
+1. [3d: run ask="write this week's posts" src=assets/post.jpg,assets/email.jpg,assets/ad.jpg]
+2. [screen: assets/calendar.png focus=30,30 zoom=1.6 tilt=8,-16,3] [4] [hit]
+3. [screen: assets/calendar.png focus=48,42 zoom=2.6] [click: 52,40 @1] [3]
+4. The newsletter. [screen: assets/editor.mp4 zoom=1.3] [5] [hit]
+5. Nothing posts | until you say yes. [4] [small] [hush]
+6. Your marketing, asked for. [end] [accent] [9] [hit: big] [url: tidewater.example]
 ```
 
 ```
@@ -688,19 +738,29 @@ node render.js state/videos/launch.html launch.mp4 --part 8.5-12   # only that s
 node render.js state/videos/launch.html launch.mp4 --handoff       # and the cut list and sound for an editor
 ```
 
+- **A whole story with no words** (`[3d: run ...]`). Jobs pile up. Your line
+  gets typed. The cursor jumps out of the screen as a ball, and the camera
+  follows it through the pile and into a machine, which turns out your own
+  pictures. They fill the week, nothing moves until someone presses the
+  button, and a field of phones lights up. It's drawn in your accent color,
+  cues its own sound, and frames itself again for a phone. `stops=` picks the
+  parts you want, and `count=` how many things come out.
+- **Any other 3D scene** the same way: `[3d: hero src=assets/app.png]`.
 - **Lengths are in beats,** so every cut lands on the music, and the tempo
   is nudged to one whose beats fall exactly on frames.
-- **The type sizes itself.** Each line breaks where its words can be
-  biggest, and the framing changes from shot to shot (filling the frame,
-  along the foot, one small line, cropped off both sides), because a cut
-  between two pictures of the same size looks like a mistake.
+- **Words sit on their picture.** `The newsletter. [screen: ...]` puts the
+  name in the corner of the shot. A line on its own is set as big as it
+  fits, breaks where its words can be biggest, and is framed differently from
+  the shot before it.
 - **Your product up close:** a screenshot, a screen recording, or an HTML
   page, framed on the part that matters, tilted, with a slow camera move, a
   highlighter, or a pointer that clicks.
 - **The music is written to the cut.** It hits every word before the drop,
-  comes in on the first chapter, stops dead for `[hush]`, and lands its
+  comes in when the thing starts working, stops dead for `[hush]`, and lands its
   last hit where the end card appears.
-- **`--list` gives an editor's notes:** a line up too briefly to read,
+- **`--list` gives an editor's notes:** how much of the film is pictures
+  and how much is words, too many words (more than a third of it, or three
+  cards of them running), a line up too briefly to read,
   every shot the same length, two framings too alike, nothing that goes
   quiet, no ask.
 - **Fast moves blur** the way a camera's do, on every video, not only
@@ -709,10 +769,48 @@ node render.js state/videos/launch.html launch.mp4 --handoff       # and the cut
   cut, for Premiere, Resolve, or Avid), `out-timeline.json` (every cut,
   hit, and effect), and the music, effects, and voice as separate WAVs.
 
-The plugin's own [launch film](../media/explainer/v5/) is made this way,
-wide and vertical, from [one shot list](../media/explainer/v5/shots.md).
+The plugin's own [launch film](../media/explainer/v6/) is made this way,
+wide and vertical, from [one shot list](../media/explainer/v6/shots.md).
 Every tag is explained at the top of `scripts/video/film.js`. For a video
 someone narrates, use the product demo, next.
+
+### A YouTube video
+
+Send a script with `format: youtube` and it comes out 1920x1080 with what a
+YouTube video has around it:
+
+```
+---
+title: A month of posts in an hour
+format: youtube
+thumbnail: assets/calendar.png | *One* hour
+cta: The same thing for email
+end-screen: 10
+---
+1. This is a month of posts, and it took an hour. [chapter: The result] [bg: assets/calendar.mp4]
+2. Start by getting every idea out of your head. [chapter: Collect] [bg: sticky notes on a wall]
+3. Then sort them into three piles. [chapter: Sort] [bg: assets/sorting.mp4]
+4. Give each one a day. [chapter: Schedule] [bg: assets/dragging.mp4]
+5. That's it. Next, the same thing for email. [bg: assets/calendar.mp4]
+```
+
+- **The pictures carry it.** The subtitles are small, and nothing else the
+  voice says is written on screen.
+- **Chapters:** each name shows in the corner for a few seconds as it starts,
+  and the list to paste into the description is written next to the page as
+  `<page>.chapters.txt`. YouTube wants three or more, the first at 0:00, each
+  at least 10 seconds long, and `compose.js` says when yours won't count.
+- **An end screen** plays under the last line for 5 to 20 seconds, with places
+  for two videos and the Subscribe button. You add those in YouTube Studio
+  when you upload; a video file can't carry them.
+- **A thumbnail** (1280x720): one picture and up to four words, big enough for a
+  phone, with the corner where YouTube shows the length left clear.
+  `thumbnail.js` makes more to choose from.
+
+No script yet? `youtube.html` is a 50-second page to fill in, its scenes
+drawn instead of photographed, and `youtube-tall.html` is the same video for
+Shorts. How to plan one:
+[`references/youtube.md`](../references/youtube.md).
 
 ### The product demo (a launch video's look)
 
@@ -926,9 +1024,11 @@ draws its own frames defines `window.renderFrame(t)`, which the renderer
 calls with each frame's time (see `3d.html` and `pixel.html`). The
 templates are built from one shared base by `templates/build.py` (the
 everyday ones are defined in `templates/fyp.py`, and the drawn ones in
-`scene3d.py`, with the mascot in `mascot.py` and the product demo's
-screens in `demo.py`, and `pixel.py`); edit those and run `python3 build.py`
-rather than hand-editing 32 copies.
+`scene3d.py`, with the mascot in `mascot.py`, the product demo's screens
+in `demo.py`, and the launch film's one-take world in `world.py`, and
+`pixel.py`; the YouTube ones in `youtube.py`, and the ads in `ads.py`, with their
+drawings in `ad_art.py`); edit those and run `python3 build.py`
+rather than hand-editing 46 pages.
 
 The skill saves its pages and renders under `state/videos/`, with media in
 `state/videos/assets/`. Rendered MP4s and downloaded media are git-ignored;
