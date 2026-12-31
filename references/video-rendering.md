@@ -497,7 +497,9 @@ marketing templates (`promo`, `how-to`, `testimonial`, `faq`,
 `announcement`, `team`, `narrated`, which `compose.js` uses, and
 `montage`, which `montage.js` uses), 22
 everyday ones (`pov`, `tier-list`,
-`text-chat`, `storytime`, and the rest listed in `fyp-formats.md`), and the
+`text-chat`, `storytime`, and the rest listed in `fyp-formats.md`), six ads
+in two shapes each (`ad-proof-wide` and `ad-proof-tall`, and the rest in
+`video-ads.md`), `youtube` with `youtube-tall`, and the
 two drawn ones, `3d` and `pixel`, which are easiest made with `compose.js`
 and a style (above). Put any images the user supplied in
 `state/videos/assets/`.

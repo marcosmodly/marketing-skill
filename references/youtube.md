@@ -3,7 +3,8 @@
 For a video people sit and watch: a how-to, a build, an explainer, a demo.
 One to three minutes is what the renderer is good at; past that, film it and
 use this for the parts between. Shorts are vertical and follow
-`short-form-video`'s usual steps.
+`short-form-video`'s usual steps. An ad that runs before other people's videos
+is [`video-ads.md`](video-ads.md).
 
 ## Pictures first
 
@@ -37,7 +38,7 @@ read aloud, and asking for a subscribe before anything has been shown.
 ## Make it
 
 Start from `templates/youtube.html` (a page to fill in, its scenes drawn, no
-voice needed) or from a script, which is quicker and narrated:
+voice needed; `youtube-tall.html` is the same video laid out for Shorts) or from a script, which is quicker and narrated:
 
 ```
 ---

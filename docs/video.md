@@ -513,13 +513,63 @@ in `scripts/video/templates/`:
 | `faq.html` | 18s | FAQ replies to a comment, myth vs fact | mallets |
 | `announcement.html` | 18s | Launches, plus event, webinar, and live-stream promos | strings |
 | `team.html` | 18s | Meet the team, the people side of a company profile | soul |
+| `ad-*-wide.html`, `ad-*-tall.html` | 6s, 15s, 25s | Ads told in pictures, each in 16:9 and 9:16: [six of them, below](#ads-in-169-and-916) | percussion, strings, mallets, jazz |
 | `youtube.html` | 50s | A YouTube video, 16:9: a cold open on the result, chapters, an end screen with places for two videos and Subscribe, each scene a drawn picture | mallets |
+| `youtube-tall.html` | 44s | The same video for Shorts, 9:16: no end screen, since Shorts have none, and it ends where it starts, so it loops | mallets |
 | `narrated.html` | per script | A voiceover over one background per line, with captions synced to the voice: explainers, tips, text-led brand stories (built by `compose.js`) | the identity, energy −1 |
 | `3d.html` | per script | The same, over 3D scenes in the brand's colors: explainers, launches, a product reveal with your screenshot (`compose.js`, `style: 3d`) | the identity, energy −1 |
 | `pixel.html` | per script | The same, over pixel-art game scenes with a dialog box for captions: playful explainers, tips, brand stories (`compose.js`, `style: pixel`) | `chiptune` |
 | `montage.html` | per script | A client's own clips or photos (a home, a product, a shop, an event), each clip at its best moment and each photo moving, cut on the beat, with labels, a clip's own sound or a voiceover, price and specs, and a contact end card (built by `montage.js`, for `clip-montage` and `montage-video`) | the client's identity |
 
 The skill swaps each template's default sound for your sonic identity.
+
+### Ads, in 16:9 and 9:16
+
+Six ads, each laid out twice: `ad-NAME-wide.html` for YouTube, a website, or a
+TV, and `ad-NAME-tall.html` for Shorts, TikTok, and Reels. The tall one has
+its own framing, not a crop of the wide one.
+
+![The six ad templates, each in 16:9 and 9:16](gallery/ads.jpg)
+
+| Template | Length | What happens |
+|---|---|---|
+| `ad-proof` | 6s | A travel mug is tipped over a worried laptop, three times. Nothing comes out |
+| `ad-app` | 15s | One tap on a phone, into the screen as a grey photo turns to sunset, and back out to a wall of them |
+| `ad-range` | 15s | Five plants with their prices, then a small joke for each: left in the dark, met by a balloon, pushed by a cat |
+| `ad-versus` | 25s | An e-bike against the drive to work: rush hour, rain (it loses that one), and what each costs, in coins |
+| `ad-results` | 25s | A drawing course: the same cat drawn on day 1, on day 10, and on day 30, with the lesson beside it |
+| `ad-delivery` | 25s | One parcel through the night, by claw, van, plane, and bike, with a clock running, to the door it started at |
+
+All six have your logo and name on screen from the first frame, no more than a
+few words over any picture, and a last card with one line and one button. The
+logo and the product are drawn once near the top of the page, so you swap each
+in one place. The brands and prices in them are made up; the skill replaces
+them with yours, and shows only tests, prices, and results that are real.
+[`references/video-ads.md`](../references/video-ads.md) says which to pick and
+how long an ad can be in each place.
+
+**What they're modeled on.** Fifteen videos from brands' own TikTok pages,
+timed cut by cut. These are the ones with over a million plays, by TikTok's own
+count in December 2026 (a count can include plays the brand paid for):
+
+| Ad | Plays | Length | What it does |
+|---|---|---|---|
+| [Red Bull, one pro against 70 runners](https://www.tiktok.com/@redbull/video/7584761154879245590) | 52.6M | 49s, 11 cuts | A count on screen all the way through |
+| [Sephora, a day in the store](https://www.tiktok.com/@sephora/video/7700954458234113294) | 20.0M | 54s, 22 cuts | A story with the name on everything in it |
+| [Nothing, headphones put to an absurd test](https://www.tiktok.com/@nothing/video/7709112726123220226) | 19.5M | 45s, 10 cuts | No words at all |
+| [Nothing, one plug, again and again](https://www.tiktok.com/@nothing/video/7546600788949404951) | 9.1M | 31s, 3 cuts | One test, repeated, the phone filling the first frame |
+| [Target, last-minute gifts](https://www.tiktok.com/@target/video/7722180183331065102) | 8.8M | 30s, 12 cuts | Four things picked, prices said, all wrapped at the end |
+| [DoorDash, chicken](https://www.tiktok.com/@doordash/video/7637317086674521374) | 7.9M | 9s, 6 cuts | Things pop up on the beat, then the food fills the frame |
+| [Canva, let him cook](https://www.tiktok.com/@canva/video/7717676169948450068) | 5.7M | 11s, no cuts | One slow move from a room to the phone in it |
+| [Canva, a perfume](https://www.tiktok.com/@canva/video/7717675031559441685) | 5.4M | 30s, 25 cuts | The tool's screen cut against the real thing |
+| [Target, care packages](https://www.tiktok.com/@target/video/7721805129376140557) | 4.0M | 30s, 16 cuts | A new picture every two seconds |
+| [Samsung, 100x zoom](https://www.tiktok.com/@samsungus/video/7688384724808584479) | 2.4M | 15s, 7 cuts | Phone, feature filling the frame, phone, a wall of pictures, the name |
+| [Aldi, a price match as a boxing match](https://www.tiktok.com/@aldiuk/video/7717955599425752342) | 1.6M | 50s, 23 cuts | A comparison, staged as a fight |
+| [Aldi, under £5](https://www.tiktok.com/@aldiuk/video/7724685006269877543) | 1.6M | 10s, no cuts | Everything on sale in one shot |
+
+What nearly all of them share: the product in the first frame, one idea for the whole ad,
+words only over a picture, and an ending on the product and its name. Only how
+they're built was copied, none of the footage, music, words, or characters.
 
 ### Templates for everyday posts
 
@@ -757,7 +807,8 @@ end-screen: 10
   `thumbnail.js` makes more to choose from.
 
 No script yet? `youtube.html` is a 50-second page to fill in, its scenes
-drawn instead of photographed. How to plan one:
+drawn instead of photographed, and `youtube-tall.html` is the same video for
+Shorts. How to plan one:
 [`references/youtube.md`](../references/youtube.md).
 
 ### The product demo (a launch video's look)
@@ -974,8 +1025,9 @@ templates are built from one shared base by `templates/build.py` (the
 everyday ones are defined in `templates/fyp.py`, and the drawn ones in
 `scene3d.py`, with the mascot in `mascot.py`, the product demo's screens
 in `demo.py`, and the launch film's one-take world in `world.py`, and
-`pixel.py`; the YouTube one in `youtube.py`); edit those and run `python3 build.py`
-rather than hand-editing 33 copies.
+`pixel.py`; the YouTube ones in `youtube.py`, and the ads in `ads.py`, with their
+drawings in `ad_art.py`); edit those and run `python3 build.py`
+rather than hand-editing 46 pages.
 
 The skill saves its pages and renders under `state/videos/`, with media in
 `state/videos/assets/`. Rendered MP4s and downloaded media are git-ignored;

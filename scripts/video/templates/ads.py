@@ -24,7 +24,6 @@ def v(wide, tall):
 # the parts of the YouTube template's CSS these use: a picture that fills the frame, and its slow move
 KIT_CSS = PIC_CSS[:PIC_CSS.index("  /* the hook sits on the picture")] + """
   @keyframes ytOn { from { visibility: hidden; } to { visibility: visible; } }
-  .pic.now { animation: ytOff .01s linear var(--out) forwards; }  /* there from the first frame, which is the cover */
   .cam { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
   .pic u, .snd { position: absolute; width: 1px; height: 1px; }  /* a sound with nothing of its own to see */
   /* one move of the camera, or of a thing: from where it is to --x/--y, --z times the size, turned by --a */

@@ -89,6 +89,10 @@ Trigger on requests like:
 - "Google ad headlines for..."
 - "A/B test copy for our LinkedIn ad"
 
+When the ad itself is a video ("make a 15 second YouTube ad"), the video is
+`short-form-video`'s, which has six ad templates in 16:9 and 9:16; write the
+text around it here if they want that too.
+
 ## Platform constraints
 
 > These are commonly-cited platform guidelines, not values this skill can

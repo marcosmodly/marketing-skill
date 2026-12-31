@@ -18,17 +18,29 @@ Skills that read "our changelog" for source material read this file too.
   phones lights up. It's drawn in your brand's color, needs no 3D software or
   paid tool, brings its own sound, and works wide and vertical. Pick the
   parts you want, or cut to any other scene of the 3D template the same way.
+- **Six video ads, each in 16:9 and 9:16.** A product put to the test (6
+  seconds), an app at work and a range with its prices (15 seconds), yours
+  against the old way, day 1 to day 30, and one order followed to the door
+  (25 seconds). We timed brands' own videos with up to 53 million plays first
+  and built these the same way: your logo from the first frame, one idea told in
+  pictures, and one button at the end. Each shape has its own framing, so the
+  tall one isn't a crop. Ask for "a 15 second YouTube ad for our app, and a
+  vertical one". Which to pick, and how long an ad can be in each place, is in
+  `references/video-ads.md`.
 - **YouTube videos, 16:9.** Start from a new template (`youtube.html`), or send
   a script with `format: youtube`, and get a picture for every line with small
   subtitles, chapters with the list to paste into the description, an end
   screen with places for two videos and Subscribe, and a thumbnail.
   `compose.js` says when YouTube wouldn't accept the chapters. How to plan
-  one is in `references/youtube.md`.
+  one is in `references/youtube.md`. `youtube-tall.html` is the same video for
+  Shorts, and it loops.
 - **`thumbnail.js`** makes a YouTube thumbnail from a picture or from a frame of
   a video, with up to four words on it.
 - **Our own launch film is new**, 29 seconds in pictures, wide and vertical
   (`media/explainer/v6/`), and the other three films in the README are cut
   again, with pictures where most of the words were.
+- `render.js --check` says when a video's first picture isn't on its first
+  frame, which is the cover people see before they press play.
 - Motion blur works on the 3D scenes, so a fast camera move looks filmed.
 - The videos under "See it" in the README play on the page, without sound.
   GitHub doesn't play video files from a repository, so each used to open a

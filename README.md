@@ -34,7 +34,7 @@
 </p>
 
 <p align="center">
-  <a href="#see-it"><img src="media/explainer/v5/poster.jpg" width="820" alt="The plugin's 42-second launch film: the words 'You built it.' filling the frame, a wall of the plugin's video templates, a competitor brief with the line that matters highlighted, and the word 'Sent.' on orange"></a>
+  <a href="#see-it"><img src="media/explainer/v6/poster.jpg" width="820" alt="A frame of the plugin's 29-second launch film, drawn in 3D"></a>
 </p>
 
 Competitor research, social media content calendars, LinkedIn and X posts,
@@ -113,16 +113,24 @@ waves, points at your product, holds up your app, and dances. Or bring your
 own character as a rigged 3D model (`.glb`). Made from
 [this shot list](media/explainer/presenter/shots.md).
 
-33 video templates, rendered on your machine with music written in your
+39 video templates, rendered on your machine with music written in your
 brand's own sound. Each frame below is one template, mid-video:
+
+**Ads**, each made twice: 16:9 for YouTube, and 9:16 for Shorts, TikTok, and
+Reels. Your logo from the first frame, one idea told in pictures, and one
+button at the end, in 6, 15, or 25 seconds. Built the way
+[brand ads with millions of plays](docs/video.md#ads-in-169-and-916) are.
+
+![The six ad templates, each in 16:9 and 9:16](docs/gallery/ads.jpg)
 
 **Marketing videos** (ads, demos, narrated explainers, testimonials, FAQs, launches, team)
 
 ![Marketing templates](docs/gallery/marketing.jpg)
 
-**YouTube**, 16:9: a cold open on the result, chapters, and an end screen
+**YouTube**: 16:9 with a cold open on the result, chapters, and an end
+screen, and a 9:16 one for Shorts that loops
 
-![The YouTube template](docs/gallery/youtube.jpg)
+![The YouTube templates, 16:9 and 9:16](docs/gallery/youtube.jpg)
 
 **Everyday posts**: meme captions, comment bait, skits, and stories
 
@@ -401,6 +409,9 @@ it.
 `short-form-video` writes the script, captions, hashtags, and posting
 times for TikTok, Reels, and Shorts, and, if you want, makes the video:
 
+- **An ad:** six templates, each in 16:9 and 9:16: a test, an app at work, a
+  range with prices, yours against the old way, day 1 to day 30, and one
+  order followed to the door.
 - **From a template:** marketing videos and 22 everyday formats (above),
   rewritten for your product and brand voice, over stock or AI
   backgrounds.
@@ -425,7 +436,7 @@ times for TikTok, Reels, and Shorts, and, if you want, makes the video:
   and small subtitles instead of words all over it, chapters with the list to
   paste into the description, an end screen with places for two videos and
   Subscribe, and a thumbnail (`thumbnail.js`). Narrated from a script, or
-  filled in from the `youtube.html` template.
+  filled in from the `youtube.html` template (`youtube-tall.html` for Shorts).
 - **A launch film** (`launch-film`): no voiceover, told in pictures. A 3D
   scene in your colors carries the story in one take and makes your own
   pictures, then your product up close, on the beat, with a few words, from
@@ -513,6 +524,8 @@ The bold look, and putting your app on the screen in a photo of you:
 A launch film with no voiceover ("make a 30 second launch film for our
 app, here are three screenshots"):
 [The launch film](docs/video.md#the-launch-film-no-voiceover).
+An ad ("make a 15 second YouTube ad for our app, and a vertical one"):
+[Ads, in 16:9 and 9:16](docs/video.md#ads-in-169-and-916).
 A YouTube video ("make a two minute YouTube video on how to plan a month of
 posts"): [A YouTube video](docs/video.md#a-youtube-video).
 A narrated launch video of your app or tool, its screens instead of a
@@ -693,6 +706,7 @@ references/
   realistic-video.md     # generated shots and avatars that sit next to real footage, and when not to use them
   fyp-formats.md         # 22 everyday / FYP formats: why each works, beats, copy at two tones, weekly mix and rotation
   montage-guide.md       # clip-montage's and montage-video's shot order, filming tips, moves, music by mood, and wording rules
+  video-ads.md           # video ads: which template, lengths by place, what ads with millions of plays share, and what has to be true
   youtube.md             # a YouTube video: its shape, chapters, end screen, thumbnail, and what to hand over
   short-form-video-example.md  # a worked example of short-form-video's output
 docs/                    # the longer guides: video, publishing, community posts, outreach, the template gallery, and results.md (the plugin's own numbers)
@@ -749,7 +763,7 @@ scripts/
     onbeat.py            # puts a page's cuts and sounds on its music's beat, after you've changed its scenes
     reference.js         # how a reference video is edited (cuts, pacing, palette, tempo, stops), and a plan or a shot list to match it
     gallery.js           # rebuilds the template gallery in docs/gallery
-    templates/           # 8 marketing + 22 everyday + YouTube + 3D (the mascot: templates/mascot.py; the product demo's screens: templates/demo.py; the launch film's one take: templates/world.py) and pixel-art starting pages, built by templates/build.py
+    templates/           # 8 marketing + 6 ads + 22 everyday + YouTube + 3D (the mascot: templates/mascot.py; the product demo's screens: templates/demo.py; the launch film's one take: templates/world.py; the ads: templates/ads.py) and pixel-art starting pages, built by templates/build.py
 ```
 
 ## Share what you made

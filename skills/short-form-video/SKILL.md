@@ -1,6 +1,6 @@
 ---
 name: short-form-video
-description: "Writes and makes videos for TikTok, Reels, Shorts, and YouTube (16:9, with chapters, a thumbnail, and an end screen). Use whenever someone wants a TikTok, Reel, Short, YouTube video, narrated launch or demo video, video script, or graphics on their video (lower thirds, callouts, kinetic text), even a quick one: a hook-first script, captions, a posting time, and, if wanted, the rendered video."
+description: "Writes and makes videos for TikTok, Reels, Shorts, and YouTube (16:9, with chapters and a thumbnail), and video ads. Use whenever someone wants a TikTok, Reel, Short, YouTube video, video ad, narrated launch or demo video, video script, or graphics on their video (lower thirds, callouts), even a quick one: a hook-first script, captions, a posting time, and, if wanted, the rendered video."
 allowed-tools: Read, Grep, Glob, WebSearch, WebFetch, Write, Bash
 ---
 
@@ -148,6 +148,12 @@ command below.
      both. For a 16:9 destination, write that platform's post (title,
      text, and its own rules; `community-post-generator` for Reddit and
      other communities) in place of the three packages in step 5.
+   - **An ad** (someone will pay to show it, or it's built to sell one
+     thing): read `${CLAUDE_PLUGIN_ROOT}/references/video-ads.md`, offer the
+     two templates there that fit best with a line on each, and make both
+     shapes, 16:9 and 9:16, unless the user names one place. Ask for the
+     logo, the product's pictures or screens, the offer, and what the
+     button should say.
    - Marketing video or everyday post. A marketing video sells or explains
      something (an ad, an explainer, a how-to, a testimonial, a launch). An
      everyday post is the memeable, comment-driven content that fills most

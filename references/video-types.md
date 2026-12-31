@@ -65,8 +65,8 @@ and has to work with the sound off.
 
 ### Ad (paid or organic promo)
 - **Goal:** awareness to conversion; the format most likely to be run as a paid ad.
-- **Made by:** Render (`promo.html`), or Generate for footage-style shots.
-- **Beats:** pain or bold claim → the product as the fix → one proof point → offer → CTA. Show the brand in the first 3 seconds, since many viewers never reach the end.
+- **Made by:** Render, from six ads told in pictures, each in 16:9 and 9:16: `ad-proof` (6s), `ad-app` and `ad-range` (15s), `ad-versus`, `ad-results`, and `ad-delivery` (25s). Which to pick, and how long an ad can be where: [`video-ads.md`](video-ads.md). `promo.html` when words have to carry it; Generate for footage-style shots.
+- **Beats:** the product in use or in trouble, from the first frame → one idea shown, not said → the product, its name, one line, and one button. The brand is on screen the whole time, since many viewers never reach the end.
 
 ### Brand / company profile
 - **Goal:** awareness; who you are, what you believe, what makes you different.
@@ -145,7 +145,7 @@ and has to work with the sound off.
 
 ### YouTube video (16:9)
 - **Goal:** being found and watched to the end: a how-to, a build, an explainer, a demo.
-- **Made by:** Render (`youtube.html`, or a script with `format: youtube`), or Film. With chapters, a thumbnail, and an end screen: [`youtube.md`](youtube.md).
+- **Made by:** Render (`youtube.html`, or a script with `format: youtube`; `youtube-tall.html` for the Shorts cut), or Film. With chapters, a thumbnail, and an end screen: [`youtube.md`](youtube.md).
 - **Beats:** the finished result in the first second → three to five chapters, each ending on something done → the result again → what to watch next, over the end screen.
 
 ### Interview / expert Q&A
@@ -224,7 +224,8 @@ project's sonic identity in `brand-voice.md` (see `sound-guide.md`).
 
 | Type | Background | Sound |
 |---|---|---|
-| Ad, brand profile, explainer, educational, presentation | A setting or mood that fits each beat; clips for energy | The identity |
+| Ad (`ad-*`) | None: every shot is a picture of the product at work, drawn or the user's own | `percussion`, `strings`, `mallets`, or the identity |
+| Ad from `promo.html`, brand profile, explainer, educational, presentation | A setting or mood that fits each beat; clips for energy | The identity |
 | Narrated (any type told as a voiceover) | One setting per line, the same light and palette throughout | The identity, one energy step lower under the voice |
 | Animated in 3D | A shot per line from `3d.html`, lit in the accent color; the user's screenshot on the phone, their logo on the coin | The identity, one energy step lower under the voice |
 | Animated in pixel art | A shot per line from `pixel.html`: the problem as a boss, the payoff as coins or a level up | `chiptune`, in the identity's key and hook |
