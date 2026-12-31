@@ -13,7 +13,7 @@ const http = require('http');
 const { execFile } = require('child_process');
 
 const VOICE = path.join(__dirname, '..', 'video', 'voice.js');
-const { wav, decodeWav, splitSentences, voiceboxProfile } = require(VOICE);
+const { wav, decodeWav, speak, splitSentences, voiceboxProfile } = require(VOICE);
 
 let failed = 0;
 function check(name, ok, detail) {
@@ -95,6 +95,25 @@ function run(args, url) {
   float.writeFloatLE(0.25, 44); float.writeFloatLE(0.75, 48);
   const f = decodeWav(float);
   check('a float, stereo, streamed WAV reads back as mono', f.samples.length === 2 && Math.abs(f.samples[0] - 0.5) < 1e-6, JSON.stringify([...f.samples]));
+
+  // ---- the free voice, against a stand-in for kokoro-js: it says each sentence once it sees the end of it, and the
+  // last one only when the text is closed (given a plain string it never is, and waits for good)
+  class Text {
+    constructor() { this.said = []; this.closed = false; }
+    push(t) { this.said.push(...splitSentences(t)); }
+    close() { this.closed = true; }
+  }
+  const tts = {
+    Text,
+    async *stream(text) {
+      const open = !(text instanceof Text) || !text.closed;
+      const all = text instanceof Text ? text.said : splitSentences(text);
+      for (const t of open ? all.slice(0, -1) : all) yield { text: t, audio: { audio: new Float32Array(2400).fill(0.1), sampling_rate: 24000 } };
+      if (open) throw new Error('still waiting for the end of the text');
+    },
+  };
+  const line = await speak(tts, 'Most invoices go out late. That costs you money.', 'af_heart', 1).catch((e) => ({ sentences: [], why: e.message }));
+  check('the free voice says a line to its last sentence', line.sentences.map((x) => x.text).join('|') === 'Most invoices go out late.|That costs you money.', line.why || JSON.stringify(line.sentences));
 
   // ---- against the stand-in app
   await new Promise((r) => server.listen(0, '127.0.0.1', r));

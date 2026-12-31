@@ -41,6 +41,10 @@ Skills that read "our changelog" for source material read this file too.
   again, with pictures where most of the words were.
 - `render.js --check` says when a video's first picture isn't on its first
   frame, which is the cover people see before they press play.
+- **The free voice speaks to the end again.** With the current version of its
+  library, `voice.js` stopped before a line's last sentence, made no files, and
+  didn't say so. It also says what to do when the voice can't be downloaded
+  behind a proxy.
 - Motion blur works on the 3D scenes, so a fast camera move looks filmed.
 - The videos under "See it" in the README play on the page, without sound.
   GitHub doesn't play video files from a repository, so each used to open a
