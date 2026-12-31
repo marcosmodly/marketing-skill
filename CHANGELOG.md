@@ -29,16 +29,16 @@ Skills that read "our changelog" for source material read this file too.
   `references/video-ads.md`.
 - **YouTube videos, 16:9.** Start from a new template (`youtube.html`), or send
   a script with `format: youtube`, and get a picture for every line with small
-  subtitles you can read over any of them, chapters with the list to paste into the description, an end
-  screen with places for two videos and Subscribe, and a thumbnail.
+  subtitles you can read over any of them, chapters with the list to paste into
+  the description, an end screen with places for two videos and Subscribe, and a
+  thumbnail.
   `compose.js` says when YouTube wouldn't accept the chapters. How to plan
   one is in `references/youtube.md`. `youtube-tall.html` is the same video for
   Shorts, and it loops.
 - **`thumbnail.js`** makes a YouTube thumbnail from a picture or from a frame of
   a video, with up to four words on it.
 - **Our own launch film is new**, 29 seconds in pictures, wide and vertical
-  (`media/explainer/v6/`), and the other three films in the README are cut
-  again, with pictures where most of the words were.
+  (`media/explainer/v6/`).
 - `render.js --check` says when a video's first picture isn't on its first
   frame, which is the cover people see before they press play.
 - **The free voice speaks to the end again.** With the current version of its
@@ -49,7 +49,7 @@ Skills that read "our changelog" for source material read this file too.
 - The videos under "See it" in the README play on the page, without sound.
   GitHub doesn't play video files from a repository, so each used to open a
   page that said the file was too big. A link downloads each with its sound.
-- Three new videos there, edited like the launch film and with no voiceover:
+- Three new videos there, told in pictures like the launch film, with no voiceover:
   one announcement turned into three posts, the video templates (vertical), and
   the 3D robot as your presenter. The older narrated ones are still in
   `media/explainer/`.
