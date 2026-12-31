@@ -29,7 +29,7 @@ Skills that read "our changelog" for source material read this file too.
   `references/video-ads.md`.
 - **YouTube videos, 16:9.** Start from a new template (`youtube.html`), or send
   a script with `format: youtube`, and get a picture for every line with small
-  subtitles, chapters with the list to paste into the description, an end
+  subtitles you can read over any of them, chapters with the list to paste into the description, an end
   screen with places for two videos and Subscribe, and a thumbnail.
   `compose.js` says when YouTube wouldn't accept the chapters. How to plan
   one is in `references/youtube.md`. `youtube-tall.html` is the same video for

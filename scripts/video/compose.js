@@ -176,7 +176,7 @@ const LANDSCAPE_CSS = `<style>
 // What a YouTube video adds, from its template's own styles: the chapter names and the end screen.
 const youtubeCss = () => {
   const css = /\/\* youtube:start[^\n]*\n([\s\S]*?)\/\* youtube:end \*\//.exec(fs.readFileSync(path.join(__dirname, 'templates', 'youtube.html'), 'utf8'));
-  return `<style>\n${css[1].trimEnd()}\n  .yt .scene { z-index: 5; }\n  .yt .scene > .hook { font-size: 64px; }\n  /* the picture keeps its light: only the strip behind the subtitles is darkened */\n  body.yt { --grade: saturate(1.03) contrast(1.02); }\n  .yt .bg::after { background: linear-gradient(to bottom, rgba(10,10,14,0) 68%, rgba(10,10,14,.66)); }\n</style>\n`;
+  return `<style>\n${css[1].trimEnd()}\n  .yt .scene { z-index: 5; }\n  .yt .scene > .hook { font-size: 64px; }\n  /* the picture keeps its light: only the strip behind the subtitles is darkened */\n  body.yt { --grade: saturate(1.03) contrast(1.02); }\n  .yt .bg::after { background: linear-gradient(to bottom, rgba(10,10,14,0) 68%, rgba(10,10,14,.66)); }\n  /* small subtitles sit on their own panel, which any picture can be behind, so the strip isn't needed */\n  .yt.sub .bg::after { background: none; }\n  .yt.sub .say.auto > .cc { width: fit-content; justify-self: center; background: rgba(14,14,18,.72); border-radius: .35em; padding: .08em .6em .14em; }\n</style>\n`;
 };
 const CHAPTER_MIN = 10; // seconds, YouTube's own rule, along with three chapters or more and the first at 0:00
 const clock = (t) => `${t >= 3600 ? `${Math.floor(t / 3600)}:` : ''}${String(Math.floor((t % 3600) / 60)).padStart(t >= 3600 ? 2 : 1, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -805,7 +805,8 @@ async function main() {
           transition: i === 0 && j === 0 ? 'fade' : j > 0 ? (montageHook ? 'cut' : inner) : s.cut || EDIT.transitionFor(edit, i, scenes.length, turnState),
           focus: media[j] && media[j] === s.bg ? s.focus : undefined,
           // a reframe of one picture changes its framing at each cut, so the cut reads (a jump cut on a still)
-          move: reframe ? ['kbIn', 'kbDynOut', 'kbLeft', 'kbRight'][j % 4] : montageHook && j < bounds.length - 2 ? 'kbDyn' : nextMove(),
+          // (in a YouTube video a clip plays whole: a screen recording loses its edges to a slow zoom)
+          move: reframe ? ['kbIn', 'kbDynOut', 'kbLeft', 'kbRight'][j % 4] : montageHook && j < bounds.length - 2 ? 'kbDyn' : youtube && VIDEO_EXT.test(media[j] || '') ? 'none' : nextMove(),
           insert: s.screen && media[j] && !VIDEO_EXT.test(media[j]) && media[j] === s.bg ? { screen: s.screen, at: s.at } : null,
         });
       }
@@ -820,6 +821,8 @@ async function main() {
     const shot = shots.find((x) => x.media === m);
     const focus = shot.focus ? shot.focus.split(',').map((v) => parseFloat(v) / 100) : [0.5, 0.5];
     const a = FIT.analyse(path.join(dir, m), { landscape, focus });
+    // small subtitles sit on a panel in a YouTube video, so a bright picture is no trouble there
+    if (youtube && subtitle && a.notes) a.notes = a.notes.filter((n) => !/^very bright/.test(n));
     if (a.notes && a.notes.length) fitNotes.push(`${m} (line ${scenes[shot.scene].n}): ${a.notes.join('; ')}`);
   }
 

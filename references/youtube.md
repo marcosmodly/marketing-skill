@@ -14,9 +14,10 @@ hands doing it.
 
 - **One picture per idea, and a new one every three to five seconds.** Give a
   long line two or three (`[bg: a | b | c]`); `max-hold: 3` does it for you.
-- **On screen as text:** the subtitles, small, and a chapter's name for a few
-  seconds as it starts. Not a title over every shot, not the script in big
-  letters.
+- **On screen as text:** the subtitles, small, on a dark panel that can be read
+  over any picture, and a chapter's name for a few seconds as it starts. Not a
+  title over every shot, not the script in big letters.
+- **A clip plays whole;** only a still picture gets a slow zoom.
 - **A number, a name, or a command the viewer has to copy** may be written
   out, once, as a graphic (`[gfx: ...]`), while it's being said.
 - **Your own material before stock.** A real screen recording beats a stock
@@ -53,7 +54,7 @@ end-screen: 10
 2. Start by getting every idea out of your head, good or bad. [chapter: Collect] [bg: sticky notes on a wall | hand writing notebook]
 3. Then sort them into three piles. [chapter: Sort] [bg: assets/sorting.mp4]
 4. Give each one a day, and stop when the month is full. [chapter: Schedule] [bg: assets/dragging.mp4]
-5. That's it. Next, the same thing for email. [bg: assets/calendar.mp4]
+5. That's it. Next, the same thing for email.
 ```
 
 `node VIDEO/compose.js script.md` writes the page (1920x1080), and next to it:
@@ -67,11 +68,12 @@ end-screen: 10
 
 ## The end screen
 
-The last line plays over it, for 5 to 20 seconds (10 by default). It leaves
-places for two videos and the Subscribe button, and nothing in them: the
-videos and the button themselves are added in YouTube Studio, under End
-screen, where they can be dragged onto the places drawn for them. Tell the
-user to do that when they upload; it can't be done from the file.
+The last line plays over it, for 5 to 20 seconds (10 by default), so that line
+needs no picture: show what matters before it. The end screen has places for two
+videos and the Subscribe button, and nothing in them: the videos and the button
+themselves are added in YouTube Studio, under End screen, where they can be
+dragged onto the places drawn for them. Tell the user to do that when they
+upload; it can't be done from the file.
 
 ## The thumbnail and the title
 
