@@ -137,7 +137,7 @@ def moments(body, cuts):
             strikes = var in heard and heard[var] not in MOVES
             if var in rolls or not (var in EVENTS or var in ARRIVES or strikes or var in hits):
                 continue  # a sound that builds, an exit, a length
-            if cls & {"scene", "shot", "endcard"} and var == "in":
+            if cls & {"scene", "shot", "pic", "endcard"} and var == "in":
                 layers[0].append(time)
             elif var in ARRIVES and var not in hits and (heard.get(var) == "tick" or var not in heard and not LANDS & cls):
                 add(time, QUARTER)

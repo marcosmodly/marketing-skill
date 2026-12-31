@@ -302,7 +302,7 @@ RANGE_CSS = """
   .hop { animation: adHop .5s cubic-bezier(.3,0,.4,1) var(--in) both; } @keyframes adHop { 0%, 100% { translate: 0 0; } 40% { translate: 0 -46px; } }
   .sway { transform-origin: 440px 626px; animation: adSway 1.5s ease-out var(--in) both; } @keyframes adSway { from { transform: rotate(16deg); } 30% { transform: rotate(-10deg); } 60% { transform: rotate(6deg); } to { transform: none; } }
   /* the next one slides in from the right over the last */
-  .pic.slide { animation: ytOn .01s linear var(--in) both, adSlide .5s cubic-bezier(.76,0,.18,1) var(--in) both, ytOff .01s linear calc(var(--out) + .5s) forwards; }
+  .pic.slide { animation: ytOn .01s linear calc(var(--in) - .24s) both, adSlide .5s cubic-bezier(.76,0,.18,1) calc(var(--in) - .24s) both, ytOff .01s linear calc(var(--out) + .5s) forwards; }
   @keyframes adSlide { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
   .bit { transform-origin: 100px 112px; animation: ytOn .01s linear var(--in) both, ytBit .7s cubic-bezier(.1,.8,.4,1) var(--in) both; }
   @keyframes ytBit { from { transform: rotate(var(--a)) translate(0, 0) scale(1.2); opacity: 1; } 60% { opacity: 1; } to { transform: rotate(var(--a)) translate(150px, 0) scale(.6); opacity: 0; } }

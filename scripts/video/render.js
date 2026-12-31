@@ -1004,7 +1004,7 @@ const describeLint = (p) => `${p.t.toFixed(2)}s: ${p.text ? `"${p.text}" ` : ''}
 // Advice (pacing notes) is shown but doesn't fail a check.
 const lintLabel = (p) => p.label || (p.advice ? 'Pacing' : 'Layout');
 
-// The settled moment of each scene, just before it leaves: one per .scene, .gone, or .swap exit,
+// The settled moment of each scene, just before it leaves: one per .scene, .pic, .gone, or .swap exit,
 // plus the end. <body data-slides="2.6,6.8,..."> overrides. Used for --slides and check.js.
 async function slideTimes(page, duration) {
   return page.evaluate((d) => {
@@ -1014,9 +1014,10 @@ async function slideTimes(page, duration) {
       return v.endsWith('ms') ? parseFloat(v) / 1000 : parseFloat(v);
     };
     const outs = new Set();
-    for (const el of document.querySelectorAll('.scene, .gone, .swap')) {
+    for (const el of document.querySelectorAll('.scene, .pic, .gone, .swap')) {
       const out = toSeconds(el.style.getPropertyValue('--out'));
-      if (out > 0 && out < d) outs.add(Math.round((out - 0.15) * 100) / 100);
+      // (the picture after a .pic starts wiping in 0.24s before the cut)
+      if (out > 0 && out < d) outs.add(Math.round((out - (el.matches('.pic') ? 0.3 : 0.15)) * 100) / 100);
     }
     outs.add(Math.round((d - 0.2) * 100) / 100);
     // exits within 0.3s of each other are the same moment (an item leaving with its scene)
@@ -1025,7 +1026,7 @@ async function slideTimes(page, duration) {
 }
 
 // In the page: every shot, in order, as [{ time, name }], from the cut into it as the eye sees it. A
-// scene (or a drawn style's shot) cuts at its --in, or where it says the cut is (data-cut). A picture
+// scene (or a drawn style's shot, or a full-frame .pic) cuts at its --in, or where it says the cut is (data-cut). A picture
 // or a color field fades or wipes in, so its cut is partway through that (edit.js, SEEN_AFTER). The
 // three often share one cut, which counts once.
 function findShots({ after, times }) {
@@ -1034,11 +1035,12 @@ function findShots({ after, times }) {
   // its own time, not the one of what it's inside
   const own = (el) => (el.style.getPropertyValue('--in') || value(el) !== value(el.parentElement) ? timeOf(el, '--in') : NaN);
   const shots = [];
-  for (const kind of ['[data-cut], .scene, .shot', '.bg', '.field']) {
+  const front = '[data-cut], .scene, .shot, .pic';
+  for (const kind of [front, '.bg', '.field']) {
     const found = [];
     for (const el of document.querySelectorAll(kind)) {
       let time = el.dataset.cut ? parseFloat(el.dataset.cut) : own(el);
-      if (kind !== '[data-cut], .scene, .shot') {
+      if (kind !== front) {
         if (getComputedStyle(el).display === 'none') continue; // a slot with no picture in it
         const transition = ([...el.classList].find((c) => c.startsWith('t-')) || 't-fade').slice(2);
         if (time > 0) time += after[kind === '.field' ? 'field' : transition] || 0;
@@ -1052,8 +1054,14 @@ function findShots({ after, times }) {
   const words = (el) => el && (el.dataset.name || el.querySelector('[data-text]')?.dataset.text || el.textContent.replace(/@[\s\S]*\}/g, '')).replace(/[\s|]+/g, ' ').trim();
   const scenes = [...document.querySelectorAll('.scene')].map((el) => ({ el, out: timeOf(el, '--out') || Infinity })).sort((a, b) => a.out - b.out);
   const file = (el) => { const m = el.querySelector('.bg-media'); return m ? decodeURIComponent((m.dataset.srcFile || m.getAttribute('src') || m.dataset.src || '').split('/').pop()) : ''; };
-  return shots.sort((a, b) => a.time - b.time).map(({ time, el }) => ({
-    time, name: (words(el) || (!el.matches('.scene') && words(scenes.find((s) => s.out > time + 0.3)?.el)) || file(el) || el.dataset.shot || '').slice(0, 60),
+  // a .pic is named by the comment above it ("0:03 round one"), or by its file: what's written in it is part of the picture
+  const picture = (el, i) => {
+    let above = el.previousSibling;
+    while (above?.nodeType === 3 && !above.data.trim()) above = above.previousSibling;
+    return el.dataset.name || (above?.nodeType === 8 && above.data.replace(/^\s*\d+:\d+\s*/, '').replace(/\s+/g, ' ').trim()) || file(el) || `picture ${i + 1}`;
+  };
+  return shots.sort((a, b) => a.time - b.time).map(({ time, el }, i) => ({
+    time, name: (el.matches('.pic') ? picture(el, i) : words(el) || (!el.matches('.scene') && words(scenes.find((s) => s.out > time + 0.3)?.el)) || file(el) || el.dataset.shot || '').slice(0, 60).trim(),
   }));
 }
 

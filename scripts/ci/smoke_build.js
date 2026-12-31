@@ -248,7 +248,7 @@ bpm: 112
       const { page } = await R.preparePage(browser, path.join(templates, f), {}, null);
       const starts = await page.evaluate(() => [...document.querySelectorAll('.pic')].slice(1).map((el) => parseFloat(el.style.getPropertyValue('--in'))));
       for (const t of starts) {
-        await R.seek(page, t + 0.1);
+        await R.seek(page, t + 0.02); // halfway through a wipe, and just after a plain cut
         const seen = await page.evaluate(() => [...document.querySelectorAll('.pic')].filter((el) => getComputedStyle(el).visibility !== 'hidden').length);
         if (seen < 2) bare.push(`${f} at ${t}s`);
       }

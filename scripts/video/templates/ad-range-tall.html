@@ -901,10 +901,11 @@
 
 
   /* a picture fills the frame from its --in to its --out, moving the whole time (--mv: push, pull, pan). It's kept
-     for half a second after that, under the next one, so there's something behind the next while it comes in */
+     for half a second after that, under the next one, so there's something behind the next while it comes in. One that
+     wipes in starts early, to be halfway across at its --in: that's when the eye sees the cut, and it's on the beat */
   .pic { position: absolute; inset: 0; overflow: hidden; background: var(--g, var(--bg)); animation: ytOn .01s linear var(--in) both, ytOff .01s linear calc(var(--out) + .5s) forwards; }
   .pic.now { animation: ytOff .01s linear calc(var(--out) + .5s) forwards; }  /* there from the first frame, which is the cover */
-  .pic.up { animation: ytOn .01s linear var(--in) both, ytUp .45s cubic-bezier(.76,0,.18,1) var(--in) both, ytOff .01s linear calc(var(--out) + .5s) forwards; }
+  .pic.up { animation: ytOn .01s linear calc(var(--in) - .215s) both, ytUp .45s cubic-bezier(.76,0,.18,1) calc(var(--in) - .215s) both, ytOff .01s linear calc(var(--out) + .5s) forwards; }
   .pic > .mv, .pic > .bg-media { position: absolute; inset: 0; animation: var(--mv, ytPush) calc(var(--out) - var(--in)) cubic-bezier(.3,.1,.3,1) var(--in) both; filter: none; }
   .pic > .mv { transform-origin: var(--at, 50% 50%); }
   .g1 { --g: color-mix(in oklab, var(--tone-a) 30%, #fff); } .g2 { --g: color-mix(in oklab, var(--accent) 34%, #fff); } .g3 { --g: color-mix(in oklab, var(--tone-b) 30%, #fff); }
@@ -961,7 +962,7 @@
   .hop { animation: adHop .5s cubic-bezier(.3,0,.4,1) var(--in) both; } @keyframes adHop { 0%, 100% { translate: 0 0; } 40% { translate: 0 -46px; } }
   .sway { transform-origin: 440px 626px; animation: adSway 1.5s ease-out var(--in) both; } @keyframes adSway { from { transform: rotate(16deg); } 30% { transform: rotate(-10deg); } 60% { transform: rotate(6deg); } to { transform: none; } }
   /* the next one slides in from the right over the last */
-  .pic.slide { animation: ytOn .01s linear var(--in) both, adSlide .5s cubic-bezier(.76,0,.18,1) var(--in) both, ytOff .01s linear calc(var(--out) + .5s) forwards; }
+  .pic.slide { animation: ytOn .01s linear calc(var(--in) - .24s) both, adSlide .5s cubic-bezier(.76,0,.18,1) calc(var(--in) - .24s) both, ytOff .01s linear calc(var(--out) + .5s) forwards; }
   @keyframes adSlide { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
   .bit { transform-origin: 100px 112px; animation: ytOn .01s linear var(--in) both, ytBit .7s cubic-bezier(.1,.8,.4,1) var(--in) both; }
   @keyframes ytBit { from { transform: rotate(var(--a)) translate(0, 0) scale(1.2); opacity: 1; } 60% { opacity: 1; } to { transform: rotate(var(--a)) translate(150px, 0) scale(.6); opacity: 0; } }
