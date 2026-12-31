@@ -42,3 +42,7 @@ evals/results/
 
 # trigger eval output
 trigger-evals/results/
+
+# written by scripts/carry_over.py in an installed copy
+state/.carried-over
+state/older/

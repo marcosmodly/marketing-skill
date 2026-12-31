@@ -362,6 +362,9 @@ things differ from Claude Code:
   writable_roots = ["/path/to/marketing-skill"]
   network_access = true
   ```
+- **After an update:** if your brand settings are blank, run
+  `python3 scripts/carry_over.py` from the new version's folder. It brings
+  them, your logs, and your videos over from the version before.
 - **Live research:** `competitor-research`, `seo-brief`,
   `community-post-generator`, `content-calendar`, `email-outreach`,
   `short-form-video`, `launch-film`, and `full-pipeline` research the web as
@@ -391,6 +394,15 @@ words, and formatting constraints, defined once and reused everywhere.
   for next time.
 - **Manual:** edit `references/brand-voice.md` directly — keep its
   section headings intact so every skill can still find them.
+
+**Updates keep your files.** Your settings, logs, client profiles, and
+videos live in the plugin's folder, and Claude Code gives each version a
+folder of its own. When a new version first runs, a small script
+(`scripts/carry_over.py`, started by `hooks/hooks.json`) brings your files
+over, and it keeps a copy where updates don't reach. It never replaces
+something you've filled in, and nothing leaves your computer. Uninstalling
+the plugin deletes them: add `--keep-data` to `claude plugin uninstall` to
+keep the copy.
 
 `email-outreach` additionally reads its own
 `references/outreach-strategy.md` — ICP/target segment(s), value
@@ -690,6 +702,7 @@ Partly, and [docs/results.md](docs/results.md) has what there is.
 skills/                 # the 15 skills, one SKILL.md each
 commands/
   marketing-setup.md    # the /marketing-skill:marketing-setup command
+hooks/hooks.json        # runs scripts/carry_over.py when a session starts and ends
 references/
   brand-voice.md         # shared config every skill reads (hand-edited)
   outreach-strategy.md   # email-outreach's own config: ICP, angle, offer, proof, regions, cadence (hand-edited or guided setup)
@@ -722,6 +735,7 @@ state/
   post-log.md             # every posted Reddit/HN/dev.to/text post: the verdict it went out under, removed or not, and its numbers
   clients/                # one profile per client (look, sound, contact details, notes); kept out of git
 scripts/
+  carry_over.py          # stdlib-only: brings your settings, logs, and videos along when the plugin updates
   publish_webhook.py     # stdlib-only webhook sender (see --help)
   http_send.py           # how both publish scripts reach the network: a redirect is a failed send, and credentials stay out of previews
   publish_direct.py      # stdlib-only direct-to-platform scaffold (LinkedIn/X/Meta/Reddit/Discord/Slack/Telegram/dev.to/YouTube/Instagram/TikTok), needs your own API credentials (see --help); --metrics reads a post's numbers back

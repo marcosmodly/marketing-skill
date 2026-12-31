@@ -27,6 +27,8 @@ jobs:
         run: python3 scripts/ci/smoke_send.py
       - name: Copy checker (copy_check.py, and the skills' own examples through it)
         run: bash scripts/ci/smoke_copy.sh
+      - name: Your files after an update (carry_over.py on made-up installs)
+        run: python3 scripts/ci/smoke_carry.py
       - name: Project reader (project.py on made-up projects)
         run: bash scripts/ci/smoke_project.sh
       - name: Results numbers (results.py on made-up logs)
