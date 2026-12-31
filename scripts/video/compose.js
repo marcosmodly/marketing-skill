@@ -137,7 +137,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { parseScript } = require('./voice');
-const { prepareVoice, prepareVoiceFiles } = require('./render');
+const { prepareVoice, prepareVoiceFiles, probeDuration } = require('./render');
 const { visualIdentity, applyIdentity } = require('./brand');
 const { analyseTrack, alignTrack } = require('./beats');
 const { SOUNDS, GENRES } = require('./soundtrack');
@@ -489,7 +489,7 @@ function bgSlot(i, shot, slot, extraClass = '') {
   const len = shot.card ? plainText(shot.card).length : 0;
   const inner = shot.card ? `<div class="bg-card"><b style="--card-size:${len <= 10 ? 170 : len <= 18 ? 140 : len <= 30 ? 112 : 92}px">${marked(shot.card)}</b></div>`
     : !media ? ''
-      : VIDEO_EXT.test(media) ? `<video class="bg-media" src="${esc(media)}"${shot.offset ? ` data-offset="${shot.offset}"` : ''}></video>`
+      : VIDEO_EXT.test(media) ? `<video class="bg-media" src="${esc(media)}"${shot.offset ? ` data-offset="${shot.offset}"` : ''}${shot.hold ? ' data-loop="false"' : ''}></video>`
         : `<img class="bg-media" src="${esc(media)}" alt="">${insert ? `<div class="bg-insert" data-at="${esc(insert.at)}"><img src="${esc(insert.screen)}" alt=""></div>` : ''}`;
   return `  <!-- ${shot.card ? 'text card' : 'background'}, ${r2(shot.start)}–${r2(shot.end)}s${i > 0 ? `, ${shot.transition}` : ''} -->\n  <div class="${cls}" style="${style}">${inner}</div>`;
 }
@@ -824,6 +824,17 @@ async function main() {
     // small subtitles sit on a panel in a YouTube video, so a bright picture is no trouble there
     if (youtube && subtitle && a.notes) a.notes = a.notes.filter((n) => !/^very bright/.test(n));
     if (a.notes && a.notes.length) fitNotes.push(`${m} (line ${scenes[shot.scene].n}): ${a.notes.join('; ')}`);
+  }
+
+  // a YouTube video's clips show something happening, so one that's shorter than its place holds its last
+  // frame: starting it over would show it happening twice
+  if (youtube) {
+    for (const shot of shots.filter((x) => VIDEO_EXT.test(x.media || ''))) {
+      shot.hold = true;
+      const file = path.join(dir, shot.media);
+      const left = fs.existsSync(file) ? r2(shot.start + probeDuration(file) - (shot.offset || 0)) : NaN;
+      if (shot.end - left > 0.75) fitNotes.push(`${shot.media} (line ${scenes[shot.scene].n}) runs out ${r2(shot.end - left)}s early, and holds its last frame: a longer clip, or a second one ([bg: a | b]), keeps it moving`);
+    }
   }
 
   // ---- the page

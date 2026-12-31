@@ -17,7 +17,8 @@ hands doing it.
 - **On screen as text:** the subtitles, small, on a dark panel that can be read
   over any picture, and a chapter's name for a few seconds as it starts. Not a
   title over every shot, not the script in big letters.
-- **A clip plays whole;** only a still picture gets a slow zoom.
+- **A clip plays whole, once,** and holds its last frame if its line is longer;
+  `compose.js` says when. Only a still picture gets a slow zoom.
 - **A number, a name, or a command the viewer has to copy** may be written
   out, once, as a graphic (`[gfx: ...]`), while it's being said.
 - **Your own material before stock.** A real screen recording beats a stock

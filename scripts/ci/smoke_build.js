@@ -224,11 +224,11 @@ bpm: 112
     check('thumbnail.js: the thumbnail is 1280x720 and under 2 MB', size && size.w === 1280 && size.h === 720 && fs.statSync(at('tube-thumbnail.jpg')).size < 2e6, JSON.stringify(size));
     works('compose.js (YouTube)', 'tube.html', [0, 1.5], 3);
     // a bright clip behind the subtitles: they can still be read, and none of the clip is cut off
-    ffmpeg('-f', 'lavfi', '-i', 'color=white:s=1280x720:r=30:d=4', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', at('assets/bright.mp4'));
+    ffmpeg('-f', 'lavfi', '-i', 'color=white:s=1280x720:r=30:d=1', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', at('assets/bright.mp4'));
     write('bright.md', fs.readFileSync(at('tube.md'), 'utf8').replace('assets/desk.png', 'assets/bright.mp4'));
     const lit = tool('compose.js', 'bright.md', '--out', 'bright.html', '--no-media');
     const slot = (/<div class="bg[^>]*>(?=\s*<video[^>]*bright\.mp4)/.exec(fs.existsSync(at('bright.html')) ? fs.readFileSync(at('bright.html'), 'utf8') : '') || [''])[0];
-    check('compose.js: a YouTube video\'s subtitles can be read over a bright clip, and the clip plays whole', lit.status === 0 && !/Contrast:|very bright/.test(said(lit)) && /--kb:none/.test(slot), `${slot}\n${said(lit)}`);
+    check('compose.js: a YouTube video\'s subtitles can be read over a bright clip, and the clip plays whole, once', lit.status === 0 && !/Contrast:|very bright/.test(said(lit)) && /--kb:none/.test(slot) && /bright\.mp4"[^>]* data-loop="false"/.test(fs.readFileSync(at('bright.html'), 'utf8')) && /bright\.mp4 \(line 1\) runs out [\d.]+s early/.test(said(lit)), `${slot}\n${said(lit)}`);
     const long = tool('thumbnail.js', 'assets/desk.png', 'far too many words to read', 'long.jpg');
     check('thumbnail.js: too many words are pointed out', long.status === 0 && /6 words/.test(said(long)), said(long));
     clip('assets/clip.mp4', '640x360', 2);
