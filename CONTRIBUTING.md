@@ -36,6 +36,7 @@ python3 scripts/ci/lint_repo.py        # skill frontmatter, command size, manife
 npx --yes eslint@9 scripts             # mistakes in the JavaScript, such as a function defined twice; no style rules
 bash scripts/ci/smoke_publish.sh       # both publish scripts' previews, with fake credentials
 python3 scripts/ci/smoke_send.py       # both really sending, and reading numbers back, to a stand-in on your machine
+python3 scripts/ci/smoke_carry.py      # carry_over.py on made-up installs: your files after an update
 bash scripts/ci/smoke_project.sh       # project.py on made-up projects
 bash scripts/ci/smoke_copy.sh          # copy_check.py's counts, and the skills' own examples through it
 bash scripts/ci/smoke_results.sh       # scripts/results.py's numbers on made-up logs
@@ -150,7 +151,9 @@ won't be merged:
   `references/outreach-strategy.md`, and your rows in `state/` (the
   content calendar, the outreach log, the video log, queued posts and
   emails). Change these files only when you're changing their template
-  for everyone.
+  for everyone, and then add its new fingerprint to `scripts/carry_over.py`
+  (`python3 scripts/ci/smoke_carry.py` prints it), so an update can still
+  tell an empty template from a filled-in one.
 - Client profiles in `state/clients/` (they hold people's contact
   details; `.gitignore` already skips them).
 - API keys, tokens, webhook URLs, or anything else secret.

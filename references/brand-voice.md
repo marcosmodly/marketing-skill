@@ -10,6 +10,12 @@
 > `<!-- MARKETING-SKILL:UNCONFIGURED -->` until you've actually set your
 > preferences, then it will be updated automatically to
 > `<!-- MARKETING-SKILL:CONFIGURED (last updated: YYYY-MM-DD) -->`.
+>
+> **Blank, but it was set up before?** Plugin updates start from a fresh
+> folder. Before asking anything again, run `python3 scripts/carry_over.py`
+> from the plugin's folder and read this file again: it brings the settings
+> and saved work over from the version before. (Claude Code runs it by
+> itself when a session starts.)
 
 ## Priority Task
 Not yet configured — run `/marketing-skill:marketing-setup` or edit this
