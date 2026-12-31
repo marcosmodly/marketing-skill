@@ -11,6 +11,7 @@ from drawn import NARRATED_CSS, TIMELINE_JS, drawn_body
 from character import CHARACTER_DOC, CHARACTER_JS
 from demo import DEMO_CSS, DEMO_DOC, DEMO_JS
 from mascot import MASCOT_DOC, MASCOT_JS
+from world import RUN_DOC, RUN_JS
 
 THREE_VERSION = "0.186.1"  # pinned to the version in scripts/video/package.json
 
@@ -33,6 +34,7 @@ SHOT_DOC = f"""  Shots (data-shot), each running from its --in until the next sh
 {MASCOT_DOC}
 {CHARACTER_DOC}
 {DEMO_DOC}
+{RUN_DOC}
   data-sfx on a shot cues a sound on one of its events, e.g. data-sfx="ding:land"
   (the events are set when the page loads, so render.js finds them)."""
 
@@ -50,7 +52,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 const ART = document.querySelector('canvas.art');
 const W = ART.width, H = ART.height; // 1080x1920, or 1920x1080 for a landscape video
 const WIDE = W > H;
-const LIFT = Math.round(190 * H / 1920); // the subject sits this far above the frame's middle, clear of the captions
+const LIFT = document.body.classList.contains('film') ? 0 : Math.round(190 * H / 1920); // the subject sits this far above the frame's middle, clear of the captions
 const css = getComputedStyle(document.documentElement);
 const cssColor = (name, fallback) => new THREE.Color(css.getPropertyValue(name).trim() || fallback);
 const SRGB = THREE.SRGBColorSpace;
@@ -529,7 +531,7 @@ SHOTS.globe = async (el, shot) => {
   };
 };
 
-""" + MASCOT_JS + CHARACTER_JS + DEMO_JS + r"""
+""" + MASCOT_JS + CHARACTER_JS + DEMO_JS + RUN_JS + r"""
 // A screen shot (demo.py) hands the frame on without a cut: over HANDOVER seconds it pushes on
 // through and fades while the next shot arrives. A desk pushing into a screen needs no handover:
 // the screen already fills the frame when the desk ends.

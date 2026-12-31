@@ -63,41 +63,41 @@ a repository. The links download each one with its sound.
 
 <p align="center">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="media/explainer/v5/poster.jpg">
-    <img src="media/explainer/v5/preview.webp" width="820" alt="The plugin's launch film, playing: a few big words at a time, cut against close-ups of a competitor brief, a LinkedIn post, a newsletter, and the plugin's video templates">
+    <source media="(prefers-reduced-motion: reduce)" srcset="media/explainer/v6/poster.jpg">
+    <img src="media/explainer/v6/preview.webp" width="820" alt="The plugin's launch film, playing: marketing jobs pile up, a line is typed, a red ball smashes through the pile into a machine that makes posts and videos, they fill the seven days of the week, a cursor presses a button, and a field of phones lights up">
   </picture>
 </p>
 
-**The 42-second launch film.** [Download it with sound](media/explainer/v5/marketing-skill-v5-landscape.mp4?raw=true)
-([vertical](media/explainer/v5/marketing-skill-v5-portrait.mp4?raw=true)):
-a few big words at a time, cut on the beat against what the
-skills really write. Nobody talks. The music is played on recorded
-instruments, written to fit these cuts, and it stops for the two things
-that get typed. The plugin made it from
-[one shot list](media/explainer/v5/shots.md), with its `launch-film` skill.
+**The 29-second launch film.** [Download it with sound](media/explainer/v6/marketing-skill-v6-landscape.mp4?raw=true)
+([vertical](media/explainer/v6/marketing-skill-v6-portrait.mp4?raw=true)):
+a week of marketing from one typed line, told in one take with nobody
+talking and almost nothing to read. The music is played on recorded
+instruments, written to fit what happens on screen, and it stops for the
+line that gets typed and the button only you can press. The plugin made it
+from [two lines](media/explainer/v6/shots.md), with its `launch-film` skill.
 
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="media/explainer/one-post/poster.jpg">
-    <img src="media/explainer/one-post/preview.webp" width="820" alt="One post, everywhere, playing: a product announcement, then the LinkedIn post, the X thread, and the newsletter written from it, and all three side by side">
+    <img src="media/explainer/one-post/preview.webp" width="820" alt="One post, everywhere, playing: a line is typed, a ball drops into a machine, and a LinkedIn post, an X thread, and a newsletter come out, then each one up close, and all three side by side">
   </picture>
 </p>
 
 **One post, everywhere.** [Download it with sound](media/explainer/one-post/one-post.mp4?raw=true)
-(34 seconds): one announcement becomes a LinkedIn post, a thread, and a
+(27 seconds): one announcement becomes a LinkedIn post, a thread, and a
 newsletter, each written for the place it's read. Made from
 [this shot list](media/explainer/one-post/shots.md).
 
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="media/explainer/templates/poster.jpg">
-    <img src="media/explainer/templates/preview.webp" width="300" alt="Pick a template, playing: a vertical film that cuts between the plugin's own video templates: an ad, a how-to, a text chat, a quiz, a 3D robot, and pixel art">
+    <img src="media/explainer/templates/preview.webp" width="300" alt="Pick a template, playing: a vertical film where a line is typed, a machine turns out five videos, and each one plays: an ad, a how-to, a text chat, a quiz, and pixel art, then a 3D robot">
   </picture>
 </p>
 
 **Pick a template.** [Download it with sound](media/explainer/templates/templates.mp4?raw=true)
-(32 seconds, 9:16 for TikTok, Reels, and Shorts): an ad, a how-to, a skit, a
-quiz, a cartoon. Every clip in it is one of the templates below. Made from
+(31 seconds, 9:16 for TikTok, Reels, and Shorts): an ad, a how-to, a skit, a
+quiz, a game. Every clip in it is one of the templates below. Made from
 [this shot list](media/explainer/templates/shots.md).
 
 <p align="center">
@@ -108,17 +108,21 @@ quiz, a cartoon. Every clip in it is one of the templates below. Made from
 </p>
 
 **Your presenter.** [Download it with sound](media/explainer/presenter/presenter.mp4?raw=true)
-(37 seconds): if you'd rather not be on camera, a 3D robot presents for you. It
+(28 seconds): if you'd rather not be on camera, a 3D robot presents for you. It
 waves, points at your product, holds up your app, and dances. Or bring your
 own character as a rigged 3D model (`.glb`). Made from
 [this shot list](media/explainer/presenter/shots.md).
 
-32 video templates, rendered on your machine with music written in your
+33 video templates, rendered on your machine with music written in your
 brand's own sound. Each frame below is one template, mid-video:
 
 **Marketing videos** (ads, demos, narrated explainers, testimonials, FAQs, launches, team)
 
 ![Marketing templates](docs/gallery/marketing.jpg)
+
+**YouTube**, 16:9: a cold open on the result, chapters, and an end screen
+
+![The YouTube template](docs/gallery/youtube.jpg)
 
 **Everyday posts**: meme captions, comment bait, skits, and stories
 
@@ -247,8 +251,8 @@ anything actually publishes.
 | `email-sequence` | "email sequence," "drip campaign," "welcome series" | A multi-email sequence with send timing, subject lines, and a real narrative arc across emails |
 | `email-outreach` | "cold outreach," "prospecting emails," "daily sales outreach," "personalized cold email to [name]" | Researches real prospects against a defined ICP (public-web research by default; a connected prospecting tool only if you ask for verified contact details), checks each one against a permanent contact log so nobody's contacted twice — or ever again once unsubscribed/replied — drafts a short, genuinely personalized email per prospect (one hook from their own research, one ask, follow-ups that say something new), checks every draft with `scripts/email_check.py`, never guesses an email address, re-confirms strategy monthly, and queues everything for approval (or drafts directly in Gmail if connected); sends nothing by default, or — if you choose a sending mode — the emails you approved, or all that pass the checks, at their send times |
 | `visual-brief-generator` | "visual brief," "video brief," "shot list," "image prompts for X" | A structured shot list, per-scene prompts, aspect ratios, and style guide; generates the actual asset only if a visual-gen tool is connected |
-| `short-form-video` | "TikTok video," "Instagram Reel script," "YouTube Short," "short-form/vertical video for..." | A hook-first script/shot list plus a ready-to-post package per platform (YouTube Shorts/Instagram Reels/TikTok) — title/caption, sized hashtags, and a best-time-to-post window, shaped to one of 23 marketing video types (testimonial, how-to, announcement, and so on) or 22 everyday FYP formats (POV, tier list, text-message skit, storytime, and so on); if you opt in, makes the actual video too, either with a connected tool (Higgsfield, Figma Weave, Canva, or similar) or by rendering it locally (`scripts/video/`): animated text over stock or AI backgrounds, or a narrated animation starring the brand's 3D mascot, or pixel art, with music in the project's own saved sound; otherwise points to current free tools |
-| `launch-film` | "make a launch film for our app," "a teaser, no voiceover, just text and music," "a sizzle reel for the site" | A 15 to 45 second film nobody speaks in, from a shot list you approve: huge type cut against close-ups of the real product, motion blur, cuts on the beat, and a score played on recorded instruments that stops before the line that has to land. Reads a reference film's editing if you have one, renders wide, vertical, and square, and hands the cut over to Premiere, Resolve, or Avid (EDL, stems, cue list) |
+| `short-form-video` | "TikTok video," "Instagram Reel script," "YouTube Short," "a YouTube video about...," "short-form/vertical video for..." | A hook-first script/shot list plus a ready-to-post package per platform (YouTube Shorts/Instagram Reels/TikTok) — title/caption, sized hashtags, and a best-time-to-post window, shaped to one of 25 marketing video types (testimonial, how-to, announcement, and so on) or 22 everyday FYP formats (POV, tier list, text-message skit, storytime, and so on); if you opt in, makes the actual video too, either with a connected tool (Higgsfield, Figma Weave, Canva, or similar) or by rendering it locally (`scripts/video/`): animated text over stock or AI backgrounds, or a narrated animation starring the brand's 3D mascot, or pixel art, with music in the project's own saved sound, and for YouTube 16:9 with chapters, a thumbnail, and an end screen; otherwise points to current free tools |
+| `launch-film` | "make a launch film for our app," "a teaser, no voiceover, just visuals and music," "a sizzle reel for the site" | A 15 to 45 second film nobody speaks in, from a shot list you approve, told in pictures: a 3D scene in your colors that carries the story in one take, close-ups of the real product, a few words, cuts on the beat, and a score played on recorded instruments that stops before the moment that has to land. Reads a reference film's editing if you have one, renders wide, vertical, and square, and hands the cut over to Premiere, Resolve, or Avid (EDL, stems, cue list) |
 | `clip-montage` | "make a montage of these videos," "edit these clips into a reel," "recap video from today," "make a montage" | The default for montages, and free: brings in the user's own clips (location data stripped), looks at each one frame by frame to pick its best moment, and renders a 9:16 montage cut on the beat of their own music (or a generated track, or none for an in-app sound), with a clip's own sound where someone talks, their voiceover with synced captions, labels, and the client's contact end card; then edits it on request, saving each version. With only photos it asks for clips first, then hands over to `montage-video` |
 | `montage-video` | "make a video from these listing photos," "turn these product photos into a reel," "property tour from these pictures" | Brings in the client's photos and clips (upright, sized, location data stripped), looks at each one to order the shots, and renders a 9:16 montage with moves, beat-synced cuts, labels, price and specs, music or a voiceover with synced captions, and the client's branded contact end card; then edits it on request, saving each version and what each client prefers |
 | `community-post-generator` | "post this to r/[subreddit]," "help me post on Product Hunt," "write a Show HN/Show IH for this," "post this on dev.to," "post this in our Discord/Slack/Telegram" | Live-researches that specific subreddit's, Product Hunt's, Hacker News's, Indie Hackers', dev.to's, or a public Telegram channel's/group's actual rules and typical post style first (verifying each source is actually about that target, not a similarly-named one); for Discord, Slack, and private Telegram targets, asks you for the rules instead, since it can't research those. Gives a plain Go/No-Go either way, and only drafts a post (shaped for that platform — title+body, title+URL+first comment for Show HN, dev.to's title+body+tags, or a single chat message in Discord's, Slack's, or Telegram's own formatting for the chat platforms) if it's actually welcome there, written to read like a person wrote it |
@@ -417,9 +421,16 @@ times for TikTok, Reels, and Shorts, and, if you want, makes the video:
   words in yellow, the first line on screen from frame 0, a series tag
   ("week 2") in the corner, and your screenshot on the laptop or phone in
   your own photo.
-- **A launch film** (`launch-film`): no voiceover, a few big words at a
-  time against close-ups of your product, on the beat, from a shot list of
-  numbered lines (`film.js`). It comes out wide, vertical, and square.
+- **A YouTube video** (`format: youtube`): 16:9, with a picture for every line
+  and small subtitles instead of words all over it, chapters with the list to
+  paste into the description, an end screen with places for two videos and
+  Subscribe, and a thumbnail (`thumbnail.js`). Narrated from a script, or
+  filled in from the `youtube.html` template.
+- **A launch film** (`launch-film`): no voiceover, told in pictures. A 3D
+  scene in your colors carries the story in one take and makes your own
+  pictures, then your product up close, on the beat, with a few words, from
+  a shot list of numbered lines (`film.js`). It says how much of the film is
+  words, and when that's too much. It comes out wide, vertical, and square.
 - **The product demo:** a narrated launch video for software: the camera
   drifts into a dark room and pushes into the monitor, a terminal types
   your real install commands, an AI agent's session does the job, the
@@ -502,6 +513,8 @@ The bold look, and putting your app on the screen in a photo of you:
 A launch film with no voiceover ("make a 30 second launch film for our
 app, here are three screenshots"):
 [The launch film](docs/video.md#the-launch-film-no-voiceover).
+A YouTube video ("make a two minute YouTube video on how to plan a month of
+posts"): [A YouTube video](docs/video.md#a-youtube-video).
 A narrated launch video of your app or tool, its screens instead of a
 presenter ("make a launch video for my CLI, here are the install commands"):
 [The product demo](docs/video.md#the-product-demo-a-launch-videos-look).
@@ -671,7 +684,7 @@ references/
   community-research.md  # how community-post-generator researches each platform's rules, and community-post-examples.md, its worked examples
   ai-slop.md             # what makes copy or a video read as machine-made, and what to do instead (slop.js measures it)
   video-setup.md         # what to ask before making videos: where they go, who's in them, which tools and voice
-  video-types.md         # 24 marketing video types: goal, short-form beats, and how each gets made (hand-editable)
+  video-types.md         # 25 marketing video types: goal, short-form beats, and how each gets made (hand-editable)
   sound-guide.md         # music styles, sound effects, how to pick a project's sonic identity, a hook library, licensed tracks
   hooks.md               # hook patterns by goal, written to work with the sound off, and how to test them
   visual-design.md       # how a video's look is chosen: style, color, pictures, type, motion, and pace
@@ -680,11 +693,12 @@ references/
   realistic-video.md     # generated shots and avatars that sit next to real footage, and when not to use them
   fyp-formats.md         # 22 everyday / FYP formats: why each works, beats, copy at two tones, weekly mix and rotation
   montage-guide.md       # clip-montage's and montage-video's shot order, filming tips, moves, music by mood, and wording rules
+  youtube.md             # a YouTube video: its shape, chapters, end screen, thumbnail, and what to hand over
   short-form-video-example.md  # a worked example of short-form-video's output
 docs/                    # the longer guides: video, publishing, community posts, outreach, the template gallery, and results.md (the plugin's own numbers)
 evals/                   # claude plugin eval cases: each runs with and without the plugin, and the difference is scored
 trigger-evals/           # requests that should (and shouldn't) fire each skill
-media/explainer/         # the plugin's own videos, with the scripts that made them; v5 is the launch film
+media/explainer/         # the plugin's own videos, with the scripts that made them; v6 is the launch film
 state/
   content-calendar.md    # calendar/history index (generated + appended to, hand-editable)
   posts/                  # one file per queued post's full content, linked from the index above
@@ -715,7 +729,8 @@ scripts/
     check.js             # QA pass over templates or your pages: layout lint, cues, fonts, loudness, contact sheets
     voice.js             # free local voiceover: a script -> one WAV per line, in a Kokoro stock voice or your own voice cloned by the Voicebox app
     captions.js          # word timing for a voice line, caption chunks, and .srt files
-    film.js              # a launch film's page from a shot list: framing, moves, and the music's cues
+    film.js              # a launch film's page from a shot list: 3D scenes, framing, moves, and the music's cues
+    thumbnail.js         # a YouTube thumbnail from a picture or a frame of a video, with a few words over it
     compose.js           # a narrated video page from a script: voice, backgrounds (photos, the 3D mascot, or pixel art), synced captions, the bold look
     montage.js           # a montage page from a client's clips or photos: intake, clip moments and sound, moves, beat-synced cuts, labels, contact end card
     depth.js             # a photo's depth map (free local model), for the montage's 3D camera moves
@@ -734,7 +749,7 @@ scripts/
     onbeat.py            # puts a page's cuts and sounds on its music's beat, after you've changed its scenes
     reference.js         # how a reference video is edited (cuts, pacing, palette, tempo, stops), and a plan or a shot list to match it
     gallery.js           # rebuilds the template gallery in docs/gallery
-    templates/           # 8 marketing + 22 everyday + 3D (the mascot: templates/mascot.py; the product demo's screens: templates/demo.py) and pixel-art starting pages, built by templates/build.py
+    templates/           # 8 marketing + 22 everyday + YouTube + 3D (the mascot: templates/mascot.py; the product demo's screens: templates/demo.py; the launch film's one take: templates/world.py) and pixel-art starting pages, built by templates/build.py
 ```
 
 ## Share what you made

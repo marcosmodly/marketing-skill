@@ -141,7 +141,12 @@ and has to work with the sound off.
 ### Launch film / teaser (no voiceover)
 - **Goal:** awareness spike; the one video people send each other when something ships.
 - **Made by:** the `launch-film` skill (`film.js`), from a shot list and the product's real screens. Free and local, in 16:9, 9:16, and square.
-- **Beats:** what the viewer already knows is true → the pile-up, in a burst of single words → a quiet turn → the product at work, a word then a close-up → a stop → the payoff → the ask, held longest.
+- **Beats:** something already moving → the product's first act, typed or tapped, in silence → what it makes, a new close-up every second or two → a stop → the payoff → the name and what to do, held longest. Told in pictures (`[3d: run ...]`, `[screen: ...]`), with words for under a quarter of it.
+
+### YouTube video (16:9)
+- **Goal:** being found and watched to the end: a how-to, a build, an explainer, a demo.
+- **Made by:** Render (`youtube.html`, or a script with `format: youtube`), or Film. With chapters, a thumbnail, and an end screen: [`youtube.md`](youtube.md).
+- **Beats:** the finished result in the first second → three to five chapters, each ending on something done → the result again → what to watch next, over the end screen.
 
 ### Interview / expert Q&A
 - **Goal:** authority; borrow credibility from someone who knows.

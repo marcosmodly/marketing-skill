@@ -3,8 +3,33 @@
 What changed in each version of the plugin (`.claude-plugin/plugin.json`).
 Skills that read "our changelog" for source material read this file too.
 
-## Unreleased
+## 0.14.0 (2026-12-31)
 
+- **Launch films are told in pictures.** They leaned on big words: about
+  two-thirds of our own film was text. We timed short videos with about one to
+  ninety million views each, and words with no picture behind them take up
+  none to 17% of those. `launch-film` now plans what viewers see first and uses
+  a few words to name it, and `film.js --list` says how much of your film is
+  pictures and how much is words, and when it's too many.
+- **A whole story in one 3D take.** Add `[3d: run ...]` to a shot list: jobs
+  pile up, your line gets typed, and the camera follows the cursor, now a
+  ball, through the pile and into a machine that makes your own pictures.
+  They fill the week, a button waits for someone to press it, and a field of
+  phones lights up. It's drawn in your brand's color, needs no 3D software or
+  paid tool, brings its own sound, and works wide and vertical. Pick the
+  parts you want, or cut to any other scene of the 3D template the same way.
+- **YouTube videos, 16:9.** Start from a new template (`youtube.html`), or send
+  a script with `format: youtube`, and get a picture for every line with small
+  subtitles, chapters with the list to paste into the description, an end
+  screen with places for two videos and Subscribe, and a thumbnail.
+  `compose.js` says when YouTube wouldn't accept the chapters. How to plan
+  one is in `references/youtube.md`.
+- **`thumbnail.js`** makes a YouTube thumbnail from a picture or from a frame of
+  a video, with up to four words on it.
+- **Our own launch film is new**, 29 seconds in pictures, wide and vertical
+  (`media/explainer/v6/`), and the other three films in the README are cut
+  again, with pictures where most of the words were.
+- Motion blur works on the 3D scenes, so a fast camera move looks filmed.
 - The videos under "See it" in the README play on the page, without sound.
   GitHub doesn't play video files from a repository, so each used to open a
   page that said the file was too big. A link downloads each with its sound.

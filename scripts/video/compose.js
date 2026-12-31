@@ -8,7 +8,7 @@
  *
  * Usage:
  *   node compose.js <script.md> [--out <page.html>] [--voice af_heart] [--speed 1]
- *                   [--style photo|3d|pixel] [--format portrait|landscape] [--retake <line>]
+ *                   [--style photo|3d|pixel] [--format portrait|landscape|youtube] [--retake <line>]
  *                   [--no-media] [--new-media] [--no-check]
  *
  * To change something, edit the script and run it again. Lines that say the same keep their take,
@@ -106,6 +106,20 @@
  * for YouTube, Reddit, and LinkedIn, with the captions low and centered and the 3D sets
  * opened out to the wider frame. Pixel art stays vertical.
  *
+ * A YouTube video: "format: youtube" is landscape with what a YouTube video has around it, and the
+ * pictures carrying it: small subtitles, and nothing else on screen that the voice already says.
+ *   thumbnail: assets/me.jpg | *One* hour     # the picture and up to four words (thumbnail.js)
+ *   end-screen: 10                            # how long the end screen runs (5 to 20 seconds; no for none)
+ *   ---
+ *   1. This is a month of posts, and it took an hour. [chapter: The result] [bg: assets/calendar.mp4]
+ *   2. Start by getting every idea out of your head. [chapter: Collect] [bg: sticky notes desk]
+ *   3. The sorting takes five minutes, and I'll show you that next. [bg: assets/sorting.mp4]
+ * [chapter: ...] starts a chapter at that line. Its name shows in the corner for a few seconds, and the
+ * times are written next to the page as <page>.chapters.txt, to paste into the video's description: YouTube
+ * needs three chapters or more, the first at 0:00, each at least 10 seconds long. The last line plays over
+ * the end screen, with places for two videos and the Subscribe button (added in YouTube Studio) and the
+ * cta: above the subtitles.
+ *
  * A screen in a photo: [bg: assets/me-laptop.jpg screen=assets/app.png at=x1,y1,x2,y2,x3,y3,x4,y4]
  * puts the user's screenshot on the laptop or phone screen in their own photo, from the screen's
  * four corners in the photo's pixels (top left, top right, bottom right, bottom left), moving
@@ -133,6 +147,7 @@ const LOOK = require('./look');
 const FIT = require('./fit');
 const GFX = require('./graphics');
 const captions = require('./captions');
+const { makeThumbnail } = require('./thumbnail');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const LEAD = 0.15; // the first line starts almost at once; the hook is already on screen
@@ -158,6 +173,28 @@ const LANDSCAPE_CSS = `<style>
   .bg.now .bg-card, .bg.low .bg-card { top: 230px; }
 </style>
 `;
+// What a YouTube video adds, from its template's own styles: the chapter names and the end screen.
+const youtubeCss = () => {
+  const css = /\/\* youtube:start[^\n]*\n([\s\S]*?)\/\* youtube:end \*\//.exec(fs.readFileSync(path.join(__dirname, 'templates', 'youtube.html'), 'utf8'));
+  return `<style>\n${css[1].trimEnd()}\n  .yt .scene { z-index: 5; }\n  .yt .scene > .hook { font-size: 64px; }\n  /* the picture keeps its light: only the strip behind the subtitles is darkened */\n  body.yt { --grade: saturate(1.03) contrast(1.02); }\n  .yt .bg::after { background: linear-gradient(to bottom, rgba(10,10,14,0) 68%, rgba(10,10,14,.66)); }\n</style>\n`;
+};
+const CHAPTER_MIN = 10; // seconds, YouTube's own rule, along with three chapters or more and the first at 0:00
+const clock = (t) => `${t >= 3600 ? `${Math.floor(t / 3600)}:` : ''}${String(Math.floor((t % 3600) / 60)).padStart(t >= 3600 ? 2 : 1, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+
+/** The chapters of a finished video, and what YouTube wouldn't accept about them. */
+function chapterList(scenes, duration) {
+  const notes = [];
+  const list = scenes.filter((s) => s.chapter).map((s) => ({ at: s === scenes[0] ? 0 : Math.floor(s.start), title: s.chapter }));
+  if (!list.length) return { list, notes: ['no chapters; put [chapter: a name] on the lines that start one, so viewers can find their part'] };
+  if (list[0].at >= CHAPTER_MIN) list.unshift({ at: 0, title: 'Intro' });
+  else if (list[0].at > 0) { notes.push(`the first chapter, "${list[0].title}", is moved to 0:00, where YouTube needs one`); list[0].at = 0; }
+  if (list.length < 3) notes.push(`${list.length} chapter${list.length === 1 ? '' : 's'}; YouTube shows them only when there are three or more`);
+  list.forEach((c, i) => {
+    const long = (list[i + 1] ? list[i + 1].at : duration) - c.at;
+    if (long < CHAPTER_MIN) notes.push(`the chapter "${c.title}" lasts ${Math.round(long)}s; YouTube needs ${CHAPTER_MIN} or it drops them all`);
+  });
+  return { list, notes };
+}
 const MEDIA_EXT = /\.(jpe?g|png|webp|gif|mp4|mov|webm|m4v)$/i;
 const VIDEO_EXT = /\.(mp4|mov|webm|m4v)$/i;
 
@@ -528,15 +565,16 @@ async function main() {
     // [source: ...] puts a source or caveat for its claim on screen while it's said
     const card = /\[card:\s*([^\]]+)\]/i.exec(text);
     const source = /\[source:\s*([^\]]+)\]/i.exec(text);
+    const chapter = /\[chapter:\s*([^\]]+)\]/i.exec(text);
     // [sfx: ping] plays a sound as the line starts: a notification, a tap, a sale under the hook
     const sfx = /\[sfx:\s*([^\]]+)\]/i.exec(text);
     // [gfx: ...] puts a graphic over the picture while the line plays (graphics.js); any number of them
     const gfx = [...text.matchAll(/\[gfx:\s*([^\]]+)\]/gi)].map((m) => GFX.parse(m[1].trim()));
-    const said = text.replace(/\s*\[(?:(?:bg|shot|cut|card|source|sfx|gfx):[^\]]*|quiet|hush)\]/gi, '').trim();
+    const said = text.replace(/\s*\[(?:(?:bg|shot|cut|card|source|sfx|gfx|chapter):[^\]]*|quiet|hush)\]/gi, '').trim();
     return {
       n, text: plainText(said), kw: keywords(said), no: cautions(said),
       bg: bg.query, more: bgs.slice(1).map((b) => b.query), screen: bg.screen, at: bg.at, focus: bg.focus, shot: shot ? parseShot(shot[1]) : null,
-      cut: cut ? cut[1].trim().toLowerCase() : null, card: card ? card[1].trim() : null, source: source ? source[1].trim() : null,
+      cut: cut ? cut[1].trim().toLowerCase() : null, card: card ? card[1].trim() : null, source: source ? source[1].trim() : null, chapter: chapter ? chapter[1].trim() : null,
       sfx: sfx ? sfx[1].trim().toLowerCase().split(/[\s,]+/).filter(Boolean) : [], gfx,
       quiet: /\[quiet\]/i.test(text), hush: /\[hush\]/i.test(text),
     };
@@ -549,10 +587,14 @@ async function main() {
   if (badCut) fail(`Line ${badCut.n}: [cut: ${badCut.cut}]? The transitions are ${Object.keys(EDIT.TRANSITIONS).join(', ')}.`);
   if (lines[0] && lines[0].cut) console.warn(`Note: [cut: ...] on line ${lines[0].n} is ignored; it says how a line comes in, and the first is on screen from frame 0.`);
   const bold = String(meta.captions || '').toLowerCase() === 'bold';
-  const subtitle = String(meta.captions || '').toLowerCase() === 'subtitle';
   const format = String(args.format || meta.format || 'portrait').toLowerCase();
-  const landscape = ['landscape', '16:9', 'wide'].includes(format);
-  if (!landscape && !['portrait', '9:16', 'vertical'].includes(format)) fail(`Unknown format "${format}" (use portrait or landscape).`);
+  const youtube = format === 'youtube';
+  const landscape = youtube || ['landscape', '16:9', 'wide'].includes(format);
+  if (!landscape && !['portrait', '9:16', 'vertical'].includes(format)) fail(`Unknown format "${format}" (use portrait, landscape, or youtube).`);
+  const subtitle = String(meta.captions || (youtube ? 'subtitle' : '')).toLowerCase() === 'subtitle';
+  const endScreen = !youtube || /^(no|none|off|0)$/i.test(meta['end-screen'] || '') ? 0 : Number(meta['end-screen'] || 10);
+  if (youtube && endScreen !== 0 && !(endScreen >= 5 && endScreen <= 20)) fail(`end-screen: ${meta['end-screen']}? YouTube's end screen runs for the last 5 to 20 seconds (or no, for none).`);
+  if (!youtube && (lines.some((l) => l.chapter) || meta['end-screen'] || meta.thumbnail)) console.warn('Note: [chapter: ...], end-screen:, and thumbnail: are for "format: youtube"; ignored.');
   if (landscape && styleName === 'pixel') fail('Pixel art is drawn for a vertical frame; use style 3d or photo for a landscape video.');
   if (!lines.length) fail(`No lines in ${scriptFile}; number them "1. ...", one per scene.`);
   if (style.shots) {
@@ -681,19 +723,22 @@ async function main() {
   // the ending: the music's last hit, on the beat and clear of the last word, on the cut to the brand's end
   // card when there is one (brand.js adds it after this)
   const identity0 = visualIdentity();
-  const card = !!(identity0 && (identity0.logo || identity0.handle));
-  const said = scenes[scenes.length - 1].voiceAt + scenes[scenes.length - 1].length;
+  const card = !endScreen && !!(identity0 && (identity0.logo || identity0.handle));
+  const spoken = scenes[scenes.length - 1].voiceAt + scenes[scenes.length - 1].length;
+  // a YouTube video holds its end screen after the last word, so the music plays on to the end of it
+  const said = Math.max(spoken, endScreen ? scenes[scenes.length - 1].start + endScreen - 1.6 : 0);
   const logo = snap && (sound.motif || !GENRES[sound.music]?.recorded) ? LOGO : 0;
   const duration = r2(snap ? closing({ said, drop, beat, notes: logo, card })
     : (track && card && track.video.beats.find((b) => b >= said + 0.3 && b < said + TAIL)) || said + TAIL);
   // where the music thins out ([quiet]) or stops ([hush]): from a line's cut to the next one's, or to the end
   // of the last word, so the ending still lands. The intro under the first line is thin as it is.
   const stretches = (tag) => (playing ? scenes.filter((s, i) => s[tag] && !(tag === 'quiet' && s.hush) && (i > 0 || (tag === 'quiet' && musicSrc && !silentHook)))
-    .map((s) => [s.n === scenes[0].n ? 0 : s.start, s === scenes[scenes.length - 1] ? r2(said + 0.05) : s.end])
+    .map((s) => [s.n === scenes[0].n ? 0 : s.start, s === scenes[scenes.length - 1] ? r2(spoken + 0.05) : s.end])
     .reduce((all, [a, z]) => { const last = all[all.length - 1]; if (last && a - last[1] < 0.05) last[1] = z; else all.push([a, z]); return all; }, []) : []);
   const [quiet, hush] = [stretches('quiet'), stretches('hush')];
   if (track) sound.bpm = track.bpm; // the page's tempo is the track's, so anything on the beat (the mascot's dance) follows it
   scenes[scenes.length - 1].end = duration;
+  const endsAt = endScreen ? r2(Math.max(scenes[scenes.length - 1].start, duration - 20)) : null;
 
   // ---- backgrounds (a drawn style draws its own): each line's pictures, cut between as it's
   // said when the line runs longer than the edit style's longest hold, or when it lists several
@@ -728,7 +773,7 @@ async function main() {
           transition: i === 0 ? 'fade' : s.cut || EDIT.transitionFor(edit, i, scenes.length, turnState) });
         return;
       }
-      const items = [s.bg, ...s.more].filter(Boolean);
+      const items = i === scenes.length - 1 && endsAt === s.start ? [] : [s.bg, ...s.more].filter(Boolean); // (the end screen covers it)
       let k = items.length;
       if (k === 1 && edit.maxHold && end - start > edit.maxHold * 1.25) k = Math.min(3, Math.ceil((end - start) / edit.maxHold));
       if (montageHook && items.length <= 1) k = Math.max(k, 4);
@@ -780,7 +825,7 @@ async function main() {
 
   // ---- the page
   let head = html.slice(html.indexOf('<html>'), html.indexOf('</head>') + '</head>'.length);
-  if (landscape) head = head.replace('</head>', `${LANDSCAPE_CSS}</head>`);
+  if (landscape) head = head.replace('</head>', `${LANDSCAPE_CSS}${youtube ? youtubeCss() : ''}</head>`);
   const bodyClass = (/<body[^>]*\bclass="([^"]*)"/.exec(html.slice(html.indexOf('</head>'))) || [])[1] || 'fyp';
   // the edit's finishing: caption style, grain, vignette, and a color grade (the bold look keeps its own)
   // the look (look.js): its classes and textures, its headline font, and its accent when the brand has none
@@ -797,7 +842,7 @@ async function main() {
     ...LOOK.accentVars(look, identity0),
   ];
   const attrs = [
-    `class="${bodyClass}${bold ? ' bold' : ''}${subtitle ? ' sub' : ''}${fxClasses ? ` ${fxClasses}` : ''}"`, ...(landscape ? ['data-size="1920x1080"'] : []), `data-duration="${duration}"`, `data-drop="${drop}"`,
+    `class="${bodyClass}${youtube ? ` yt${meta.brand || meta.series ? ' has-corner' : ''}` : ''}${bold ? ' bold' : ''}${subtitle ? ' sub' : ''}${fxClasses ? ` ${fxClasses}` : ''}"`, ...(landscape ? ['data-size="1920x1080"'] : []), `data-duration="${duration}"`, `data-drop="${drop}"`,
     `data-edit="${edit.name}"`, ...(look ? [`data-look="${look.name}"`, `data-motion="${edit.motion}"`] : []), ...(bodyVars.length ? [`style="${bodyVars.join('; ')}"`] : []),
     ...(character ? [`data-character="${esc(character)}"`] : []),
     // a silent hook holds a licensed track back until the drop, starting it that much later in, so
@@ -823,7 +868,7 @@ async function main() {
     const parts = [];
     if (i === 0 && meta.hook && !hookIsLine) parts.push(`    <div class="cap hook${hookFx ? ` ${hookFx}` : ''}"><span>${hookHtml()}</span></div>`);
     if (s.source) parts.push(`    <div class="source">${esc(s.source)}</div>`);
-    if (last && meta.cta) parts.push(`    <div class="end${shots.some((x) => x.card && x.scene === i) ? ' top' : ''}"><div class="cap hl pop" style="--in:${s.start}s" data-sfx="chime"><span>${EDIT.closingLine(esc(plainText(meta.cta)), landscape ? 1920 : 1080)}</span></div></div>`);
+    if (last && meta.cta && !endScreen) parts.push(`    <div class="end${shots.some((x) => x.card && x.scene === i) ? ' top' : ''}"><div class="cap hl pop" style="--in:${s.start}s" data-sfx="chime"><span>${EDIT.closingLine(esc(plainText(meta.cta)), landscape ? 1920 : 1080)}</span></div></div>`);
     // bold: a short line shows whole; a long one a few words at a time, so it doesn't bury the picture.
     // The first line is always whole: it's the cover.
     const whole = i === 0 || s.text.split(/\s+/).length <= BOLD_WHOLE;
@@ -894,6 +939,14 @@ async function main() {
       ...shots.map((x, i) => bgSlot(i, x, slots[i], i === 0 && ['zoom', 'flash'].includes(edit.hook) ? 'hk-zoom' : '')), '  </div>'].join('\n');
   const corners = [['brand', meta.brand], ['series', meta.series]].filter(([, v]) => v)
     .map(([k, v]) => `  <div class="corner ${k}" style="--out:${duration}s">${esc(v)}</div>`).join('\n');
+  // a YouTube video's chapter names, and its end screen under the last line
+  const chaptered = youtube ? scenes.filter((s, i) => s.chapter && !(i === 0 && meta.hook)) : [];
+  const tube = [
+    ...chaptered.map((s, i) => `  <div class="chap" style="--in:${r2(s.start + 0.15)}s; --out:${r2(Math.min(s.end, s.start + 3.6))}s"><b>${i + 1}</b>${esc(s.chapter)}</div>`),
+    ...(endScreen ? [`  <!-- the end screen: YouTube Studio puts two videos and the Subscribe button on these places -->
+  <div class="ends" data-cut="${endsAt}" data-name="The end screen" data-lint="off" style="--in:${endsAt}s"><div class="who"></div><div class="slot l"></div><div class="slot r"></div></div>${meta.cta ? `
+  <div class="ends-ask" style="--in:${endsAt}s">${esc(plainText(meta.cta))}</div>` : ''}`] : []),
+  ].join('\n');
   const inserts = !style.shots && shots.some((x) => x.insert) ? INSERT_JS : '';
   const doc = `<!doctype html>
 <!--
@@ -905,14 +958,14 @@ async function main() {
 ${head}
 <body ${attrs}>
 ${layers}
-${gfxHtml}${overlays.length ? `${overlays.join('\n')}\n` : ''}${cues.length ? `${cues.join('\n')}\n` : ''}${corners}
+${gfxHtml}${overlays.length ? `${overlays.join('\n')}\n` : ''}${cues.length ? `${cues.join('\n')}\n` : ''}${corners}${tube ? `\n${tube}` : ''}
 
 ${sceneHtml}
 ${inserts}</body>
 </html>
 `;
   // the brand's colors, font, and end card, from the Visual Identity
-  const branded = identity0 ? applyIdentity(doc, identity0, { pageDir: dir }) : { html: doc, changes: [], problems: [] };
+  const branded = identity0 ? applyIdentity(doc, identity0, { pageDir: dir, ...(endScreen ? { endcard: false } : {}) }) : { html: doc, changes: [], problems: [] };
   fs.writeFileSync(page, branded.html);
 
   console.log(`Wrote ${page}: ${scenes.length} lines, ${duration}s`);
@@ -941,6 +994,28 @@ ${inserts}</body>
   if (musicSrc && !track) console.warn(`Note: set data-music-start from beats.js (node beats.js ${musicSrc} --align ${drop} --duration ${duration}).`);
   const credited = musicSrc && fs.existsSync(path.join(assets, 'CREDITS.md')) && fs.readFileSync(path.join(assets, 'CREDITS.md'), 'utf8').includes(path.basename(musicSrc));
   if (musicSrc && !credited) console.warn(`Note: record the track's license with media.js credit (node media.js credit ${musicSrc} --source ... --license ...), and put any required credit in the post.`);
+  if (youtube) {
+    const { list, notes } = chapterList(scenes, duration);
+    const base = page.replace(/\.html$/, '');
+    if (list.length) {
+      fs.writeFileSync(`${base}.chapters.txt`, `${list.map((c) => `${clock(c.at)} ${c.title}`).join('\n')}\n`);
+      console.log(`  chapters: ${list.map((c) => `${clock(c.at)} ${c.title}`).join(', ')} (${path.basename(base)}.chapters.txt, for the video's description)`);
+    }
+    for (const n of notes) console.warn(`Note: ${n}.`);
+    if (endScreen) console.log(`  end screen: from ${clock(endsAt)} (${r2(duration - endsAt)}s); add the two videos and Subscribe over it in YouTube Studio`);
+    if (meta.thumbnail) {
+      const [picture, text = ''] = meta.thumbnail.split('|').map((x) => x.trim());
+      const [file, at] = picture.split('@');
+      try {
+        const more = makeThumbnail({ picture: `${path.join(dir, file)}${at ? `@${at}` : ''}`, text, out: `${base}-thumbnail.jpg`,
+          ...(identity0 && identity0.accent ? { accent: identity0.accent } : {}) });
+        console.log(`  thumbnail: ${path.basename(base)}-thumbnail.jpg`);
+        for (const n of more) console.warn(`Note: thumbnail: ${n}.`);
+      } catch (e) {
+        console.warn(`Note: no thumbnail: ${e.message}`);
+      }
+    } else console.warn('Note: no thumbnail: in the frontmatter. It decides whether anyone clicks: thumbnail: assets/picture.jpg | three words');
+  }
   if (!args.noCheck) {
     const check = run('render.js', [page, '--check'], { stdio: 'inherit' });
     if (check.status !== 0) console.warn('Fix what --check lists (usually by shortening a line or the hook), then compose again.');
@@ -956,4 +1031,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { parseFrontmatter, sonicIdentity, chooseSound, savedVoice, voiceLines, NO_VOICE_CHOSEN };
+module.exports = { chapterList, parseFrontmatter, sonicIdentity, chooseSound, savedVoice, voiceLines, NO_VOICE_CHOSEN };

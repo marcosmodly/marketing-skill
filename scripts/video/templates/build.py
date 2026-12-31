@@ -3,11 +3,12 @@
 
 Every template carries the same base styles (canvas, safe area, entrances,
 type scale, count-ups, background layer, and the everyday/FYP kit), so edit
-them here and run `python3 build.py` rather than hand-editing 32 copies.
+them here and run `python3 build.py` rather than hand-editing 33 copies.
 The eight marketing templates are defined below; the 22 everyday ones are in
-fyp.py; and the two that draw their own frames, 3D and pixel art, are in
+fyp.py; the YouTube one is in youtube.py; and the two that draw their own frames, 3D and pixel art, are in
 scene3d.py and pixel.py, with what they share in drawn.py (the 3D mascot,
-and the desk and title shots, are in mascot.py). Write times as they read
+and the desk and title shots, are in mascot.py; the launch film's one-take
+world is in world.py). Write times as they read
 best: onbeat.py moves each one, by a fraction of a beat, onto the music.
 Each page is still fully self-contained after building, so the skill can
 copy any one of them.
@@ -1885,12 +1886,14 @@ DISPLAY = {
 from fyp import FYP_TEMPLATES  # noqa: E402  (the everyday / FYP formats live in their own file)
 from scene3d import SCENE3D_TEMPLATES  # noqa: E402  (3D animation, drawn with WebGL)
 from pixel import PIXEL_TEMPLATES  # noqa: E402  (pixel art, drawn on a canvas)
+from youtube import YOUTUBE_TEMPLATES  # noqa: E402  (16:9, told in pictures, with chapters and an end screen)
 
 MARKETING = {"how-to.html", "testimonial.html", "faq.html", "announcement.html", "team.html", "promo.html"}
 
 TEMPLATES.update(FYP_TEMPLATES)
 TEMPLATES.update(SCENE3D_TEMPLATES)
 TEMPLATES.update(PIXEL_TEMPLATES)
+TEMPLATES.update(YOUTUBE_TEMPLATES)
 
 for seed, (name, t) in enumerate(TEMPLATES.items()):
     t = dict(t)

@@ -8,11 +8,13 @@
  * and that a full stop is silent; for cut.js, that a cutaway is seen on its word and gone at its end.
  * And with a Visual Identity and a Sonic Identity filled in (in a copy of the plugin, never in this one),
  * that each video ends on the brand's card, on the beat, with the music's last hit on the cut to it.
+ * And that a film can be told in 3D pictures, with its music following the scene's own moments, and that one
+ * with too many words is told so; and that a YouTube script comes out with chapters, an end screen, and a thumbnail.
  * And that a graphic timed to a word shows at the word, with each of its sounds on its own movement.
  * And that the music thins out or stops under the one line or shot that asks for it, and nowhere else.
  * And that reference.js reads the cuts, the tempo, and the stop out of a video made with known ones,
  * and writes them down as a shot list film.js can build.
- *   node scripts/ci/smoke_build.js [part ...]     # film, compose, graphics, stops, montage, cut, card, clips, brand, reference (default: all)
+ *   node scripts/ci/smoke_build.js [part ...]     # film, pictures, compose, youtube, graphics, stops, montage, cut, card, clips, brand, reference (default: all)
  * The parts don't share anything, so several can run at once.
  */
 const fs = require('fs');
@@ -21,7 +23,8 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const VIDEO = path.join(__dirname, '..', 'video');
-const { snapTempo, typeTimes, typeset } = require(path.join(VIDEO, 'film'));
+const { snapTempo, typeTimes, typeset, runActs, RUN_ACTS } = require(path.join(VIDEO, 'film'));
+const { chapterList } = require(path.join(VIDEO, 'compose'));
 const { closingLine } = require(path.join(VIDEO, 'edit'));
 const { buildSoundtrack } = require(path.join(VIDEO, 'soundtrack'));
 const { sizeOf } = require(path.join(VIDEO, 'footage'));
@@ -163,6 +166,68 @@ bpm: 112
     works('film.js', 'film/shots.html', [line.shots[7].start - 0.3, line.shots[7].start + 0.5], 11);
     const refused = tool('render.js', 'film/shots.html', 'film/x.mp4', '--part', '3-900');
     check('render.js: a part past the end is refused', refused.status === 2 && !fs.existsSync(at('film/x.mp4')), said(refused));
+  },
+
+  // a film told in 3D pictures ([3d: run ...]), and one told in words, which is told so
+  pictures() {
+    const world = fs.readFileSync(path.join(VIDEO, 'templates', 'world.py'), 'utf8');
+    const table = /const RUN_ACTS = (\{[^}]+\});/.exec(world);
+    check('film.js and the 3D run agree on how long each act is', !!table && JSON.stringify(new Function(`return ${table[1]}`)()) === JSON.stringify(RUN_ACTS), table && table[1]);
+    const ends = (o, beats) => { const acts = runActs(o, beats); return [acts.map((a) => a[0]).join(' '), acts.every((a, i) => a[1] === (i ? acts[i - 1][1] + acts[i - 1][2] : 0)), acts[acts.length - 1][1] + acts[acts.length - 1][2]]; };
+    const all = ends({}), few = ends({ stops: 'ask,machine,stamp', count: '3' }), week = ends({ stops: 'ask,machine,stamp,week', count: '3' });
+    check('film.js: the run\'s acts follow each other, and three things are made sooner than seven', all[1] && few[1] && all[0] === 'pile ask smash machine make gate launch' && few[0] === 'ask machine make' && few[2] === 17 && week[2] === 21, JSON.stringify([all, few, week]));
+    for (const [name, hue] of [['a', 0], ['b', 90], ['c', 200]]) picture(`run/${name}.jpg`, '640x800', hue);
+    const head = '---\ntitle: Tidewater\nformat: landscape\nmusic: percussion\nbpm: 112\naccent: #1f4fd8\n---\n';
+    write('run/wordy.md', `${head}1. You built it. [2]\n2. Now sell it. [2]\n3. Every single day. [2]\n4. [type: write this week's posts] [5]\n5. [screen: a.jpg zoom=1.2] [2]\n6. Every tool in one place. [end] [8]\n`);
+    const wordy = tool('film.js', 'run/wordy.md', '--list');
+    check('film.js: --list says how much of a film is words, and when it\'s too many', wordy.status === 0 && /words on a plain ground 9\d%/.test(wordy.stdout) && /in a row/.test(said(wordy)), said(wordy));
+    for (const [list, why] of [
+      ['1. [3d: rocket]', 'a 3D scene that isn\'t there'], ['1. [3d: run stops=ask,fly]', 'a stop the run hasn\'t got'], ['1. [3d: run src=nothing.jpg]', 'a picture that isn\'t there'], ['1. [3d: terminal lines="$ ls"]', 'a scene that isn\'t drawn in 3D'],
+    ]) {
+      write('run/bad.md', `${head}${list}\n2. That's it. [end] [8]\n`);
+      const r = tool('film.js', 'run/bad.md', '--no-check');
+      check(`film.js: ${why} is refused, with a reason`, r.status === 2 && r.stderr.length > 10 && !/\n\s+at /.test(r.stderr), said(r));
+    }
+    write('run/shots.md', `${head}1. [3d: run stops=ask,machine,stamp count=3 ask="write this week's posts" src=a.jpg,b.jpg,c.jpg] [name: One in, three out]\n2. The first one. [screen: a.jpg zoom=1.2] [4] [hit]\n3. Every tool in one place. [end] [6]\n`);
+    for (const format of ['landscape', 'portrait']) {
+      const r = tool('film.js', 'run/shots.md', '--format', format, '--out', `run/${format}.html`);
+      check(`film.js: a ${format} film told in 3D builds, and passes the layout check`, r.status === 0 && /No layout problems/.test(r.stdout) && !/more than a third|in a row/.test(said(r)), said(r));
+    }
+    works('film.js (3D)', 'run/landscape.html', [7, 7.5], 3);
+    const line = JSON.parse(fs.readFileSync(at('run/landscape-timeline.json'), 'utf8'));
+    const beat = 60 / line.music.bpm, [stop] = line.music.stops;
+    check('film.js: the music stops while the run\'s line is typed, and comes in when the machine starts', !!stop && stop[0] < 0.1 && Math.abs(stop[1] - 8 * beat) < beat && loudest('run/landscape-music.wav', stop[1] + 0.1, stop[1] + 2) > -30, JSON.stringify(line.music.stops));
+    check('film.js: the run cues its own sounds', line.effects.filter((e) => e.time < 17 * beat).length > 8, JSON.stringify(line.effects.length));
+  },
+
+  // a YouTube script: chapters, an end screen the last line plays over, and a thumbnail
+  youtube() {
+    const at0 = (...starts) => chapterList(starts.map(([start, chapter]) => ({ start, chapter })), 60);
+    const good = at0([0.2, 'The result'], [12.7, 'Collect'], [20, ''], [30.1, 'Sort']);
+    check('compose.js: chapters start at 0:00, on whole seconds', !good.notes.length && JSON.stringify(good.list.map((c) => c.at)) === '[0,12,30]', JSON.stringify(good));
+    check('compose.js: a late first chapter gets one before it', at0([0, ''], [15, 'Collect'], [30, 'Sort']).list[0].title === 'Intro');
+    check('compose.js: chapters YouTube would drop are named', at0([0, 'One'], [4, 'Two'], [30, 'Three']).notes.some((n) => /"One" lasts 4s/.test(n)) && at0([0, 'One'], [30, 'Two']).notes.some((n) => /three or more/.test(n)));
+    voice('assets/take-1.wav', [[0.2, 1.1], [1.5, 2.9]]);
+    voice('assets/take-2.wav', [[0.2, 2.9]]);
+    voice('assets/take-3.wav', [[0.2, 2.6]]);
+    picture('assets/desk.png', '1600x1000');
+    picture('assets/street.png', '1600x1000', 120);
+    write('tube.md', '---\ntitle: a month of posts\nformat: youtube\ncta: Email next\nrecordings: assets/take-{n}.wav\nmusic: mallets\nthumbnail: assets/street.png | *One* hour\nend-screen: 6\n---\n1. This is a month of posts, and it took an hour. [chapter: The result] [bg: assets/desk.png]\n2. Get every idea out of your head first. [chapter: Collect] [bg: assets/street.png]\n3. That is all of it, so go and plan yours. [bg: assets/desk.png]\n');
+    const r = tool('compose.js', 'tube.md', '--out', 'tube.html', '--no-media', '--no-check');
+    if (!check('compose.js: a YouTube page builds from a script and three takes', r.status === 0 && fs.existsSync(at('tube.html')), said(r))) return;
+    const html = fs.readFileSync(at('tube.html'), 'utf8');
+    check('compose.js: it\'s 1920x1080, with a name for each chapter and places on the end screen', /data-size="1920x1080"/.test(html) && (html.match(/class="chap"/g) || []).length === 2 && /class="slot l"/.test(html) && /class="slot r"/.test(html));
+    check('compose.js: the chapters are written for the description', fs.existsSync(at('tube.chapters.txt')) && /^0:00 The result\n0:0\d Collect\n$/.test(fs.readFileSync(at('tube.chapters.txt'), 'utf8')), said(r));
+    const size = fs.existsSync(at('tube-thumbnail.jpg')) && sizeOf(at('tube-thumbnail.jpg'));
+    check('thumbnail.js: the thumbnail is 1280x720 and under 2 MB', size && size.w === 1280 && size.h === 720 && fs.statSync(at('tube-thumbnail.jpg')).size < 2e6, JSON.stringify(size));
+    works('compose.js (YouTube)', 'tube.html', [0, 1.5], 3);
+    const long = tool('thumbnail.js', 'assets/desk.png', 'far too many words to read', 'long.jpg');
+    check('thumbnail.js: too many words are pointed out', long.status === 0 && /6 words/.test(said(long)), said(long));
+    clip('assets/clip.mp4', '640x360', 2);
+    const frame = tool('thumbnail.js', 'assets/clip.mp4@1', '', 'frame.jpg');
+    check('thumbnail.js: it takes a frame of a video, and no words', frame.status === 0 && fs.statSync(at('frame.jpg')).size > 20000 && /only 640px wide/.test(said(frame)), said(frame));
+    const none = tool('thumbnail.js', 'assets/none.png', 'One hour', 'none.jpg');
+    check('thumbnail.js: a missing picture is refused, with a reason', none.status !== 0 && /none\.png/.test(said(none)) && !/\n\s+at /.test(none.stderr), said(none));
   },
 
   compose() {

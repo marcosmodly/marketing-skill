@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 'use strict';
 /*
- * A launch film with no voiceover: a few words at a time, set as big as the frame, cut against close-ups
- * of the product, on the beat. You write the shot list; this works out the framing, the moves, and the
- * cues the music is written to, and writes a page that render.js renders.
+ * A launch film with no voiceover, told in pictures: a 3D scene that tells the story in one take, close-ups
+ * of the product, and a few words, on the beat. You write the shot list; this works out the framing, the
+ * moves, and the cues the music is written to, and writes a page that render.js renders.
  *
  * Usage:
  *   node film.js <shots.md> [--out page.html] [--format landscape|portrait|square] [--no-check]
@@ -18,17 +18,14 @@
  *   accent: #ff5a1f                  # and ink:, paper:; default: the Visual Identity's
  *   font: Archivo                    # default: the Visual Identity's headline font
  *   ---
- *   1. You built it. [3]
- *   2. Now sell it. [3] [accent]
- *   3. Posts. / Ads. / Emails. / Videos. [1]
- *   4. [type: write this week's posts] [hush]
- *   5. [screen: assets/calendar.png focus=30,40 zoom=1.8] [4] [drop]
- *   6. Research. [2]
- *   7. [screen: shots/brief.html size=1400x1800] [push] [4]
- *   8. Nothing posts until you say yes. [4] [small] [hush]
- *   9. [end] The marketing studio for Claude Code. [url: github.com/you/thing] [hit: big]
+ *   1. [3d: run ask="write this week's posts" src=assets/a.jpg,assets/b.jpg,assets/c.jpg]
+ *   2. [screen: assets/calendar.png focus=30,40 zoom=1.8] [4]
+ *   3. [screen: assets/editor.mp4 zoom=1.4] [push] [6]
+ *   4. Nothing posts until you say yes. [4] [small] [hush]
+ *   5. [end] [accent] The marketing studio for Claude Code. [url: github.com/you/thing] [hit: big]
  *
- * Each numbered line is a shot: the words on screen, then its tags.
+ * Each numbered line is a shot: what's in the picture or the words on screen, then its tags. Pictures carry
+ * it: --list says how much of the running time is words on a plain ground, and more than a third is too much.
  *   a / b / c             a burst: each part is its own shot, cut straight to the next
  *   |                     a line break, where you want one (otherwise it breaks where the type gets biggest)
  *   [4]                   how long, in beats; for a burst, each part's ([1] or [1,1,.5,.5]). Without one,
@@ -48,6 +45,12 @@
  *                         or both (default: a steady move) size=WxH (for HTML) from= (seconds into a clip)
  *                         class= (put on the HTML, so one file can be shown two ways; written is one that's
  *                         there already: its data-stream text is all up from the first frame)
+ *   [3d: shot k=v]        a scene from the 3D template (templates/3d.html lists them and what each takes), full
+ *                         frame. [3d: run ...] is a whole film in one take: jobs pile up, a line is typed, the
+ *                         cursor jumps out as a ball and goes through them, a machine makes your real pictures
+ *                         (src=a.jpg,b.jpg), they fill the week, someone presses the button, phones light up.
+ *                         stops=ask,machine,stamp picks from it, and count=3 is how many come out. The drop,
+ *                         the silences, the hits and the sounds come with it. In a 9:16 film it frames itself
  *   [portrait: k=v]       the same, changed for that format only ([landscape: ...] and [square: ...] too): the
  *                         framing that works wide is rarely the one that works tall
  *   [mark: x,y,w,h @2]    a highlighter over that part of the screen (percent), 2 beats in
@@ -90,7 +93,14 @@ const FRAMINGS = ['fill', 'low', 'high', 'small', 'crop'];
 const ENTRANCES = ['up', 'stretch', 'slam', 'none'];
 const FLAGS = ['push', 'zoom', 'hit', 'drop', 'quiet', 'hush', 'end', 'strike', ...GROUNDS, ...FRAMINGS];
 const SCREEN = ['focus', 'zoom', 'tilt', 'to', 'to-zoom', 'to-tilt', 'ease', 'size', 'from', 'class'];
-const KEYS = ['type', 'screen', ...Object.keys(SIZES), 'mark', 'click', 'html', 'by', 'in', 'push', 'hit', 'sfx', 'name', 'url', 'run', 'note', 'logo'];
+const KEYS = ['type', 'screen', '3d', ...Object.keys(SIZES), 'mark', 'click', 'html', 'by', 'in', 'push', 'hit', 'sfx', 'name', 'url', 'run', 'note', 'logo'];
+// the 3D scenes a film can cut to: the template's, but not the screens it draws in HTML (use [screen: ...])
+const TEMPLATE = path.join(__dirname, 'templates', '3d.html');
+const HTML_SHOTS = ['terminal', 'agent', 'wall', 'player', 'comments'];
+// the run's acts and how many beats each takes (the same table as in templates/world.py, which draws them)
+const RUN_ACTS = { pile: 5, ask: 8, smash: 3, machine: 3, make: 10, gate: 7, launch: 9 };
+const RUN_STOPS = ['pile', 'ask', 'machine', 'stamp', 'week', 'gate', 'launch'];
+const TOO_WORDY = 1 / 3; // of the running time, on a plain ground with nothing to look at
 // Google Fonts families that come in every width: a line can then be set to fill its measure exactly
 const WIDTHS = { Archivo: [62, 125], 'Mona Sans': [75, 125], 'Hubot Sans': [75, 125], 'Roboto Flex': [25, 151], Anybody: [50, 150],
   'Encode Sans': [75, 125], 'Instrument Sans': [75, 100], 'Open Sans': [75, 100], 'Noto Sans': [62.5, 100] };
@@ -130,6 +140,35 @@ const point = (v, n, what, k = 2) => {
   if (p.length !== k || p.some((x) => !Number.isFinite(x))) fail(`Shot ${n}: ${what} takes ${k} numbers, like ${Array.from({ length: k }, (_, i) => 20 + i * 10).join(',')}.`);
   return p;
 };
+
+/** "[3d: run ask="launch my app" src=a.jpg,b.jpg]" -> { name: 'run', attrs: { ask, src } } */
+function parseScene(value, n) {
+  const [, name = '', rest = ''] = /^\s*([\w-]+)([\s\S]*)$/.exec(value) || [];
+  const known = [...fs.readFileSync(TEMPLATE, 'utf8').matchAll(/^SHOTS\.(\w+) = async/gm)].map((m) => m[1]).filter((x) => !HTML_SHOTS.includes(x));
+  if (!known.includes(name)) fail(`Shot ${n}: [3d: ${name || '?'}]? The scenes are ${known.join(', ')}.${HTML_SHOTS.includes(name) ? ` For a ${name}, use [screen: ...] or [html: ...].` : ''}`);
+  const attrs = {};
+  const left = rest.replace(/([\w-]+)=(?:"([^"]*)"|'([^']*)'|(\S+))/g, (_, k, a, b, c) => { attrs[k.toLowerCase()] = a ?? b ?? c; return ''; }).trim();
+  if (left) fail(`Shot ${n}: "${left}" in [3d: ${name} ...]? Settings are written key=value, and in quotes when they have a space in them.`);
+  const wrong = name === 'run' && (attrs.stops || '').split(',').map((x) => x.trim()).filter((x) => x && !RUN_STOPS.includes(x));
+  if (wrong && wrong.length) fail(`Shot ${n}: stops=${wrong[0]}? The run's stops are ${RUN_STOPS.join(', ')}.`);
+  return { name, attrs };
+}
+
+/** The run's acts, in beats from its start: [name, from, length]. `beats` stretches or tightens them all. */
+function runActs({ stops, count } = {}, beats) {
+  const has = (s) => !stops || stops.split(',').map((x) => x.trim()).includes(s);
+  const acts = [['pile', has('pile')], ['ask', has('ask')], ['smash', has('pile')], ['machine', has('machine')],
+    ['make', has('stamp') || has('week') || has('machine')], ['gate', has('gate')], ['launch', has('launch')]].filter(([, on]) => on).map(([a]) => a);
+  const long = (a) => (a === 'make' && !has('week') && count ? Math.min(7, Math.max(1, Math.round(Number(count)) || 7)) + 3 : RUN_ACTS[a]); // fewer come out sooner
+  const total = acts.reduce((s, a) => s + long(a), 0);
+  const k = beats ? beats / total : 1;
+  let from = 0;
+  return acts.map((a, i) => {
+    const len = i === acts.length - 1 && beats ? beats - from : Math.max(1, Math.round(long(a) * k * 2) / 2);
+    from += len;
+    return [a, r3(from - len), r3(len)];
+  });
+}
 
 function parseShot({ n, text }) {
   const shot = { n, marks: [], beats: null };
@@ -184,14 +223,16 @@ function parseShot({ n, text }) {
       if (o.size) framed.size = o.size.split('x').map(Number);
       if (SIZES[k]) (shot.only ||= {})[k] = framed; else shot.screen = { file, ...framed };
     } else if (k === 'type') shot.typed = value;
+    else if (k === '3d') shot.scene = parseScene(value, n);
     else shot[k] = value || true;
     return '';
   }).replace(/\s+/g, ' ').trim();
   if (shot.typed !== undefined && !shot.typed.trim()) fail(`Shot ${n}: [type: what gets typed].`);
-  shot.kind = shot.end ? 'end' : shot.typed ? 'type' : shot.screen ? 'screen' : shot.html ? 'html' : 'words';
+  shot.kind = shot.end ? 'end' : shot.typed ? 'type' : shot.scene ? '3d' : shot.screen ? 'screen' : shot.html ? 'html' : 'words';
+  if (shot.kind === '3d' && shot.cut) fail(`Shot ${n}: a 3D scene is cut to, not pushed or zoomed to; its own camera does the moving.`);
   const parts = shot.kind === 'words' && / \/ /.test(line) ? line.split(' / ').map((x) => x.trim()).filter(Boolean) : [line];
   if (/^(\.{3}|\u2026)$/.test(line)) fail(`Shot ${n} still says "...". Give it its words, or something of the product to show.`);
-  if (shot.kind === 'words' && !line) fail(`Shot ${n} has no words, and nothing to show. Give it a line, a [screen: ...], a [type: ...], or an [html: ...].`);
+  if (shot.kind === 'words' && !line) fail(`Shot ${n} has no words, and nothing to show. Give it a line, a [3d: ...], a [screen: ...], a [type: ...], or an [html: ...].`);
   return parts.map((words_, i) => ({ ...shot, line: words_, burst: parts.length > 1 ? [i, parts.length] : null,
     beats: shot.beats ? shot.beats[Math.min(i, shot.beats.length - 1)] : null,
     // a burst is one shot in pieces: what comes in with it belongs to its first piece
@@ -219,6 +260,7 @@ function plan(shots, { frames, format }) {
     if (s.burst) return 1;
     if (s.kind === 'end') return Math.max(8, Math.ceil(4.4 / beat));
     if (s.kind === 'type') return Math.max(4, Math.ceil((0.5 + s.typed.length * 0.066) / beat) + 2);
+    if (s.kind === '3d' && s.scene.name === 'run') return runActs(s.scene.attrs).reduce((t, [, , len]) => t + len, 0);
     if (s.kind === 'words') return Math.max(2, Math.round((0.45 + 0.27 * words(s.line)) / beat) + (s.framing === 'small' ? 1 : 0) + (s.byWord ? 1 : 0));
     return 4;
   };
@@ -229,12 +271,20 @@ function plan(shots, { frames, format }) {
     s.frames = Math.max(3, Math.round(s.beats * frames));
     f += s.frames;
     s.to = f;
+    if (s.kind === '3d' && s.scene.name === 'run') s.acts = runActs(s.scene.attrs, s.beats);
   }
   // the drop: where it was asked for, or Enter on the first prompt, or the first thing worth landing on
   const typed = shots.findIndex((s) => s.kind === 'type');
-  const drop = shots.find((s) => s.drop) || (typed >= 0 && shots[typed + 1]) || shots.find((s, i) => i && s.kind !== 'words') || shots[Math.min(1, shots.length - 1)];
+  // (in a run it's inside the shot: the ball going through the heap, or into the machine)
+  const run = shots.find((s) => s.acts);
+  if (run) {
+    const act = (name) => run.acts.find(([a]) => a === name);
+    run.dropAt = (act('smash') || act('machine') || act('make') || run.acts[run.acts.length - 1])[1] * frames;
+  }
+  const drop = shots.find((s) => s.drop) || (run && typed < 0 && run) || (typed >= 0 && shots[typed + 1]) || shots.find((s, i) => i && s.kind !== 'words') || shots[Math.min(1, shots.length - 1)];
   drop.isDrop = true;
-  for (const s of shots) s.early = s.from < drop.from && !s.quiet && !s.hush; // the hook, which the hits carry
+  const dropFrame = drop.from + Math.round((drop === run && run.dropAt) || 0);
+  for (const s of shots) s.early = s.from < dropFrame && !s.quiet && !s.hush; // the hook, which the hits carry
 
   // framing and ground: never the same framing twice running, and the accent kept for what matters
   let lastFraming = '';
@@ -256,7 +306,13 @@ function plan(shots, { frames, format }) {
     lastFraming = s.framing || s.kind;
     lastGround = s.ground;
   }
-  return { total: f, drop: drop.from, beat, format };
+  return { total: f, drop: dropFrame, beat, format };
+}
+
+/** How much of the running time is words on a plain ground, 0 to 1: cards, typed prompts, and the end card. */
+function wordShare(shots) {
+  const time = (list) => list.reduce((s, x) => s + x.frames, 0);
+  return time(shots.filter((s) => ['words', 'type', 'end'].includes(s.kind))) / Math.max(1, time(shots));
 }
 
 /** What an editor would say about the list, before anything is rendered. */
@@ -285,19 +341,29 @@ function notesOn(shots, { total, beat, format }) {
     const turned = Math.hypot(angle[0] - q.tilt[0], angle[1] - q.tilt[1]);
     if (ratio < 1.3 && turned < 20 && Math.hypot(end[0] - q.focus[0], end[1] - q.focus[1]) < 25) notes.push(`shots ${a.n} and ${s.n}: the same picture at nearly the same size is a jump cut; go in much closer (zoom ${(size * 1.6).toFixed(1)} or more), or look at another part of it`);
   });
-  if (shots.length > 5 && !shots.some((s) => s.kind === 'screen' || s.kind === 'html')) notes.push('the product is never on screen; give it at least one close-up ([screen: ...])');
+  const shows = (s) => s.kind === 'screen' || s.kind === 'html' || (s.kind === '3d' && s.scene.attrs.src);
+  if (shots.length > 5 && !shots.some(shows)) notes.push('the product is never on screen; give it at least one close-up ([screen: ...])');
+  // films people watch to the end show what happens; the words are for the name and the ask
+  const share = wordShare(shots);
+  if (shots.length > 3 && share > TOO_WORDY) notes.push(`words on a plain ground are ${Math.round(share * 100)}% of the running time, and nobody watches a film to read it. Keep that under a third: show the thing ([3d: ...], [screen: ...], a clip) and cut the card that says it`);
+  let row = 0;
+  shots.forEach((s, i) => {
+    row = s.kind === 'words' && !(s.burst && s.burst[0]) ? row + 1 : s.kind === 'words' ? row : 0;
+    const next = shots[i + 1];
+    if (row >= 3 && (!next || next.kind !== 'words')) notes.push(`${row} cards of words in a row, up to shot ${s.n}; put something to look at between them, or keep the best one`);
+  });
   const big = shots.filter((s) => s.hit === 'big' && s.kind !== 'end');
   if (big.length > 1) notes.push(`${big.length} big hits (shots ${big.map((s) => s.n).join(', ')}); the biggest one only works once, on the moment the film is about`);
   const moves = shots.filter((s) => s.cut);
   if (moves.length > Math.max(2, shots.length / 8)) notes.push(`${moves.length} pushes and zooms in ${shots.length} shots; a plain cut on the beat is stronger, so keep the one or two that carry an idea across`);
-  const plain = shots.filter((s) => s.kind !== 'end');
+  const plain = shots.filter((s) => s.kind !== 'end' && !s.acts); // a run has its own rhythm inside it
   const lengths = plain.map((s) => s.frames);
   if (plain.length > 5 && Math.max(...lengths) < 1.6 * Math.min(...lengths)) notes.push('every shot is about the same length, which reads as a slideshow; hold the ones that matter and cut the rest shorter');
   const end = shots.find((s) => s.kind === 'end');
   if (!end) notes.push('there\'s no [end] card, so the film never says whose it is or where to go');
   else if (end.frames / FPS < 3) notes.push(`the end card is up for ${(end.frames / FPS).toFixed(1)}s; it's the ask, so give it the longest hold (three seconds or more)`);
   else if (plain.some((s) => s.frames > end.frames)) notes.push(`shot ${plain.reduce((a, b) => (b.frames > a.frames ? b : a)).n} is held longer than the end card, and the longest hold belongs to the ask`);
-  if (plain.length > 4 && !shots.some((s) => s.hush || s.quiet)) notes.push('nothing goes quiet; put [hush] or [quiet] on the shot before the one that has to land');
+  if (plain.length > 4 && !shots.some((s) => s.hush || s.quiet || (s.acts || []).some(([a]) => a === 'gate' || a === 'ask'))) notes.push('nothing goes quiet; put [hush] or [quiet] on the shot before the one that has to land');
   if (total / FPS > 60) notes.push(`${Math.round(total / FPS)}s is long for a film nobody speaks in; most of these run 15 to 45`);
   return notes;
 }
@@ -486,6 +552,29 @@ ${marks}
     </div>${label}`;
 }
 
+const MEDIA = /\.(jpe?g|png|webp|gif|glb|vrm|fbx|mp4|mov|webm|m4v)$/i;
+
+/** A 3D scene: an empty element the template's engine reads, drawn on the canvas behind the shots. */
+function sceneShot(s, { dir, rel, next, frames }) {
+  const attrs = { ...s.scene.attrs };
+  for (const k of ['src', 'bg', 'character', 'items']) {
+    if (!attrs[k]) continue;
+    attrs[k] = attrs[k].split(',').map((x) => x.trim()).filter(Boolean).map((x) => {
+      if (k === 'items' && !MEDIA.test(x)) return x;
+      const file = path.resolve(dir, x);
+      if (!fs.existsSync(file)) fail(`Shot ${s.n}: no file at ${file}`);
+      return rel(file);
+    }).join(',');
+  }
+  if (s.acts) {
+    attrs.plan = s.acts.map((a) => a.join(':')).join(',');
+    // the last phone's screen fills the frame with the ground the next shot stands on, so the cut can't be seen
+    if (!attrs.out && next && next.ground === 'accent' && s.acts.some(([a]) => a === 'launch')) attrs.out = 'accent';
+  }
+  const label = s.line ? `\n    <p class="label">${lit(s.line)}</p>` : '';
+  return `    <div class="shot" data-shot="${s.scene.name}" data-len="${r3(s.frames / FPS)}"${Object.entries(attrs).map(([k, v]) => ` data-${k}="${esc(v)}"`).join('')} style="--in:${at(s.from)}"></div>${label}`;
+}
+
 function endShot(s, { meta, frames, rel, dir, format }) {
   const beat = frames / FPS;
   const name = meta.title || '';
@@ -536,10 +625,12 @@ function build(file, args) {
   const duration = r3(t.total / FPS);
   const show = () => {
     for (const s of shots) {
-      const what = s.kind === 'words' || s.kind === 'end' ? `${s.framing ? `${s.framing} ` : ''}"${s.line}"` : s.kind === 'type' ? `types "${s.typed}"` : `${s.kind} ${s.screen ? s.screen.file : s.html}${s.line ? ` "${s.line}"` : ''}`;
+      const what = s.kind === 'words' || s.kind === 'end' ? `${s.framing ? `${s.framing} ` : ''}"${s.line}"` : s.kind === 'type' ? `types "${s.typed}"`
+        : `${s.kind} ${s.screen ? s.screen.file : s.scene ? s.scene.name : s.html}${s.acts ? ` (${s.acts.map(([a, from]) => `${a} ${((s.from + from * tempo.frames) / FPS).toFixed(1)}s`).join(', ')})` : ''}${s.line ? ` "${s.line}"` : ''}`;
       const extra = [s.isDrop && 'drop', s.cut && s.cut.how, s.hit && `${s.hit} hit`, s.quiet && 'quiet', s.hush && 'music stops'].filter(Boolean).join(', ');
       console.log(`  ${String(s.n).padStart(2)}. ${(s.from / FPS).toFixed(2).padStart(6)}s  ${String(s.beats).padStart(4)} beats  ${s.ground.padEnd(6)} ${what}${extra ? `  (${extra})` : ''}`);
     }
+    console.log(`  Pictures ${Math.round((1 - wordShare(shots)) * 100)}% of the time, words on a plain ground ${Math.round(wordShare(shots) * 100)}%`);
     for (const n of notes) console.warn(`Note: ${n}`);
   };
   if (args.list) {
@@ -572,9 +663,9 @@ function build(file, args) {
   let screens = 0;
   const html = shots.map((s, i) => {
     const next = shots[i + 1];
-    const ctx = { W, H, format, frames: tempo.frames, dir, rel, meta, nextGround: next && next.kind !== 'type' && !next.cut ? next.ground : '', index: s.kind === 'screen' ? screens++ : 0 };
+    const ctx = { W, H, format, frames: tempo.frames, dir, rel, meta, next, nextGround: next && next.kind !== 'type' && !next.cut ? next.ground : '', index: s.kind === 'screen' ? screens++ : 0 };
     const inner = s.kind === 'words' ? wordsShot(s, ctx) : s.kind === 'type' ? typeShot(s, ctx) : s.kind === 'screen' ? screenShot(s, ctx)
-      : s.kind === 'end' ? endShot(s, ctx) : (() => {
+      : s.kind === '3d' ? sceneShot(s, ctx) : s.kind === 'end' ? endShot(s, ctx) : (() => {
         const f = path.resolve(dir, s.html);
         if (!fs.existsSync(f)) fail(`Shot ${s.n}: no file at ${f}`);
         return `    <div class="stage" id="h${s.id}">${fragment(f, `h${s.id}`, rel)}</div>`;
@@ -594,17 +685,25 @@ function build(file, args) {
     if (hit && hit !== 'none' && !s.isDrop) cues.push(`<i class="mark" style="--at:${r3(s.from / FPS)}s" data-accent="${hit}:at"></i>`);
     const len = r3((to - from) / FPS);
     return `  <!-- ${s.n}. ${(s.from / FPS).toFixed(2)}s, ${s.beats} beats${s.line ? `: ${esc(s.line).replace(/--/g, '-')}` : ''} -->
-  <section class="scene ${s.kind}shot ${s.ground}" id="s${s.id}" data-name="${esc((s.name || s.line || s.typed || path.basename(s.screen ? s.screen.file : s.html || meta.title || '').replace(/\.\w+$/, '')).replace(/[*|]/g, ''))}"${lead ? ` data-cut="${r3(s.from / FPS)}"` : ''} style="--in:${at(from)};--out:${at(to)};--len:${len}s">
+  <section class="scene ${s.kind === '3d' ? 'drawn' : s.kind}shot ${s.ground}" id="s${s.id}" data-name="${esc((s.name || s.line || s.typed || path.basename(s.screen ? s.screen.file : s.scene ? s.scene.name : s.html || meta.title || '').replace(/\.\w+$/, '')).replace(/[*|]/g, ''))}"${lead ? ` data-cut="${r3(s.from / FPS)}"` : ''} style="--in:${at(from)};--out:${at(to)};--len:${len}s">
   <div class="mv"${move.length ? ` style="animation:${move.join(', ')}"` : ''}>
 ${inner}
   </div></section>`;
   }).join('\n');
 
+  // what a run does to the music by itself: it stops while the line is typed, until the drop, and again while
+  // the button waits to be pressed
+  const inside = (s, flag) => {
+    if (flag !== 'hush' || !s.acts) return [];
+    const act = Object.fromEntries(s.acts.map(([a, from, len]) => [a, [from, from + len]]));
+    const out = [];
+    if (act.ask) out.push([act.ask[0] + 0.5, act.ask[1]]);
+    if (act.gate) out.push([act.gate[0] + 1, act.gate[1] - 1.5]);
+    return out.map((w) => w.map((b) => r3((s.from + b * tempo.frames) / FPS)));
+  };
   const windows = (flag) => {
     const out = [];
-    for (const s of shots) {
-      if (!s[flag]) continue;
-      const w = [r3(s.from / FPS), r3(s.to / FPS)];
+    for (const s of shots) for (const w of s[flag] ? [[r3(s.from / FPS), r3(s.to / FPS)]] : inside(s, flag)) {
       if (out.length && Math.abs(out[out.length - 1][1] - w[0]) < 0.01) out[out.length - 1][1] = w[1]; else out.push(w);
     }
     return out.map((w) => w.join('-')).join(',');
@@ -612,11 +711,19 @@ ${inner}
   // the music carries on under the end card until its last line is up, and the last hit lands on that
   const end = shots.find((s) => s.kind === 'end');
   const last = end && end.from + (end.beats >= 9 ? 4 * tempo.frames : 0);
-  const attrs = [`data-size="${W}x${H}"`, 'data-drift="creep"', `data-duration="${duration}"`, `data-drop="${r3(t.drop / FPS)}"`,
+  const attrs = [`data-size="${W}x${H}"`, 'data-drift="creep"', ...(shots.some((s) => s.acts) ? ['data-blur="on"'] : []), `data-duration="${duration}"`, `data-drop="${r3(t.drop / FPS)}"`,
     ...(track ? [`data-music="none"`, `data-music-src="${esc(rel(track))}"`, ...(meta['music-start'] ? [`data-music-start="${parseFloat(meta['music-start']) || 0}"`] : [])]
       : music === 'none' ? ['data-music="none"'] : Object.entries({ ...sound, bpm: tempo.bpm, ...(meta.key ? { key: meta.key } : {}), ...(meta.mode ? { mode: meta.mode } : {}), ...(meta.energy ? { energy: meta.energy } : {}) }).map(([k, v]) => `data-${k}="${esc(String(v))}"`)),
     ...(end ? [`data-end="${r3(last / FPS)}"`] : []),
     ...(windows('quiet') ? [`data-break="${windows('quiet')}"`] : []), ...(windows('hush') ? [`data-hush="${windows('hush')}"`] : [])];
+
+  // the 3D scenes share one canvas behind the shots, drawn by the template's own engine
+  let engine = '';
+  if (shots.some((s) => s.kind === '3d')) {
+    const page3d = fs.readFileSync(TEMPLATE, 'utf8');
+    const from = page3d.indexOf('<script type="importmap">');
+    engine = page3d.slice(from, page3d.indexOf('</script>', page3d.indexOf('<script type="module">')) + 9);
+  }
 
   const doc = `<!doctype html>
 <!--
@@ -701,6 +808,10 @@ ${inner}
            animation: up .36s cubic-bezier(.16,1,.3,1) var(--in) both; }
   .label em { font-style: normal; }
   .stage { position: absolute; inset: 0; container-type: size; }
+  /* a 3D scene: the canvas behind everything, showing through */
+  canvas.art { position: absolute; left: 0; top: 0; width: var(--W); height: var(--H); }
+  .drawnshot .mv { background: none; }
+  .shot { display: none; }
   /* text written out a word at a time (data-stream), behind the same cursor the prompt has */
   .wd { position: relative; white-space: nowrap; visibility: hidden; animation: stay 1s linear calc(var(--in) + var(--t)) forwards; }
   .blk { visibility: hidden; animation: stay 1s linear calc(var(--in) + var(--t)) forwards; }
@@ -724,9 +835,9 @@ ${inner}
   .endcard .cur { display: inline-block; width: .52em; height: 1.02em; vertical-align: -.16em; margin-left: .18em; background: var(--accent); animation: blink 1.06s step-end var(--at) infinite; }
   .accent .endcard .cur { background: var(--fg); }
   .endcard .small { font-size: ${format === 'landscape' ? 42 : 36}px; font-weight: 500; letter-spacing: 0; margin-top: 30px; opacity: .72; }
-</style></head>
-<body class="${format}" ${attrs.join(' ')}>
-${html}
+</style>${engine ? `\n${engine}` : ''}</head>
+<body class="film ${format}" ${attrs.join(' ')}>
+${engine ? `  <canvas class="art" width="${W}" height="${H}" data-lint="off"></canvas>\n` : ''}${html}
   ${cues.join('\n  ')}
 <script>
 // Writes an element's words out one at a time, behind a cursor. A shot has only one: when the next
@@ -893,4 +1004,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { snapTempo, parseShot, plan, notesOn, typeTimes, typeset };
+module.exports = { snapTempo, parseShot, plan, notesOn, wordShare, runActs, typeTimes, typeset, RUN_ACTS };

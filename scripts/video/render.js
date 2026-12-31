@@ -678,9 +678,10 @@ async function lintLayout(page, seconds) {
 // (an id that stays with it across seeks, its word count, and whether it's a caption synced to
 // a voice), and `active` if any finite animation outside the background is mid-flight. A page
 // that draws its own frames names the shot on screen in <body data-shot>; a new shot is a change.
+// In a launch film (film.js) `picture` says a scene, a screen, or a clip is what's on, not words.
 async function textSnapshot(page) {
   return page.evaluate(() => {
-    const out = { texts: [], active: false, shot: document.body.dataset.shot || '' };
+    const out = { texts: [], active: false, picture: false, shot: document.body.dataset.shot || '' };
     const opacity = (el) => {
       let o = 1;
       for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
@@ -698,13 +699,16 @@ async function textSnapshot(page) {
       const text = el.textContent.trim().replace(/\s+/g, ' ');
       out.texts.push({ id: el.dataset.lintId, words: text.split(' ').length, text: text.slice(0, 48), synced: !!el.closest('.say') });
     }
-    out.active = window.everyAnimation().some((a) => !a.effect.target.closest('.bg, .field') && window.midway(a));
+    const film = document.body.classList.contains('film') ? [...document.querySelectorAll('.scene')].filter((s) => opacity(s) >= 0.5) : [];
+    out.picture = film.some((s) => s.matches('.drawnshot, .screenshot, .htmlshot'));
+    out.active = window.everyAnimation().some((a) => !a.effect.target.closest('.bg, .field') && window.midway(a))
+      || film.some((s) => s.matches('.drawnshot')); // a 3D scene moves by itself
     return out;
   });
 }
 
 // Retention checks over the sampled timeline: the first frame (the default cover, and the moment
-// a viewer decides to stay) and the first second need text; every caption needs to stay up
+// a viewer decides to stay) and the first second need text, or in a launch film something to look at; every caption needs to stay up
 // long enough to read (allowing one sample of slack); and, as advice rather than a failure,
 // the screen shouldn't sit unchanged for more than STATIC_LIMIT seconds outside a data-break.
 // Captions synced to a voice are exempt from the reading check, since they're heard as read.
@@ -712,7 +716,9 @@ const READ_WORDS_PER_SECOND = 4;
 const STATIC_LIMIT = 3;
 function retentionProblems(samples, duration, step, breaks) {
   const problems = [];
-  if (!samples.filter((x) => x.t <= 1 + 1e-6).some((x) => x.texts.length)) {
+  if (samples[0].picture) {
+    // what happens is the hook
+  } else if (!samples.filter((x) => x.t <= 1 + 1e-6).some((x) => x.texts.length)) {
     problems.push({ t: 0, kind: 'no text on screen in the first second', text: '', detail: 'viewers decide in that second, sound off; put the hook on screen from frame 0 (class "now")' });
   } else if (!samples[0].texts.length) {
     problems.push({ t: 0, kind: 'the first frame has no text', text: '', detail: 'it\'s the default cover and the swipe decision; give the hook class "now" instead of an entrance' });

@@ -14,6 +14,37 @@ attention, create emotion, establish identity, show evidence, or pace the
 video. If a visual does none of them, simplify it. Strong visuals are not the
 most complicated ones; they're the clearest and most intentional.
 
+## Pictures carry it, words name things
+
+Widely watched short videos, timed frame by frame in December 2026 (views as
+their pages showed them then):
+
+| Video | Views | Length | What carries it | Words with no picture |
+|---|---|---|---|---|
+| A phone maker's color launch | 35.7M | 13 s | Twelve quick shots: a hand squeezing something soft, the same squeeze on the screen | none |
+| A 3D studio's cube being cut | 1.4M | 11 s | One object, one camera, one action, ending where it began | none |
+| A 3D studio's slime block | 1.2M | 5 s | The same | none |
+| A 3D bowling gag | 1.6M | 8 s | One camera and a surprise; one tiny caption | none |
+| A games console's stress tests | 1.2M | 55 s | A new picture about every 1.8 seconds, small captions | none |
+| An AI lab's model launch | 1.9M | 129 s | One moving camera: 23 of 30 scene changes happen inside a move | about 4% |
+| A toy brand's collaboration | 1.1M | 15 s | The toys, moving; the logo at the end | about 16% |
+
+They're different kinds of video by accounts of different sizes, so this
+doesn't prove that fewer words bring more views. It does show what they have
+in common, and it's the bar here:
+
+- **The first frame is a picture of something happening,** with the hook over
+  it if there is one, not a card with a line on it.
+- **Cover the words. Is it still about something?** If not, change the
+  picture, not the wording.
+- **A word sits on the thing it names,** small, and leaves. Cards with only
+  words are for what no picture can show: at most two or three in a video,
+  never two running, under a quarter of its length.
+- **One moving thing to follow,** through as much of it as you can: a hand, a
+  ball, the cursor, the product.
+- **The end runs into the start** in a video under about 15 seconds, so a
+  second watch costs nothing.
+
 ## The one-page visual recipe
 
 Fill this in before writing the script's visual lines, and say it to the user
@@ -116,7 +147,7 @@ win over the look's.
 | Stop-motion / handmade | `look: handmade` gives the feel; real stop-motion has to be filmed |
 | Glitch / experimental | `look: tech` or `edit: fast`, glitches kept for the turns |
 | 2D motion graphics | The marketing templates (`promo`, `how-to`, `announcement`) |
-| Product launch film | The `launch-film` skill: giant type cut against the product's real screens, to recorded music, with nobody speaking |
+| Product launch film | The `launch-film` skill: a 3D scene that tells it in one take and the product's real screens up close, to recorded music, with nobody speaking |
 | 3D / product visualization | `style: 3d` (`hero`, `title`, `icons`, the mascot holding the product); never imply a feature the product doesn't have |
 | Data / infographic | The 3D `chart` (the user's real numbers), count-ups, `[card: ...]`, `[source: ...]` |
 | Slideshow / photo essay | The `slideshow` template, or `montage-video` |

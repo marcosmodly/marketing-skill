@@ -430,8 +430,8 @@ product (`[shot: mascot do=talk prop=laptop src=assets/app.png]`).
 
 ## The product demo: a launch video's look
 
-When nobody speaks in it (big words, the product up close, cut to the
-beat), it's a launch film: the `launch-film` skill makes that from a shot
+When nobody speaks in it (a 3D scene, the product up close, a few words,
+cut to the beat), it's a launch film: the `launch-film` skill makes that from a shot
 list. This is the narrated kind.
 
 When the user wants a launch video, a product demo, or "a video like
