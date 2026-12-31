@@ -3,14 +3,15 @@
 What changed in each version of the plugin (`.claude-plugin/plugin.json`).
 Skills that read "our changelog" for source material read this file too.
 
-## Unreleased
+## 0.14.1 (2026-12-31)
 
 - **Updating keeps your settings and saved work.** Each update used to start
   with blank brand settings, and your logs, client profiles, and videos
   stayed in the old version's folder, which Claude Code deletes 14 days
   later. The first time a new version runs, it now brings them all over from
   the version before, and it keeps a copy where updates don't reach.
-  Nothing you've filled in is replaced. In Codex, run
+  Nothing you've filled in is replaced. If an earlier update left you with
+  blank settings in the last 14 days, this one brings them back. In Codex, run
   `python3 scripts/carry_over.py` from the plugin's folder after an update.
 
 ## 0.14.0 (2026-12-31)
