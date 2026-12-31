@@ -1,6 +1,6 @@
 # Your presenter
 
-A 37-second film for anyone who'd rather not be on camera: the plugin's 3D
+A 28-second film for anyone who'd rather not be on camera: the plugin's 3D
 robot walks in, waves, points at a screen, holds up an app, and dances, then
 another character takes its place. No voiceover. Made with the
 [`launch-film`](../../../skills/launch-film/SKILL.md) skill and the

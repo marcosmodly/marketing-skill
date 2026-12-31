@@ -1898,7 +1898,7 @@ TEMPLATES.update(YOUTUBE_TEMPLATES)
 for seed, (name, t) in enumerate(TEMPLATES.items()):
     t = dict(t)
     windows, bpm = t["bgs"], t.pop("bpm", None)
-    if windows:
+    if windows or bpm:
         t["body"], t["body_attrs"], windows, bpm, _ = on_the_beat(t["body"], t["body_attrs"], windows, bpm)
         t["doc"] += TEMPO.format(beat=on_beat_at(bpm)) + ("" if name == "promo.html" else "\n")
     pal = dict(t.pop("pal", {}))

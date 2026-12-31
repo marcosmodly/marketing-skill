@@ -57,7 +57,8 @@ PIC_CSS = """
           display: grid; place-items: center; rotate: var(--r, 0deg); box-shadow: 0 calc(var(--s, 170px) * .06) calc(var(--s, 170px) * .16) rgba(20,20,40,.2); }
   .note svg { width: 62%; height: 62%; fill: none; stroke: currentColor; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
   .c0 { --c: var(--accent); --k: var(--on-accent); } .c1 { --c: #fff; } .c2 { --c: var(--tone-a); --k: #fff; } .c3 { --c: var(--tone-b); --k: #fff; } .c4 { --c: #ffe7a3; }
-  .drop { animation: ytDrop .55s cubic-bezier(.3,0,.6,1) var(--in) both, ytLand .3s ease-out calc(var(--in) + .55s) both; }
+  /* it's down at --land, where its sound is */
+  .drop { animation: ytDrop calc(var(--land) - var(--in)) cubic-bezier(.3,0,.6,1) var(--in) both, ytLand .3s ease-out var(--land) both; }
   .set { animation: ytSet .42s var(--e-spring) var(--in) both; }
   .fly { animation: ytFly .8s cubic-bezier(.5,0,.15,1) var(--in) both; }
   @keyframes ytDrop { from { translate: 0 -1250px; rotate: calc(var(--r, 0deg) - 40deg); } to { translate: 0 0; } }
@@ -118,11 +119,11 @@ MONTH = [(0, "photo", 1), (2, "play", 2), (4, "text", 4), (5, "chat", 3), (7, "s
          (15, "chat", 1), (16, "star", 2), (18, "photo", 4), (20, "play", 3), (21, "text", 2), (23, "photo", 3), (24, "chat", 4), (26, "star", 1)]
 
 
-def month(start, step, sounds=5):
+def month(start, step):  # a sound on every fourth, so they're on the beat
     out = []
     for i, (cell, kind, color) in enumerate(MONTH):
         x, y = 45 + (cell % 7) * 206 + 18, 124 + (cell // 7) * 190 + 11
-        out.append(note(kind, color, x, y, "set", 150, 0, f"--in:{start + i * step:.2f}s", "pop" if i % max(1, len(MONTH) // sounds) == 0 else ""))
+        out.append(note(kind, color, x, y, "set", 150, 0, f"--in:{start + i * step:.3f}s", "pop" if i % 4 == 0 else ""))
     return "".join(out)
 
 
@@ -135,7 +136,7 @@ ROUND = [("photo", 1, 1480, 150, 8), ("play", 2, 1600, 450, -6), ("text", 4, 146
 BODY = f"""
   <!-- 0:00 the result first: the finished thing, close, then all of it -->
   <div class="pic g1" data-lint="off" style="--in:0s; --out:5s; --mv:ytPull; --to:2.7; --at:55% 47%">
-    <div class="mv"><div class="sheet">{cells()}{month(-0.9, 0.17)}</div></div>
+    <div class="mv"><div class="sheet">{cells()}{month(-2, 0.25)}</div></div>
   </div>
   <div class="cap hook now" style="--out:4.7s"><span>a month of posts, one hour</span></div>
   <div class="pic g2" data-lint="off" style="--in:5s; --out:10s">
@@ -170,7 +171,7 @@ BODY = f"""
 
   <!-- 0:30 chapter 4 -->
   <div class="pic up g2" data-lint="off" style="--in:30s; --out:35s">
-    <div class="mv"><div class="sheet">{cells()}{month(30.6, 0.18)}</div></div>
+    <div class="mv"><div class="sheet">{cells()}{month(30.75, 0.125)}</div></div>
   </div>
   <div class="chap" style="--in:30.3s; --out:34s"><b>3</b>Schedule</div>
   <div class="pic g1" data-lint="off" style="--in:35s; --out:41s; --to:1.2; --at:50% 38%">
@@ -186,7 +187,7 @@ BODY = f"""
 
 YOUTUBE_TEMPLATES = {
     "youtube.html": dict(
-        bgs=[], disp="narrow", pal=dict(bg="#1d2b53", accent="#ff8552", tone_a="#3f6fb5", tone_b="#1f8a80"),
+        bgs=[], bpm=120, disp="narrow", pal=dict(bg="#1d2b53", accent="#ff8552", tone_a="#3f6fb5", tone_b="#1f8a80"),
         doc="""  Template: a YouTube video, 16:9 (1920x1080), told in pictures. 50 seconds:
   the result first (0:00), three chapters, each with two pictures that fill
   the frame, and an end screen for the last ten seconds.

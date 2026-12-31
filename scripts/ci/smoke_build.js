@@ -196,7 +196,8 @@ bpm: 112
     works('film.js (3D)', 'run/landscape.html', [7, 7.5], 3);
     const line = JSON.parse(fs.readFileSync(at('run/landscape-timeline.json'), 'utf8'));
     const beat = 60 / line.music.bpm, [stop] = line.music.stops;
-    check('film.js: the music stops while the run\'s line is typed, and comes in when the machine starts', !!stop && stop[0] < 0.1 && Math.abs(stop[1] - 8 * beat) < beat && loudest('run/landscape-music.wav', stop[1] + 0.1, stop[1] + 2) > -30, JSON.stringify(line.music.stops));
+    check('film.js: the music stops while the run\'s line is typed, and comes in when the machine starts', !!stop && stop[0] < beat && Math.abs(stop[1] - 8 * beat) < 0.01 && loudest('run/landscape-music.wav', stop[0] + 0.6, stop[1] - 0.05) < -45 && loudest('run/landscape-music.wav', stop[1], stop[1] + 2) > -30,
+      `${JSON.stringify(line.music.stops)}, ${loudest('run/landscape-music.wav', stop[0] + 0.6, stop[1] - 0.05)} and ${loudest('run/landscape-music.wav', stop[1], stop[1] + 2)} dB`);
     check('film.js: the run cues its own sounds', line.effects.filter((e) => e.time < 17 * beat).length > 8, JSON.stringify(line.effects.length));
   },
 
